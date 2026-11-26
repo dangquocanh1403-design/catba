@@ -1,0 +1,62 @@
+{
+  "status": "DRAFT_FOR_USER_REVIEW_2D_ONLY",
+  "crs": "EPSG:32648",
+  "extent": {
+    "minX": 711700,
+    "maxX": 714200,
+    "minY": 2291650,
+    "maxY": 2294250
+  },
+  "roads": {
+    "total": 317,
+    "classes": {
+      "arterial": 26,
+      "local": 34,
+      "service": 119,
+      "foot": 124,
+      "other": 14
+    }
+  },
+  "buildings": {
+    "total": 2928,
+    "verified": 177,
+    "estimatedImagery": 2751,
+    "hotelsOrAccommodation": 79
+  },
+  "mappedBeaches": [
+    {
+      "name": "Bãi biển Cát Cỏ 3",
+      "id": "way/409741434",
+      "source": "OpenStreetMap",
+      "bbox": {
+        "minX": 713416.4434915376,
+        "maxX": 713546.3726431499,
+        "minY": 2291967.999502493,
+        "maxY": 2292013.378032298
+      }
+    },
+    {
+      "name": "Bãi biển Cát Cỏ 1",
+      "id": "way/409741435",
+      "source": "OpenStreetMap",
+      "bbox": {
+        "minX": 713747.9017911262,
+        "maxX": 713853.1834829934,
+        "minY": 2292268.3538461993,
+        "maxY": 2292334.121552219
+      }
+    }
+  ],
+  "missing": [
+    {
+      "name": "Bãi tắm Cát Cò 2",
+      "status": "NO_SOURCE_POLYGON_IN_LOCAL_DATA",
+      "mapTreatment": "label only; no beach geometry or coordinate invented"
+    }
+  ],
+  "sunBoundary": {
+    "status": "ESTIMATED",
+    "areaHectaresReference": 45.7765
+  },
+  "routeStatus": "Road network shown as mapped OSM segments only; no route corridor is asserted until connectivity/topology is reviewed."
+}

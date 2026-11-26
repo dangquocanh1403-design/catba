@@ -1,0 +1,36 @@
+{
+  "sourceUrl": "https://xanhislandbysungroup.vn/wp-content/uploads/2025/07/Saleskit-Xanh-Island.final_-1.pdf",
+  "sourcePage": 14,
+  "pixelCrs": "PDF raster pixels, page rendered at 100 dpi",
+  "controlPoints": [
+    {
+      "label": "Bãi biển Cát Cò 3",
+      "pixel": [
+        2458,
+        405
+      ],
+      "utm48": [
+        713487,
+        2291993
+      ],
+      "source": "OpenStreetMap way/409741434 centroid"
+    },
+    {
+      "label": "Bãi biển Cát Cò 1",
+      "pixel": [
+        2458,
+        57
+      ],
+      "utm48": [
+        713789,
+        2292300
+      ],
+      "source": "OpenStreetMap way/409741435 centroid"
+    }
+  ],
+  "transform": "Similarity transform, scale adjusted to 1.13 m/pixel against the two Cat Co cove control points; all plan-digitized points remain ESTIMATED.",
+  "scaleMetersPerPixel": 1.13,
+  "observedScaleMetersPerPixel": 1.2374785723678718,
+  "fitScaleMetersPerPixel": 1.13,
+  "sourceImagePackaged": false
+}

@@ -1,0 +1,250 @@
+{
+  "createdAt": "2026-11-26T14:48:12.868Z",
+  "readiness": "BLOCKED_PENDING_VERIFIED_GIS",
+  "policy": "Do not render the estimated Xanh Island geometry in the playable 3D scene until the 2D source and game-coordinate layers pass independent GIS checks.",
+  "reference": {
+    "officialProjectAreaM2": 457765,
+    "officialSource": "Hai Phong EIA document, citing approved 1:500 plan under Decision 511/QD-UBND dated 2022-04-29",
+    "sourceUrl": "https://cdn.haiphong.gov.vn/gov-hpg/SiteFolders/sotnmt/5892/tintuc/2024/8/qdpd1.pdf",
+    "projectAreaInSource": "457,765 m²",
+    "coordinateNote": "The official EIA also reports survey points in VN-2000 / central meridian 105°45′ / 3° TM; those points must not be treated as EPSG:32648 without a documented datum operation."
+  },
+  "sourceInventory": {
+    "retrievedAt": "2026-11-14T08:32:25.197Z",
+    "crs": "EPSG:32648",
+    "inputs": {
+      "boundary": {
+        "featureCount": 1,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 1,
+          "UNKNOWN": 0
+        }
+      },
+      "coastline": {
+        "featureCount": 1,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 0,
+          "UNKNOWN": 1
+        }
+      },
+      "roads": {
+        "featureCount": 35,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 0,
+          "UNKNOWN": 35
+        }
+      },
+      "buildings": {
+        "featureCount": 315,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 70,
+          "ESTIMATED": 245,
+          "UNKNOWN": 0
+        }
+      },
+      "parks": {
+        "featureCount": 5,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 5,
+          "UNKNOWN": 0
+        }
+      },
+      "beaches": {
+        "featureCount": 1,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 1,
+          "UNKNOWN": 0
+        }
+      },
+      "plan-blocks": {
+        "featureCount": 12,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 12,
+          "UNKNOWN": 0
+        }
+      },
+      "landmarks": {
+        "featureCount": 39,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 39,
+          "UNKNOWN": 0
+        }
+      }
+    },
+    "currentMapOriginUTM48": [
+      713384.9329515337,
+      2300262.0051513184
+    ],
+    "worldUnitsPerMeter": 0.00625,
+    "features": {
+      "boundary": {
+        "featureCount": 1,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 1,
+          "UNKNOWN": 0
+        }
+      },
+      "coastline": {
+        "featureCount": 1,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 0,
+          "UNKNOWN": 1
+        }
+      },
+      "roads": {
+        "featureCount": 35,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 0,
+          "UNKNOWN": 35
+        }
+      },
+      "buildings": {
+        "featureCount": 315,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 70,
+          "ESTIMATED": 245,
+          "UNKNOWN": 0
+        }
+      },
+      "parks": {
+        "featureCount": 5,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 5,
+          "UNKNOWN": 0
+        }
+      },
+      "beaches": {
+        "featureCount": 1,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 1,
+          "UNKNOWN": 0
+        }
+      },
+      "plan-blocks": {
+        "featureCount": 12,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 12,
+          "UNKNOWN": 0
+        }
+      },
+      "landmarks": {
+        "featureCount": 39,
+        "duplicateIds": 0,
+        "duplicateGeometries": 0,
+        "declaredGeometryStatus": {
+          "VERIFIED": 0,
+          "ESTIMATED": 39,
+          "UNKNOWN": 0
+        }
+      }
+    }
+  },
+  "measurements": {
+    "estimatedBoundaryAreaM2": 457896.33947753906,
+    "officialReferenceAreaM2": 457765,
+    "boundaryAreaDifferenceM2": 131.3394775390625,
+    "boundaryAreaDifferencePercent": 0.028691463423167453,
+    "masterplanObservedScaleMetersPerPixel": 1.2374785723678718,
+    "masterplanAppliedScaleMetersPerPixel": 1.13,
+    "masterplanScaleDifferencePercent": -8.685287549037351,
+    "coordinateRoundTripMaxErrorM": 0,
+    "coordinateRoundTripVertexCount": 9536,
+    "existingRoadBuildingIntersectionPairs": 0,
+    "existingRoadBuildingIntersectionExamples": []
+  },
+  "validation": {
+    "gisToGameUniformScaleAndInverse": {
+      "status": "PASS",
+      "meaning": "The implemented local-coordinate transform is algebraically invertible; this does not establish that source GIS coordinates match the site."
+    },
+    "estimatedBoundaryAgainstOfficialGeometry": {
+      "status": "BLOCKED",
+      "reason": "No approved boundary vertex file or survey-control list is present in the workspace."
+    },
+    "shorelineAgainstAsBuiltSurvey": {
+      "status": "BLOCKED",
+      "reason": "No dated, georeferenced as-built shoreline/orthophoto for the project is present."
+    },
+    "roadsAgainstApprovedDesign": {
+      "status": "BLOCKED",
+      "reason": "No approved 1:500 road centerline/edge geometry is present."
+    },
+    "buildingFootprintsAndHeights": {
+      "status": "BLOCKED",
+      "reason": "No complete, individually identified, georeferenced approved/as-built building footprint dataset is present."
+    },
+    "siteTerrainAndFill": {
+      "status": "BLOCKED",
+      "reason": "A 30 m regional DSM cannot verify project grading, reclamation, or construction surfaces."
+    },
+    "independentCheckpoints": {
+      "status": "BLOCKED",
+      "reason": "The two current fit anchors are OSM cove centroids reused to place the brochure drawing; they are not independent survey checks."
+    },
+    "polygonOverlapAndLineCrossing": {
+      "status": "NO_INTERSECTION_FOUND",
+      "meaning": "Computed only for the current OSM/Overture context layers; it is not a design-conformance result."
+    }
+  },
+  "evidence": {
+    "projectBoundary": "ESTIMATED: traced from a non-georeferenced brochure page and fitted to two OSM cove centroids",
+    "shoreline": "UNKNOWN for current as-built site: source coastline is volunteered OSM geometry and may predate reclamation",
+    "internalRoads": "UNKNOWN: OSM nearby roads are not the approved 1:500 internal-road plan",
+    "plannedFootprints": "ESTIMATED: 12 representative development blocks digitized from brochure; not individual approved building footprints",
+    "parksAndAmenities": "ESTIMATED: 5 park polygons and 39 points digitized from brochure artwork",
+    "terrain": "UNKNOWN for construction-grade site surface: Copernicus GLO-30 is a nominal 30 m DSM, not project survey or bare-earth terrain",
+    "independentSurveyCheckpoints": 0
+  },
+  "missingInputs": [
+    "Approved 1:500 plan boundary as GeoPackage, SHP, DXF, DWG, or a coordinate table with CRS and vertical datum.",
+    "Survey control points that tie the approved project boundary to WGS84/EPSG:4326 or a documented VN-2000 to EPSG:32648 operation.",
+    "Dated as-built shoreline and reclamation boundary, preferably survey/CAD or orthophoto with acquisition date and stated accuracy.",
+    "Approved or as-built road centerlines/edges and complete project building footprints with stable IDs.",
+    "Verified building heights/floors and surveyed site elevation/fill surfaces with stated vertical datum and accuracy.",
+    "Independent checkpoints not used to georeference the brochure, for positional and scale residual reporting."
+  ],
+  "disposition": "2D source/game maps and a transform overlay are generated for review. The Xanh Island estimated 3D scene layer is disabled until the missing sources are supplied and independent checks pass."
+}

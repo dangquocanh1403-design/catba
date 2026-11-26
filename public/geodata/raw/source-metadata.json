@@ -1,0 +1,32 @@
+{
+  "retrievedAt": "2026-11-14T08:32:25.197Z",
+  "aoi": {
+    "west": 106.903056,
+    "east": 107.118056,
+    "south": 20.711111,
+    "north": 20.879167
+  },
+  "coordinateReferenceSystem": "EPSG:4326",
+  "osm": {
+    "api": "https://api.openstreetmap.org/api/0.6/map",
+    "islandRelation": "https://nominatim.openstreetmap.org",
+    "relationId": 15981536,
+    "files": [
+      "osm/cat-ba-aoi-1.osm",
+      "osm/cat-ba-aoi-2.osm",
+      "osm/cat-ba-aoi-3.osm",
+      "osm/cat-ba-aoi-4.osm"
+    ],
+    "license": "Open Database License (ODbL) 1.0; © OpenStreetMap contributors"
+  },
+  "dem": {
+    "source": "Copernicus DEM GLO-30 public COG",
+    "tiles": [
+      "Copernicus_DSM_COG_10_N20_00_E106_00_DEM",
+      "Copernicus_DSM_COG_10_N20_00_E107_00_DEM"
+    ],
+    "sourceResolution": "1 arc-second sample spacing (nominal 30 m)",
+    "file": "dem/copernicus-glo30-aoi-native.tif",
+    "license": "Copernicus DEM License (GLO-30-F)"
+  }
+}

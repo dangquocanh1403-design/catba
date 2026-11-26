@@ -1,0 +1,26 @@
+{
+  "width": 768,
+  "height": 576,
+  "bounds": {
+    "west": 106.89,
+    "east": 107.21,
+    "south": 20.67,
+    "north": 20.91
+  },
+  "format": "int16-decimeters-little-endian",
+  "source": "Copernicus GLO-30 native COG sampled within OSM main-island relation 15981536.",
+  "resolution": {
+    "sourceNominalMeters": 30,
+    "runtimeApproxMeters": {
+      "eastWest": 43.67666232073012,
+      "northSouth": 46.43478260869565
+    }
+  },
+  "clippedToMainIsland": true,
+  "boundarySupersample": 4,
+  "componentsBeforeCleanup": 1,
+  "removedDetachedRasterCells": 0,
+  "landCells": 84473,
+  "minMeters": 0.1,
+  "maxMeters": 303.1
+}

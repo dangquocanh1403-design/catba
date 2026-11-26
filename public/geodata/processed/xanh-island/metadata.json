@@ -1,0 +1,72 @@
+{
+  "createdAt": "2026-11-26T14:47:16.980Z",
+  "crs": "EPSG:32648",
+  "status": "BLOCKED_PENDING_VERIFIED_GIS",
+  "referenceArea": {
+    "projectAreaSquareMeters": 457765,
+    "reportedOverallAreaSquareMeters": 499945,
+    "source": "Hải Phòng EIA + developer disclosure"
+  },
+  "controlPoints": [
+    {
+      "label": "Bãi biển Cát Cò 3",
+      "pixel": [
+        2458,
+        405
+      ],
+      "utm48": [
+        713487,
+        2291993
+      ],
+      "source": "OpenStreetMap way/409741434 centroid"
+    },
+    {
+      "label": "Bãi biển Cát Cò 1",
+      "pixel": [
+        2458,
+        57
+      ],
+      "utm48": [
+        713789,
+        2292300
+      ],
+      "source": "OpenStreetMap way/409741435 centroid"
+    }
+  ],
+  "observedPlanFitScaleMetersPerPixel": 1.2374785723678718,
+  "appliedScaleMetersPerPixel": 1.13,
+  "counts": {
+    "osmRoads": 35,
+    "existingBuildingFootprints": 315,
+    "plannedParks": 5,
+    "plannedLandmarks": 39,
+    "planBuildingBlocks": 12
+  },
+  "limitations": [
+    "The official masterplan is a non-georeferenced illustration, not an approved GIS/CAD base.",
+    "Project polygon, amenity positions, park extents and development blocks are ESTIMATED from the plan image and two OSM cove control points; there are zero independent surveyed checkpoints.",
+    "Existing coastline and mapped road/building layers retain source geometries and may not reflect latest construction/reclamation.",
+    "No approved georeferenced 1:500 boundary, project survey control, as-built shoreline, or detailed terrain surface is present in the workspace.",
+    "The Xanh Island geometry is gated off from the playable 3D scene until the 2D GIS is independently verified."
+  ],
+  "sources": [
+    {
+      "name": "Hải Phòng EIA report for Vịnh Trung tâm Cát Bà",
+      "url": "https://cdn.haiphong.gov.vn/gov-hpg/SiteFolders/sotnmt/5892/tintuc/2024/8/qdpd1.pdf",
+      "usage": "Site location bounds, adjacent roads, project land use and area."
+    },
+    {
+      "name": "Xanh Island developer masterplan brochure, page 14",
+      "url": "https://xanhislandbysungroup.vn/wp-content/uploads/2025/07/Saleskit-Xanh-Island.final_-1.pdf",
+      "usage": "Plan amenity names, relative placement, parcel categories; visual reference only."
+    },
+    {
+      "name": "OpenStreetMap",
+      "usage": "Existing coastline, roads, building footprints; geometry retained in EPSG:32648."
+    },
+    {
+      "name": "Overture Maps Buildings 2026-10-21.0",
+      "usage": "Additional existing footprint context; imagery detections remain estimated."
+    }
+  ]
+}

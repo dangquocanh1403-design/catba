@@ -1,0 +1,39 @@
+{
+  "name": "cat-ba-life-rp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "gis:fetch": "node scripts/fetch-gis-source.mjs",
+    "gis:overture": "node scripts/fetch-overture-buildings.mjs",
+    "gis:process": "node scripts/process-gis.mjs && npm run terrain:runtime",
+    "gis:runtime": "node scripts/build-runtime-map.mjs",
+    "preview:xanh3d": "node scripts/build-xanh-island-3d-preview.mjs",
+    "gis:buildings": "npm run gis:overture && npm run gis:process",
+    "gis:xanh": "node scripts/process-xanh-island.mjs",
+    "gis:xanh-audit": "node scripts/audit-xanh-island-accuracy.mjs",
+    "terrain:runtime": "node scripts/process-runtime-dem.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.6",
+    "@react-three/fiber": "^9.3.0",
+    "@types/three": "^0.178.1",
+    "lucide-react": "^0.468.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "three": "^0.178.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^5.0.2",
+    "duckdb": "^1.4.4",
+    "geotiff": "^3.0.5",
+    "sharp": "^0.35.5",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.4"
+  }
+}

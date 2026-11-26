@@ -1,0 +1,64 @@
+{
+  "createdAt": "2026-11-14T10:10:41.175Z",
+  "aoi": {
+    "west": 106.903056,
+    "east": 107.118056,
+    "south": 20.711111,
+    "north": 20.879167
+  },
+  "targetCrs": "EPSG:32648",
+  "transformation": "WGS84 longitude/latitude to WGS84 / UTM zone 48N; 30 m DEM sampled bilinearly from the native GLO-30 source grid.",
+  "boundary": {
+    "source": "OSM place=island relation 15981536 (Đảo Cát Bà)",
+    "vertices": 7318,
+    "areaSquareKilometers": 167.16,
+    "selection": "One named main-island relation; not the search bbox and not the Cat Ba archipelago."
+  },
+  "dem": {
+    "source": "Copernicus DEM GLO-30 public COG",
+    "sourceNominalResolutionMeters": 30,
+    "targetResolutionMeters": 30,
+    "width": 703,
+    "height": 611,
+    "validCells": 185702,
+    "minMeters": -6.94,
+    "maxMeters": 304.72,
+    "nodata": -9999,
+    "type": "DSM"
+  },
+  "buildings": {
+    "sources": [
+      "OpenStreetMap",
+      "Overture Maps Buildings theme"
+    ],
+    "release": "2026-10-21.0",
+    "rawOvertureFootprintsInsideMainIsland": 8631,
+    "matchedByOpenStreetMapWayId": 268,
+    "additionalOvertureFootprints": 8363,
+    "rejectedInvalidOrOutOfRange": 0,
+    "uniqueOutputFootprints": 8731,
+    "hotelsAndResorts": 166,
+    "accommodations": 220,
+    "restaurants": 117,
+    "sourceDatasets": {
+      "Google Open Buildings": 5556,
+      "OpenStreetMap": 271,
+      "Microsoft ML Buildings": 2804
+    }
+  },
+  "counts": {
+    "osmNodes": 52863,
+    "osmWays": 2643,
+    "clippedRoadFeatures": 947,
+    "buildings": 8731,
+    "osmBuildingFootprints": 368,
+    "landusePolygons": 40,
+    "naturalFeatures": 1217,
+    "namedLandmarks": 353
+  },
+  "limitations": [
+    "Overture footprints derived from Google Open Buildings or Microsoft ML Buildings are detections from imagery; their footprint confidence does not validate current occupancy or building use.",
+    "Height, floor count, facade color, and roof type are missing for most buildings. Missing values remain null and 3D render fallback heights are marked UNKNOWN.",
+    "OpenStreetMap bbox extracts provide nodes and ways. Relation-based land-use multipolygons other than the authoritative island boundary are not included in the current landuse layer."
+  ]
+}
