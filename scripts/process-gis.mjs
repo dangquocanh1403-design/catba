@@ -243,6 +243,12 @@ const projectGeometry = (geometry) => {
   return null
 }
 
+// Nhãn hình học tự động. CONTEXT.md mục 2.7: VERIFIED cần >= 2 nguồn độc lập đã đối chiếu.
+// Pipeline này không so sánh hình học giữa các nguồn, và bản ghi Overture khớp với OSM thực chất là
+// bản sao dữ liệu OSM (cùng record_id), nên không được coi là nguồn thứ hai. Vì vậy mọi footprint
+// chỉ được gán ESTIMATED. VERIFIED chỉ được đặt sau khi có đối chiếu độc lập (xem qa/ và gis:validate).
+const GEOMETRY_STATUS_AUTO = 'ESTIMATED'
+
 const osmBuildingsById = new Map(buildingFeatures.map((item) => [String(item.id).replace(/^way\//, ''), item]))
 for (const building of buildingFeatures) {
   const tags = building.properties
@@ -259,7 +265,7 @@ for (const building of buildingFeatures) {
     building_levels: levels, height_m: height, roof_type: tags['roof:shape'] ?? null,
     address: [tags['addr:housenumber'], tags['addr:street'], tags['addr:suburb'], tags['addr:city']].filter(Boolean).join(', ') || null,
     source: 'OpenStreetMap', source_date: sourceMetadata.retrievedAt, sources,
-    confidence_score: null, geometry_status: 'VERIFIED', height_status: height !== null ? 'VERIFIED' : levels !== null ? 'ESTIMATED' : 'UNKNOWN', appearance_status: 'UNKNOWN',
+    confidence_score: null, geometry_status: GEOMETRY_STATUS_AUTO, height_status: height !== null ? 'VERIFIED' : levels !== null ? 'ESTIMATED' : 'UNKNOWN', appearance_status: 'UNKNOWN',
   })
 }
 
@@ -300,7 +306,7 @@ for (const rawFeature of overtureRaw.features) {
     address: tags.address ?? ([tags['addr:housenumber'], tags['addr:street'], tags['addr:suburb'], tags['addr:city']].filter(Boolean).join(', ') || null),
     source: osmMatch ? 'OpenStreetMap + Overture' : 'Overture', source_date: sourceDate,
     sources: [...(osmMatch?.properties.sources ?? []), ...sourceRows], confidence_score: confidence,
-    geometry_status: osmMatch ? 'VERIFIED' : 'ESTIMATED',
+    geometry_status: GEOMETRY_STATUS_AUTO,
     height_status: height !== null ? 'VERIFIED' : levels !== null ? 'ESTIMATED' : 'UNKNOWN',
     appearance_status: properties.facade_color || properties.roof_shape ? 'ESTIMATED' : 'UNKNOWN',
     source_tags: { ...tags },

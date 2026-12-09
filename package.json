@@ -15,6 +15,8 @@
     "gis:buildings": "npm run gis:overture && npm run gis:process",
     "gis:xanh": "node scripts/process-xanh-island.mjs",
     "gis:xanh-audit": "node scripts/audit-xanh-island-accuracy.mjs",
+    "gis:validate": "node scripts/validate-gis.mjs",
+    "gis:maps": "node scripts/build-acceptance-maps.mjs",
     "terrain:runtime": "node scripts/process-runtime-dem.mjs"
   },
   "dependencies": {

@@ -136,9 +136,11 @@ const boundaryXY=siteRing
 const bounds={minX:Math.min(...boundaryXY.map(p=>p[0]))-220,maxX:Math.max(...boundaryXY.map(p=>p[0]))+220,minY:Math.min(...boundaryXY.map(p=>p[1]))-220,maxY:Math.max(...boundaryXY.map(p=>p[1]))+220}
 const intersectsBounds=(geometry)=>geometryPoints(geometry).some(([x,y])=>x>=bounds.minX&&x<=bounds.maxX&&y>=bounds.minY&&y<=bounds.maxY)
 const clipBase=(features)=>features.filter(f=>intersectsBounds(f.geometry))
-const nearbyRoads=clipBase(roadsSource.features).filter(f=>['motorway','trunk','primary','secondary','tertiary','unclassified','residential','living_street'].includes(f.properties.highway))
+// Mọi đối tượng phải có nhãn độ tin cậy rõ ràng; lớp nền OSM chưa được đối chiếu nên ghi UNKNOWN.
+const withStatus=(features)=>features.map(f=>({...f,properties:{...f.properties,geometry_status:f.properties?.geometry_status??'UNKNOWN'}}))
+const nearbyRoads=withStatus(clipBase(roadsSource.features).filter(f=>['motorway','trunk','primary','secondary','tertiary','unclassified','residential','living_street'].includes(f.properties.highway)))
 const nearbyBuildings=clipBase(buildingsSource.features)
-const nearbyCoast=clipBase(coastlineSource.features)
+const nearbyCoast=withStatus(clipBase(coastlineSource.features))
 
 await Promise.all([
   writeFile(new URL('boundary.geojson',out),JSON.stringify(collection('xanh-island-draft-boundary',[projectBoundary]))),

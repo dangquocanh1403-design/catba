@@ -1,0 +1,19 @@
+{
+  "_readme": "Sao chép file này thành qa/independent-checkpoints.json rồi điền điểm đo thật. Các điểm KHÔNG được dùng để nắn ảnh quy hoạch (usedForGeoreferencing phải là false). Cần tối thiểu 6 điểm. Mỗi điểm trỏ tới một đỉnh của một đối tượng trong lớp xử lý để so sánh vị trí.",
+  "crs": "EPSG:4326",
+  "checkpoints": [
+    {
+      "id": "CP01",
+      "label": "Mô tả điểm mốc (ví dụ: góc bê tông tại ...)",
+      "lon": 107.0000000,
+      "lat": 20.0000000,
+      "source": "Tên nguồn đo (khảo sát/RTK/bản vẽ có tọa độ)",
+      "surveyDate": "YYYY-MM-DD",
+      "horizontalAccuracyM": 0.05,
+      "usedForGeoreferencing": false,
+      "layer": "buildings",
+      "featureId": "way/000000000",
+      "vertexIndex": 0
+    }
+  ]
+}
