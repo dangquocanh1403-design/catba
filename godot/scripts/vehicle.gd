@@ -58,6 +58,15 @@ const KINDS := {
 		"grips": Vector3(0.328, 0.157, 0.148), "lean": 0.12, "stand": Vector3(-0.66, 0, 0.22), "door": false, "cam": 5.0, "sound": "may_xe_may", "start": "de_xe_may", "horn": "coi_xe_may", "lamps": [Vector3(0, 0.95, -0.95)], "roof": 1.7},
 }
 const BOOST := 1.55 # giữ Shift: đạp hết ga, lên tốc độ nhanh hơn chừng này lần
+# Độ mượt khi lái (v71). Số nhỏ hơn là mềm, chậm hơn; số lớn hơn là nhạy, gắt hơn.
+const HELM_SLOW := 4.6 # mỗi giây: tốc độ đánh lái khi chạy chậm (1 / số này là số giây đánh hết lái)
+const HELM_FAST := 2.4 # như trên ở 145 km/h trở lên, để nhấp phím chỉ lách nhẹ
+const HELM_BACK := 4.0 # trả lái về giữa
+const TURN_IN := 1.28 # cua gắt hơn độ bám gốc chừng này lần, chạy nhanh thì bớt dần cho khỏi chòng chành
+const YAW_CAR := 11.0 # thân xe xoay theo tay lái nhanh chừng nào; xe nặng chậm hơn (_yaw_ease)
+const YAW_BIKE := 14.0
+const PEDAL := 3.0 # mỗi giây: ga vào dần
+const CAM_TURN := 3.6 # camera quay theo xe; nhỏ thì thấy hông xe nhiều hơn lúc cua
 const STRIDE := 0.42 # m: chạy nhanh thì chia bước tính để bánh dò mặt đường dày như lúc chạy chậm
 const REACH := 2.4 # m: đứng cách thân xe chừng này thì lên được
 const RAKE := 0.45 # rad: cổ lái xe máy ngả ra sau
@@ -105,6 +114,10 @@ var _exit := Vector3.INF
 var _stand := Transform3D.IDENTITY # chỗ người đứng lúc bắt đầu bước lên / lúc xuống xong
 var _wants_out := false
 var _helm := 0.0 # tay lái đã làm mượt -1..1
+var _hands := 0.0 # tay lái trước khi làm mềm hai đầu
+var _pedal := 0.0 # ga, phanh chân đã làm mượt -1..1
+var _press := 0.0 # lực phanh Space vào dần 0..1
+var _cam_yaw := INF
 var _spin := 0.0 # rad/s quay thân
 var _pitch := 0.0
 var _roll := 0.0
@@ -135,6 +148,8 @@ var _dark_lamps := {}
 var _step := 0.0 # bậc cao nhất trước bánh ở chỗ đang đứng
 var _bank := 0.0
 var _dive := 0.0
+var _bank_v := 0.0
+var _dive_v := 0.0
 var _hop := 0.0 # nhún
 var _hop_v := 0.0
 var _prop := 1.0 # chân chống: 1 dựng, 0 gập
@@ -249,6 +264,7 @@ func board(p: Player) -> void:
 	twist = 0.0
 	settle()
 	rider = p
+	_cam_yaw = INF
 	p.riding = self
 	add_collision_exception_with(p)
 	p.velocity = Vector3.ZERO
@@ -995,9 +1011,16 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 		helm = clampf(helm + damage.pull * clampf(absf(speed) / 12.0, 0.0, 1.0), -1.0, 1.0)
 	if able <= 0.0 and absf(gas) > 0.0 and (gas > 0.0) == (speed > -0.2): # máy tắt: thả trôi
 		gas = 0.0
+	if _pedal * gas < 0.0: # đổi từ ga sang phanh: nhả hẳn rồi mới đạp
+		_pedal = 0.0
+	_pedal = move_toward(_pedal, gas, delta * (PEDAL if absf(gas) > absf(_pedal) and gas * speed >= 0.0 else 6.0))
+	gas = _pedal
+	_press = move_toward(_press, 1.0, delta * 5.0) if hold else 0.3
+	# Sắp dừng hẳn thì nhả bớt phanh, xe đứng lại êm chứ không khựng.
+	var soft := lerpf(0.4, 1.0, clampf(absf(speed) / 2.5, 0.0, 1.0))
 	_rear = move_toward(_rear, 1.0 if hand and absf(speed) > 5.0 and absf(helm) > 0.15 else (0.55 if absf(slip) > 3.5 else 0.0), delta * (5.0 if hand else 1.8))
 	if hold:
-		speed = move_toward(speed, 0.0, float(spec.brake) * (0.35 if state == PARKED else lerpf(1.0, 0.42, _rear if hand else 0.0)) * delta)
+		speed = move_toward(speed, 0.0, float(spec.brake) * (0.35 if state == PARKED else lerpf(1.0, 0.42, _rear if hand else 0.0)) * _press * soft * delta)
 		braking = true
 	elif gas > 0.0 and speed > -0.2:
 		if speed < top:
@@ -1007,7 +1030,7 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 	elif gas < 0.0 and speed < 0.2:
 		speed = move_toward(speed, gas * float(spec.back), float(spec.push) * 0.7 * delta)
 	elif gas != 0.0: # bấm ngược chiều đang chạy: phanh
-		speed = move_toward(speed, 0.0, float(spec.brake) * absf(gas) * delta)
+		speed = move_toward(speed, 0.0, float(spec.brake) * absf(gas) * soft * delta)
 		braking = true
 	else:
 		speed = move_toward(speed, 0.0, (0.9 + absf(speed) * 0.06) * delta)
@@ -1017,12 +1040,25 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 		speed = before
 	if road_dist.is_valid():
 		_rough = lerpf(_rough, 1.0 if float(road_dist.call(Vector2(global_position.x, global_position.z))) > 2.5 else 0.0, 1.0 - exp(-delta * 4.0))
-	_dive = lerpf(_dive, clampf((speed - before) / maxf(delta, 0.001), -9.0, 5.0) * (0.006 if not spec.bike else 0.004), 1.0 - exp(-delta * 7.0))
+	# Thân xe nhún trên giảm xóc: chúi đầu khi phanh, ngả ra sau khi tăng ga, lắc nhẹ rồi êm lại.
+	_dive_v += ((clampf((speed - before) / maxf(delta, 0.001), -9.0, 6.0) * (0.0065 if not spec.bike else 0.004) - _dive) * 80.0 - _dive_v * 11.0) * delta
+	_dive += _dive_v * delta
 	# Tay lái: càng nhanh góc lái càng nhỏ để không văng.
-	_helm = move_toward(_helm, helm, delta * (3.0 if helm != 0.0 else 4.5))
+	var quick := lerpf(HELM_SLOW, HELM_FAST, smoothstep(4.0, 40.0, absf(speed)))
+	if helm == 0.0:
+		quick = maxf(quick, HELM_BACK)
+	elif helm * _hands < 0.0: # đảo lái, chỉnh đuôi xe: nhanh tay hơn
+		quick = maxf(quick * 1.8, HELM_BACK)
+	_hands = move_toward(_hands, helm, delta * quick)
+	_helm = lerpf(_helm, _hands, 1.0 - exp(-delta * 18.0))
+	if helm == 0.0 and absf(_helm) < 0.0005:
+		_helm = 0.0
 	var base: float = spec.axle[1] - spec.axle[0]
-	var limit := minf(float(spec.steer), atan(float(spec.grip) * (1.0 - 0.15 * _rough) * (1.0 + 1.3 * _rear) * base / maxf(speed * speed, 0.01)))
-	_spin = -speed * tan(_helm * limit) / base if grounded else _spin
+	var limit := minf(float(spec.steer), atan(float(spec.grip) * lerpf(TURN_IN, 1.05, smoothstep(14.0, 40.0, absf(speed))) * (1.0 - 0.15 * _rough) * (1.0 + 1.3 * _rear) * base / maxf(speed * speed, 0.01)))
+	if grounded: # thân xe có quán tính: vào cua, ra cua đều từ từ
+		_spin = lerpf(_spin, -speed * tan(_helm * limit) / base, 1.0 - exp(-delta * _yaw_ease()))
+		if absf(speed) < 0.05:
+			_spin = 0.0
 	var still := absf(speed) < 0.001 and absf(slip) < 0.001 and absf(twist) < 0.001 and grounded and settled
 	if not still:
 		var steps := maxi(1, ceili(absf(speed) * delta / STRIDE))
@@ -1033,7 +1069,11 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 				return
 	_jolt *= exp(-delta * 5.0)
 	_tyres(hold)
-	_bank = lerpf(_bank, (clampf(atan(speed * _spin / 9.8) * 0.9, -0.62, 0.62) if spec.bike else clampf(-speed * _spin * 0.0065, -0.05, 0.05)) if grounded else _bank, 1.0 - exp(-delta * 7.0))
+	if grounded and spec.bike:
+		_bank = lerpf(_bank, clampf(atan(speed * _spin / 9.8) * 0.9, -0.62, 0.62), 1.0 - exp(-delta * 7.0))
+	elif grounded:
+		_bank_v += ((clampf(-speed * _spin * 0.0075, -0.07, 0.07) - _bank) * 70.0 - _bank_v * 10.0) * delta
+		_bank += _bank_v * delta
 	_hop_v += (-_hop * 190.0 - _hop_v * 17.0) * delta
 	_hop = clampf(_hop + _hop_v * delta, -0.07, 0.07)
 	_turned = fposmod(_turned + speed * delta / float(spec.r), TAU * 20.0)
@@ -1041,6 +1081,10 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 	_prop = move_toward(_prop, 1.0 if idle or (state == LEAVING and _u > 0.15) or state == COMING or (state == ENTERING and _u < 0.62) else 0.0, delta * 3.5)
 	_foot_down = move_toward(_foot_down, 1.0 if absf(speed) < 0.9 else 0.0, delta * 4.5)
 	_now = global_transform
+
+
+func _yaw_ease() -> float:
+	return YAW_BIKE if spec.bike else YAW_CAR * clampf(sqrt(1350.0 / float(MASS.get(kind, 1350.0))), 0.55, 1.1)
 
 
 func _travel(delta: float) -> void:
@@ -1495,11 +1539,16 @@ func _follow_camera(delta: float) -> void:
 	var p := rider
 	if state != DRIVING:
 		return
-	var turn := _spin * delta if absf(speed) > 0.05 else 0.0
+	# Camera theo hướng xe trễ một nhịp, vào cua thì thấy hông xe, ra cua thì từ từ về sau lưng.
+	var nose := _yaw()
+	if not is_finite(_cam_yaw):
+		_cam_yaw = nose
+	var turn := angle_difference(_cam_yaw, nose) * (1.0 - exp(-delta * CAM_TURN))
+	_cam_yaw = wrapf(_cam_yaw + turn, -PI, PI)
 	p.yaw += turn
 	p._smooth_yaw += turn
 	if p.look_age > 1.4 and absf(speed) > 1.5:
-		var back := _yaw() + (PI if speed < -1.5 else 0.0)
+		var back := _cam_yaw + (PI if speed < -1.5 else 0.0)
 		var k := 1.0 - exp(-delta * clampf(absf(speed) * 0.22, 0.4, 2.6))
 		p.yaw = lerp_angle(p.yaw, back, k)
 		p.pitch = lerpf(p.pitch, -0.20 - _pitch * -0.5, k * 0.6)

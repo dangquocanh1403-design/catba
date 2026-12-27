@@ -83,5 +83,50 @@ func _run() -> void:
 		_ok(k, absf(fastest - top) < 1.0 and low > top * 0.7 and wall > -2900.2 and high < 14.0,
 			"tối đa %.0f km/h sau %.1f s (%.0f m), 0-60 trong %.1f s, qua dốc chậm nhất %.0f, bay cao %.1f m, 1 s rẽ được %.0f độ, phanh %.0f m, dừng trước tường %.2f m" % [fastest, t, ran, to60, low, high, turned, stop, wall + 2899.0])
 		v.free()
+	await _smooth()
 	print("%d lỗi" % _bad)
 	quit(_bad)
+
+
+## Độ mượt: thân xe không được giật khi đánh lái, vào ga, dừng lại; nhấp phím ở tốc độ cao chỉ lách nhẹ.
+func _smooth() -> void:
+	for k: String in ["oto_bon_cua", "xe_khach", "xe_tay_ga"]:
+		var v := Vehicle.new()
+		root.add_child(v)
+		v.launch(k, Color.WHITE, Transform3D(Basis.IDENTITY, Vector3(150, 0, 0)))
+		await physics_frame
+		v.settle()
+		v.state = Vehicle.DRIVING
+		var was := 0.0
+		var rate := 0.0
+		var jerk := 0.0
+		var pull := 0.0
+		for i in 40: # vào ga
+			v.drive(DT, 1.0, 0.0)
+			var a := (v.speed - was) / DT
+			jerk = maxf(jerk, absf(a - pull))
+			pull = a
+			was = v.speed
+		v.speed = 60.0 / 3.6
+		var spin := v._spin
+		var full := 0.0
+		var curve := []
+		for i in 90: # giữ phím rẽ ở 60 km/h
+			v.drive(DT, 0.2, 1.0)
+			rate = maxf(rate, absf(v._spin - spin) / DT)
+			spin = v._spin
+			full = absf(spin)
+			curve.append(full)
+			v.speed = 60.0 / 3.6
+		var late := 0.0 # giây tới lúc xe xoay được 63 % mức cua
+		while curve[int(late * 60.0)] < full * 0.63:
+			late += DT
+		for i in 90:
+			v.drive(DT, 0.2, 0.0)
+		v.global_transform = Transform3D(Basis.IDENTITY, Vector3(150, 0, 0))
+		v.speed = 100.0 / 3.6
+		for i in 60: # nhấp phím rẽ 0,15 giây ở 100 km/h
+			v.drive(DT, 0.5, 1.0 if i < 9 else 0.0)
+		var tap := rad_to_deg(Vector3.FORWARD.angle_to(v.forward()))
+		_ok("Êm tay " + k, rate < 3.8 and late < (0.4 if k == "xe_khach" else 0.32) and jerk < 1.2 and tap < 4.5 and tap > 0.3 and full > 0.25, "xoay thân tăng tối đa %.1f rad/s², cua ổn định %.2f rad/s, ga giật %.1f m/s² mỗi nhịp, nhấp phím lệch %.1f độ, bắt lái sau %.2f s" % [rate, full, jerk, tap, late])
+		v.free()
