@@ -1,0 +1,16 @@
+{
+ "status": "Vị trí, hướng, chiều dài cầu tàu và tàu thuyền: đo trên ảnh vệ tinh Esri World Imagery z18 (VERIFIED theo ảnh, sai số ~2 m; ảnh chụp ngày không rõ). Cao độ mặt cầu, cọc, cột neo, lốp chắn: ESTIMATED/trang trí. Tàu: hình dáng trang trí theo loại thấy trên ảnh (sà lan/tàu công trình), không phải mô hình thật.",
+ "source": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer (z18, tile 209019,115644)",
+ "area": "Cảng phía nam Xanh Island / sau bãi Cát Cò (đang thi công trên ảnh)",
+ "piers": [
+  {"id": "pier-main", "line": [[-214.7, -1140.6], [-3.6, -1293.3]], "width": 8.0, "deck": 1.8},
+  {"id": "pier-north", "line": [[-145.1, -1047.8], [-77.2, -1093.3]], "width": 7.5, "deck": 1.8}
+ ],
+ "boats": [
+  {"type": "barge", "center": [-220.0, -1049.0], "length": 62, "width": 13, "dir": [57, -33]},
+  {"type": "barge", "center": [-229.3, -1087.8], "length": 60, "width": 12, "dir": [32.6, 55.6]},
+  {"type": "tug", "center": [-194.0, -1089.0], "length": 30, "width": 8, "dir": [30.4, -8.3]},
+  {"type": "barge_flat", "center": [-83.7, -1215.6], "length": 48, "width": 11, "dir": [219, -153]},
+  {"type": "small", "center": [-194.0, -1111.0], "length": 11, "width": 3.5, "dir": [20, 10]}
+ ]
+}

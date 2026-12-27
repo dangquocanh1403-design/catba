@@ -1,0 +1,11 @@
+{
+ "status": "VERIFIED (ảnh vệ tinh Sentinel-2 L2A 10 m, 2026-10-13); phân loại bê tông/cây cỏ theo ngưỡng NDVI là ESTIMATED",
+ "source": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/Q/YH/2026/10/S2A_48QYH_20261013_0_L2A/",
+ "file": "sentinel_town.u8",
+ "layout": "uint8, hàng từ Bắc xuống Nam; giá trị = round((NDVI+1)*127), 255 = mặt nước",
+ "west": -780.0,
+ "north": 1060.0,
+ "resolution": 10,
+ "width": 198,
+ "height": 264
+}

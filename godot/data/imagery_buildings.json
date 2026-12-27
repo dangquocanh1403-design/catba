@@ -1,0 +1,755 @@
+{
+"status": "Nhà vẽ theo ảnh vệ tinh Esri ở Xanh Island, chỗ OSM chưa có (vị trí VERIFIED theo ảnh, hình ESTIMATED, chiều cao UNKNOWN)",
+"buildings": [
+{
+"id": "esri-xanh-1",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-262.0,
+-457.0
+],
+[
+-224.0,
+-460.0
+],
+[
+-226.0,
+-490.0
+],
+[
+-260.0,
+-487.0
+],
+[
+-262.0,
+-457.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-2",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-219.0,
+-468.5
+],
+[
+-189.0,
+-470.0
+],
+[
+-184.0,
+-499.0
+],
+[
+-216.5,
+-496.5
+],
+[
+-219.0,
+-468.5
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-3",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-169.0,
+-493.5
+],
+[
+-127.0,
+-515.0
+],
+[
+-134.0,
+-531.0
+],
+[
+-175.0,
+-509.0
+],
+[
+-169.0,
+-493.5
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-4",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-125.0,
+-523.0
+],
+[
+-86.0,
+-542.5
+],
+[
+-92.5,
+-556.0
+],
+[
+-131.0,
+-536.0
+],
+[
+-125.0,
+-523.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-5",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-106.0,
+-355.0
+],
+[
+-66.0,
+-374.0
+],
+[
+-73.0,
+-391.0
+],
+[
+-113.0,
+-372.0
+],
+[
+-106.0,
+-355.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-6",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-76.0,
+-376.0
+],
+[
+-37.0,
+-395.0
+],
+[
+-45.0,
+-411.0
+],
+[
+-83.0,
+-393.0
+],
+[
+-76.0,
+-376.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-7",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-361.0,
+-439.0
+],
+[
+-323.0,
+-443.0
+],
+[
+-325.0,
+-470.0
+],
+[
+-362.5,
+-466.5
+],
+[
+-361.0,
+-439.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-8",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-320.0,
+-446.0
+],
+[
+-264.0,
+-452.0
+],
+[
+-266.0,
+-478.0
+],
+[
+-321.5,
+-474.0
+],
+[
+-320.0,
+-446.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-9",
+"name": null,
+"category": "imagery",
+"buildingType": "apartments",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-226.0,
+-147.5
+],
+[
+-160.0,
+-150.0
+],
+[
+-161.0,
+-200.0
+],
+[
+-227.5,
+-197.5
+],
+[
+-226.0,
+-147.5
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-10",
+"name": null,
+"category": "imagery",
+"buildingType": "apartments",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-152.5,
+-234.0
+],
+[
+-72.5,
+-241.0
+],
+[
+-75.0,
+-272.5
+],
+[
+-155.0,
+-265.0
+],
+[
+-152.5,
+-234.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-11",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-166.0,
+-265.0
+],
+[
+-132.0,
+-267.0
+],
+[
+-134.0,
+-300.0
+],
+[
+-168.0,
+-298.0
+],
+[
+-166.0,
+-265.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-12",
+"name": null,
+"category": "construction",
+"buildingType": "construction",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-247.5,
+-250.0
+],
+[
+-202.5,
+-252.5
+],
+[
+-204.0,
+-297.5
+],
+[
+-249.0,
+-295.0
+],
+[
+-247.5,
+-250.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-13",
+"name": null,
+"category": "construction",
+"buildingType": "construction",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+-200.0,
+-255.0
+],
+[
+-167.5,
+-257.5
+],
+[
+-169.0,
+-300.0
+],
+[
+-201.5,
+-297.5
+],
+[
+-200.0,
+-255.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-14",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+61.0,
+-636.0
+],
+[
+100.0,
+-634.0
+],
+[
+102.5,
+-712.5
+],
+[
+64.0,
+-714.0
+],
+[
+61.0,
+-636.0
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-15",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+104.0,
+-567.5
+],
+[
+145.0,
+-565.0
+],
+[
+147.5,
+-605.0
+],
+[
+106.0,
+-607.5
+],
+[
+104.0,
+-567.5
+]
+]
+]
+]
+},
+{
+"id": "esri-xanh-16",
+"name": null,
+"category": "imagery",
+"buildingType": "house",
+"tourism": null,
+"amenity": null,
+"levels": null,
+"heightMeters": null,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (vẽ theo ảnh vệ tinh Esri z18, sai số ~2 m)",
+"heightStatus": "UNKNOWN",
+"sources": [
+"Esri World Imagery z18 (2026-12-24 tải)"
+],
+"polygons": [
+[
+[
+[
+120.0,
+-607.5
+],
+[
+150.0,
+-606.0
+],
+[
+152.5,
+-650.0
+],
+[
+122.5,
+-651.5
+],
+[
+120.0,
+-607.5
+]
+]
+]
+]
+},
+{
+"id": "esri-catba-paradise",
+"name": "Catba Paradise Hotel",
+"category": "hotel",
+"buildingType": "hotel",
+"tourism": "hotel",
+"amenity": null,
+"levels": null,
+"heightMeters": 62.0,
+"roofType": null,
+"roofMaterial": null,
+"facadeColor": null,
+"geometryStatus": "ESTIMATED (chân nhà vẽ theo ảnh Esri z18, sai số ~2 m)",
+"heightStatus": "ESTIMATED (19 tầng theo Expedia; dựng lại góc máy video ra ~62 m)",
+"sources": [
+"Esri World Imagery z18",
+"expedia.com h91103977 (19 floors, 90 rooms)",
+"video + ảnh người dùng (biển CATBA PARADISE HOTEL)"
+],
+"polygons": [
+[
+[
+[
+310.5,
+-443.5
+],
+[
+316.7,
+-456.5
+],
+[
+338.5,
+-446.0
+],
+[
+332.5,
+-433.0
+],
+[
+310.5,
+-443.5
+]
+]
+]
+]
+}
+]
+}
