@@ -32,3 +32,7 @@ Dựng bằng `tools/make-soldiers.py` từ `characters/player.glb` (CC0, nguồ
 
 Chó, mèo, khỉ vàng, gà, bồ câu, chim sẻ, cò trắng, diều hâu đều tự dựng trong dự án: `tools/make-animals.py` (cách dựng) và
 `tools/animal_species.py` (hình dáng, màu lông, động tác từng loài). Không dùng mẫu, ảnh hay động tác của người khác; ảnh thật chỉ để xem.
+
+# Nguồn động tác đánh nhau (characters/fight.res)
+
+Dựng bằng `tools/make-fight-anims.gd`: đấm trái, đấm phải, trúng đòn lấy từ Universal Animation Library (Quaternius, CC0, như trên); đá, né, thủ thế tự đặt.

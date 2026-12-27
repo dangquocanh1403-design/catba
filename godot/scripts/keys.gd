@@ -18,8 +18,10 @@ const LIST := [
 	["move_right", "Sang phải", "Di chuyển", KEY_D, ALL],
 	["chay_nhanh", "Chạy nhanh / ga mạnh (giữ)", "Di chuyển", KEY_SHIFT, ALL],
 	["di_bo", "Đi thong thả (giữ)", "Di chuyển", KEY_CTRL, WALK],
-	["nhay", "Nhảy / phanh xe", "Di chuyển", KEY_SPACE, WALK | DRIVE],
-	["xoay_chuot", "Bật/tắt xoay bằng chuột", "Di chuyển", KEY_Z, ALL],
+	["nhay", "Nhảy, leo / phanh xe", "Di chuyển", KEY_SPACE, WALK | DRIVE],
+	["danh", "Đấm / đá (giữ)", "Hành động", MOUSE | MOUSE_BUTTON_LEFT, WALK],
+	["do_don", "Đỡ đòn, thủ thế (giữ)", "Hành động", MOUSE | MOUSE_BUTTON_RIGHT, WALK],
+	["xoay_chuot", "Hiện/ẩn con trỏ chuột", "Di chuyển", KEY_Z, ALL],
 	["bay", "Đổi đi bộ / bay", "Di chuyển", KEY_F2, ALL],
 	["move_up", "Bay lên", "Di chuyển", KEY_E, FLY],
 	["move_down", "Bay xuống", "Di chuyển", KEY_Q, FLY],
@@ -29,6 +31,7 @@ const LIST := [
 	["an", "Ăn", "Hành động", KEY_E, WALK | DRIVE],
 	["uong", "Uống nước", "Hành động", KEY_Q, WALK | DRIVE],
 	["balo", "Mở balo", "Hành động", KEY_TAB, WALK | DRIVE],
+	["dien_thoai", "Điện thoại", "Hành động", KEY_UP, WALK | DRIVE],
 	["nhat_do", "Nhặt đồ, lấy đồ ở quầy", "Hành động", KEY_G, WALK],
 	["thuyen", "Lên / rời thuyền", "Hành động", KEY_X, WALK],
 	["ban_do", "Bản đồ, chỉ đường", "Hành động", KEY_M, ALL],
@@ -65,7 +68,7 @@ const LIST := [
 ]
 const NAMES := {KEY_SPACE: "Space", KEY_SHIFT: "Shift", KEY_CTRL: "Ctrl", KEY_ALT: "Alt", KEY_TAB: "Tab", KEY_ENTER: "Enter", KEY_BACKSPACE: "Backspace",
 	KEY_UP: "Mũi tên lên", KEY_DOWN: "Mũi tên xuống", KEY_LEFT: "Mũi tên trái", KEY_RIGHT: "Mũi tên phải"}
-const MICE := {MOUSE_BUTTON_MIDDLE: "Chuột giữa", MOUSE_BUTTON_XBUTTON1: "Chuột cạnh 1", MOUSE_BUTTON_XBUTTON2: "Chuột cạnh 2"}
+const MICE := {MOUSE_BUTTON_LEFT: "Chuột trái", MOUSE_BUTTON_RIGHT: "Chuột phải", MOUSE_BUTTON_MIDDLE: "Chuột giữa", MOUSE_BUTTON_XBUTTON1: "Chuột cạnh 1", MOUSE_BUTTON_XBUTTON2: "Chuột cạnh 2"}
 const MOUSE := 1 << 40 # mã nút chuột cất chung một số nguyên với mã phím
 
 static var _codes := {} # hành động -> mã đang dùng
@@ -130,7 +133,7 @@ static func code_of(event: InputEvent) -> int:
 		var k := event as InputEventKey
 		var c: int = k.physical_keycode if k.physical_keycode != 0 else k.keycode
 		return 0 if c == KEY_ESCAPE else c
-	if event is InputEventMouseButton and MICE.has((event as InputEventMouseButton).button_index):
+	if event is InputEventMouseButton and MICE.has((event as InputEventMouseButton).button_index) and (event as InputEventMouseButton).button_index > MOUSE_BUTTON_RIGHT:
 		return MOUSE | (event as InputEventMouseButton).button_index
 	return 0
 

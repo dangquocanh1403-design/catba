@@ -49,7 +49,7 @@ func _run() -> void:
 	var speeds := []
 	_key(KEY_SHIFT, true)
 	var t := 0.0
-	while not v.winded and t < 40.0:
+	while not v.winded and t < Vitals.SPRINT_TIME + 15.0:
 		Input.action_press("move_forward")
 		p.yaw += 0.02 # chạy vòng tròn trên sân
 		await physics_frame
@@ -63,7 +63,7 @@ func _run() -> void:
 	_ok("Cạn thể lực thì chỉ chạy chậm", slow <= Player.WALK + 0.1, "%.1f m/s" % slow)
 	_key(KEY_SHIFT, false)
 	Input.action_release("move_forward")
-	await _wait(13.0)
+	await _wait(Vitals.REST_TIME + 2.0)
 	_ok("Nghỉ thì thể lực đầy lại", v.stamina > 99.0 and not v.winded)
 	_ok("Đói, khát giảm dần", v.food < 100.0 and v.drink < v.food, "no %.2f, nước %.2f" % [v.food, v.drink])
 	var before := v.stamina

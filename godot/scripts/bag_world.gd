@@ -28,6 +28,7 @@ var vitals: Vitals
 var terrain: IslandTerrain
 var hud: GameHud
 var panel: BagPanel
+var phone_up := false # tay phải đang cầm điện thoại (scripts/phone.gd)
 var looking := false # đang nhìn qua ống nhòm
 var _sk: Skeleton3D
 var _arm: ArmPose
@@ -166,7 +167,7 @@ func _process(delta: float) -> void:
 	if _bite and _bite_left <= 0.0:
 		_bite.queue_free()
 		_bite = null
-	var can := on and not player.swimming
+	var can := on and not player.swimming and not phone_up
 	var want := 0.0
 	if _bite and can:
 		# Đưa lên miệng, nhích ra vào hai lần rồi hạ xuống.

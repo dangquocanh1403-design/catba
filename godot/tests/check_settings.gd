@@ -201,7 +201,7 @@ func _run() -> void:
 		p.yaw += 0.015
 		await physics_frame
 		if s._turn != last:
-			steps += posmod(s._turn - last, 8)
+			steps += posmod(s._turn - last, s._voices.size())
 			last = s._turn
 	_key(KEY_W, false)
 	_ok("Bước chân đều khi chạy bước nhỏ", steps >= 11 and steps <= 17, "%d bước trong 5 giây" % steps)

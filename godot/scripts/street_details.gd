@@ -488,6 +488,8 @@ func _build_cars(cars: Array, mat: Material) -> void:
 			shape.shape = box
 			shape.transform = c[0].translated_local(Vector3(0, 0.75, 0))
 			body.add_child(shape)
+			c.append({"tough": 4.5, "mass": 1200.0, "carry": 0.45, "box": box, "center": Vector3(0, 0.75, 0), "at": c[0], "pics": []})
+			Smash.breakable(shape, c[-1])
 			var key := Vector2i(floori(c[0].origin.x / 90.0), floori(c[0].origin.z / 90.0))
 			if not cells.has(key):
 				cells[key] = []
@@ -504,6 +506,7 @@ func _build_cars(cars: Array, mat: Material) -> void:
 				for i in mm.instance_count:
 					mm.set_instance_transform(i, cells[key][i][0])
 					mm.set_instance_custom_data(i, cells[key][i][1])
+					cells[key][i][-1].pics.append([mm, i, null, lod == 0])
 				var mmi := MultiMeshInstance3D.new()
 				mmi.name = "ParkedCars%d_%d_%d_lod%d" % [kind, key.x, key.y, lod]
 				mmi.multimesh = mm

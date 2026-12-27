@@ -285,7 +285,7 @@ func _others() -> void:
 	await _wait(9.0) # cứ ga thẳng: thế nào cũng gặp nhà, tường, kênh nước
 	_ok("Ga thẳng mãi không chui vào nhà, không rơi", v.global_position.y > -1.0 and not v.test_move(v.global_transform.translated(Vector3.UP * 0.05), Vector3.ZERO), "va %d, cao %.1f, tốc độ %.1f" % [v.bumps - hits, v.global_position.y, v.speed])
 	_hold(-1, 0.6)
-	await _wait(3.0)
+	await _until(func() -> bool: return v.speed < -1.0, 9.0) # xe còn đang lao nhanh thì phải phanh hết đà trước
 	_ok("Lùi ra được", v.speed < -1.0, "%.1f m/s" % v.speed)
 	_ok("Đang chạy bấm xuống: tự dừng rồi xuống", await _get_out(v))
 	_ok("Trả lại camera", absf(_p.cam_distance - cam) < 0.01 and absf(_p.camera.fov - fov) < 0.1)
@@ -328,8 +328,9 @@ func _others() -> void:
 		await physics_frame
 		deepest = minf(deepest, v.global_position.y)
 	_hold(0, 0)
-	_ok("Không lội ra biển", deepest > -0.25 - Vehicle.FORD - 0.35, "thấp nhất %.2f m" % deepest)
-	v.release()
+	_ok("Lao ra biển thì xe chết máy, chìm; người bơi ra", v.sunk and _p.riding == null and _p.swimming, "thấp nhất %.2f m" % deepest)
+	if _p.riding:
+		v.release()
 	_m.teleport("xanh-square")
 	await _wait(1.0)
 	for i in int(Fleet.LOST_TIME / 0.4) + 5:

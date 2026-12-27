@@ -35,3 +35,15 @@ Tiếng xe, dựng bằng `tools/make-vehicle-sounds.py`, cũng là các đoạn
 | `coi_oto` | 2-125520-A (krissyeliot) |
 | `coi_xe_may` (xe máy, xe điện) | 1-17124-A (cognito perceptu) |
 | `cua_xe_dong`, `cua_xe_mo`, `va_cham` | tiếng gõ gỗ 1-81001-A (payattention), tiếng bấm 2-146877-A (tgfcoder), đã hạ tông |
+
+Tiếng va chạm (v63), dựng bằng `tools/make-crash-sounds.py`, đoạn ghi lấy qua ESC-50, đều CC0:
+
+| Tệp | Nguồn |
+|---|---|
+| `vo_kinh_1`, `vo_kinh_2` | 3-203371-A, 3-203373-A (C_Rogers) |
+| `dam_xe_1`, `dam_xe_2` | kính 3-203371-A, 3-203373-A (C_Rogers), gõ gỗ 1-81001-A (payattention) hạ tông; tiếng tôn móp là tổng hợp |
+| `dam_nhe`, `nga` | gõ gỗ 1-81001-A (payattention); phần trầm và tôn mỏng là tổng hợp |
+| `no` | 2-117616-A (soundmary) hạ tông, sấm 4-156993-A (chrscrwfrd18); phần trầm là tổng hợp |
+| `chay_xe` | 4-182369-A, 4-181563-A (kingsrow) |
+| `truot_banh` | tổng hợp hoàn toàn |
+| `dam_trung`, `vung_tay` (đánh nhau, v66) | gõ gỗ 1-81001-A (payattention) hạ tông; phần còn lại là tổng hợp |

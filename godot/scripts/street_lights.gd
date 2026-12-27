@@ -51,7 +51,7 @@ func build(roads: Array, lit_ways: Array, pole_mat: Material) -> void:
 						push += 0.25
 						p += n * side * 0.25
 						dd = road_dist.call(p)
-					ok = dd >= 0.35 and dd < 3.5 and not XanhFeatures.in_road_gap(p.x, p.y)
+					ok = dd >= 0.35 and dd < 3.5 and not XanhFeatures.in_road_gap(p.x, p.y) and not XanhFeatures.in_bus_lane(p.x, p.y)
 				if not ok:
 					skipped += 1
 					side = -side
@@ -93,6 +93,22 @@ func build(roads: Array, lit_ways: Array, pole_mat: Material) -> void:
 	head_st.index()
 	var head_mesh := head_st.commit()
 	var cells := {} # ô 150 m
+	var body := StaticBody3D.new() # cột đứng chắn đường thật, bị tông mạnh thì gãy (scripts/smash.gd)
+	body.name = "LampColliders"
+	add_child(body)
+	var stick := CylinderShape3D.new()
+	stick.radius = 0.11
+	stick.height = POLE_H
+	var fallen := BoxShape3D.new()
+	fallen.size = Vector3(0.18, POLE_H, 0.18)
+	var infos := {}
+	for t in poles:
+		var shape := CollisionShape3D.new()
+		shape.shape = stick
+		shape.position = t.origin + Vector3(0, POLE_H * 0.5, 0)
+		body.add_child(shape)
+		infos[t.origin] = {"tough": 6.0, "mass": 90.0, "carry": 0.35, "box": fallen, "center": Vector3(0, POLE_H * 0.5, 0), "at": t, "pics": []}
+		Smash.breakable(shape, infos[t.origin])
 	for t in poles:
 		var key := Vector2i(floori(t.origin.x / 150.0), floori(t.origin.z / 150.0))
 		if not cells.has(key):
@@ -106,6 +122,7 @@ func build(roads: Array, lit_ways: Array, pole_mat: Material) -> void:
 			mm.instance_count = cells[key].size()
 			for i in mm.instance_count:
 				mm.set_instance_transform(i, cells[key][i])
+				infos[cells[key][i].origin].pics.append([mm, i, pole_mat if k == 0 else head_material])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.name = "%s_%d_%d" % ["LampPoles" if k == 0 else "LampHeads", key.x, key.y]
 			mmi.multimesh = mm
@@ -128,6 +145,7 @@ func build(roads: Array, lit_ways: Array, pole_mat: Material) -> void:
 		light.visible = false
 		add_child(light)
 		_lights.append(light)
+		infos[tr.origin]["light"] = light
 
 
 ## night: 0 ngày .. 1 đêm hẳn (DayNight).
@@ -136,5 +154,5 @@ func set_night(night: float) -> void:
 		head_material.emission_energy_multiplier = 4.0 * night
 	var on := night > 0.05
 	for l in _lights:
-		l.visible = on
+		l.visible = on and not l.has_meta("broken")
 		l.light_energy = 2.2 * night

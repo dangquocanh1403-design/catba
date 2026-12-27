@@ -7,6 +7,9 @@ static var _shared: StandardMaterial3D
 static var _paints := {}
 static var _skins := {}
 static var _glass: StandardMaterial3D
+static var _burnt: Array = []
+static var _dead: StandardMaterial3D
+static var _cracks: Array = []
 static var _lamp: Array = [] # [tắt, bật]
 static var _tail: Array = [] # [tắt, đèn đêm, phanh]
 
@@ -14,6 +17,12 @@ static var _tail: Array = [] # [tắt, đèn đêm, phanh]
 ## `paint`: màu sơn, hoặc tên ảnh vỏ ("vang", "xanh") với xe điện. Trả về gốc xe, đầu xe quay về -Z.
 static func make(kind: String, paint: Variant) -> Node3D:
 	var n: Node3D = (load("res://vehicles/%s.glb" % kind) as PackedScene).instantiate()
+	dress(n, paint)
+	return n
+
+
+## Gắn vật liệu lành lặn cho mọi bề mặt (lúc dựng xe, lúc sửa xe).
+static func dress(n: Node3D, paint: Variant) -> void:
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		for i in mi.mesh.get_surface_count():
@@ -27,7 +36,64 @@ static func make(kind: String, paint: Variant) -> Node3D:
 				"den_sau": m = tail(0)
 				_: m = shared()
 			mi.set_surface_override_material(i, m)
-	return n
+
+
+## Vỏ xe cháy đen, kính cháy thì mất hẳn.
+static func char_coal(gone: bool) -> StandardMaterial3D:
+	var k := 1 if gone else 0
+	if _burnt.is_empty():
+		for i in 2:
+			var m := StandardMaterial3D.new()
+			m.albedo_color = Color(0.045, 0.04, 0.038)
+			m.roughness = 0.95
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_burnt.append(m)
+		_burnt[1].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		_burnt[1].albedo_color.a = 0.0
+	return _burnt[k]
+
+
+static func dead_lamp() -> StandardMaterial3D:
+	if _dead == null:
+		_dead = StandardMaterial3D.new()
+		_dead.albedo_color = Color(0.12, 0.12, 0.13)
+		_dead.roughness = 0.6
+	return _dead
+
+
+## Kính rạn hình mạng nhện (1) hoặc chỉ còn vụn quanh khung (2). Ảnh vẽ lúc chạy, dán theo ba trục nên không cần tọa độ ảnh của mẫu xe.
+static func cracked(level: int) -> StandardMaterial3D:
+	if _cracks.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 41
+		var web := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+		web.fill(Color(0.06, 0.08, 0.09, 0.42))
+		for c in 5:
+			var o := Vector2(rng.randf(), rng.randf()) * 256.0
+			for a in 13:
+				var way := TAU * (a + rng.randf() * 0.7) / 13.0
+				var p := o
+				for t in rng.randi_range(40, 105):
+					way += rng.randf_range(-0.09, 0.09)
+					p += Vector2.from_angle(way)
+					web.set_pixel(posmod(int(p.x), 256), posmod(int(p.y), 256), Color(0.88, 0.94, 0.95, 0.85 - t * 0.004))
+			for ring: float in [9.0, 19.0, 33.0]:
+				for t in int(ring * 6.3):
+					if rng.randf() < 0.72:
+						var q := o + Vector2.from_angle(t / ring) * (ring + 3.0 * sin(t * 1.7 / ring * 6.0))
+						web.set_pixel(posmod(int(q.x), 256), posmod(int(q.y), 256), Color(0.86, 0.92, 0.94, 0.7))
+		web.generate_mipmaps()
+		for k in 2:
+			var m := StandardMaterial3D.new()
+			m.albedo_texture = ImageTexture.create_from_image(web)
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3.ONE * 1.6
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.12
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_cracks.append(m)
+		_cracks[1].albedo_color.a = 0.10
+	return _cracks[level - 1]
 
 
 ## Các bề mặt đèn của xe: [[lưới, chỉ số], ...], để bật tắt theo từng xe.

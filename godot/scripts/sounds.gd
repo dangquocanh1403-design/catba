@@ -4,8 +4,8 @@ extends Node
 ## Tệp ở sounds/ (nguồn: sounds/NGUON.md, dựng lại bằng tools/make-sounds.py). Âm lượng từng nhóm do người chơi chỉnh (scripts/settings.gd).
 
 const LOOPS := {"bien": "MoiTruong", "chim": "MoiTruong", "de": "MoiTruong", "gio": "MoiTruong", "may_thuyen": "DongCo", "may_ca_no": "DongCo",
-	"may_oto": "DongCo", "may_xe_may": "DongCo", "may_xe_dien": "DongCo", "lan_banh": "DongCo"}
-const PEAK := {"bien": 0.75, "chim": 0.8, "de": 0.7, "gio": 0.7, "may_thuyen": 0.9, "may_ca_no": 0.8, "may_oto": 0.75, "may_xe_may": 0.7, "may_xe_dien": 0.6, "lan_banh": 0.7} # độ to nhất (tuyến tính)
+	"may_oto": "DongCo", "may_xe_may": "DongCo", "may_xe_dien": "DongCo", "lan_banh": "DongCo", "truot_banh": "DongCo", "chay_xe": "DongCo"}
+const PEAK := {"bien": 0.75, "chim": 0.8, "de": 0.7, "gio": 0.7, "may_thuyen": 0.9, "may_ca_no": 0.8, "may_oto": 0.75, "may_xe_may": 0.7, "may_xe_dien": 0.6, "lan_banh": 0.7, "truot_banh": 0.6, "chay_xe": 0.75} # độ to nhất (tuyến tính)
 const RINGS := [[12.0, 0.4], [35.0, 0.3], [80.0, 0.2], [160.0, 0.1]] # nghe sóng: [bán kính dò nước m, trọng số]
 const RAYS := 12
 ## Lúc bàn chân chạm đất trong mỗi vòng động tác (đo từ xương bàn chân của characters/player.glb).
@@ -66,7 +66,7 @@ func _ready() -> void:
 		add_child(p)
 		_loops[n] = p
 		_goal[n] = 0.0
-	for i in 8:
+	for i in 12:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_voices.append(p)
@@ -116,8 +116,8 @@ func _process(delta: float) -> void:
 		_listen()
 	for n: String in _loops:
 		var p: AudioStreamPlayer = _loops[n]
-		var fast := n.begins_with("may") or n == "lan_banh"
-		var now := move_toward(float(_was_loud.get(n, 0.0)), _goal[n], delta * (1.8 if fast else 0.45))
+		var fast := n.begins_with("may") or n == "lan_banh" or n == "truot_banh"
+		var now := move_toward(float(_was_loud.get(n, 0.0)), _goal[n], delta * (5.0 if n == "truot_banh" else 1.8 if fast else 0.45))
 		_was_loud[n] = now
 		if now > 0.004:
 			p.volume_db = linear_to_db(now * PEAK[n])
@@ -180,8 +180,9 @@ func _covered(at: Vector3) -> float:
 func _engine(delta: float) -> void:
 	_goal["may_thuyen"] = 0.0
 	_goal["may_ca_no"] = 0.0
-	for n: String in ["may_oto", "may_xe_may", "may_xe_dien", "lan_banh"]:
+	for n: String in ["may_oto", "may_xe_may", "may_xe_dien", "lan_banh", "truot_banh", "chay_xe"]:
 		_goal[n] = 0.0
+	_goal["chay_xe"] = _burning()
 	if player.riding == null:
 		return
 	if player.riding is Vehicle:
@@ -199,10 +200,13 @@ func _engine(delta: float) -> void:
 
 ## Máy xe: cao độ tăng theo vòng tua, có sang số (xe điện thì tăng đều); tiếng bánh lăn theo tốc độ.
 func _car(v: Vehicle, delta: float) -> void:
+	_goal["truot_banh"] = v.squeal
+	(_loops["truot_banh"] as AudioStreamPlayer).pitch_scale = (1.12 if v.spec.bike else 0.92) + 0.12 * v.squeal
 	var on := v.state == Vehicle.DRIVING or (v.state == Vehicle.ENTERING and v._u > 0.95)
 	var n: String = v.spec.sound
 	if not on or not _loops.has(n):
 		return
+	var dead := v.sunk or v.fuel <= 0.0 or v.damage.power() <= 0.0 # chết máy: chỉ còn tiếng bánh lăn
 	var fast := absf(v.speed)
 	var gas := 0.0 if player.busy else absf(Input.get_axis("move_back", "move_forward"))
 	var pull := clampf(fast * 3.6 / float(v.spec.top), 0.0, 1.0)
@@ -218,9 +222,23 @@ func _car(v: Vehicle, delta: float) -> void:
 	var low := 0.8 if n != "may_xe_dien" else 0.55
 	p.pitch_scale = lerpf(p.pitch_scale, low + (1.05 if n != "may_xe_dien" else 1.1) * turns + 0.08 * gas, 1.0 - exp(-delta * 6.0))
 	_goal[n] = 0.32 + 0.33 * turns + 0.35 * gas if n != "may_xe_dien" else clampf(0.12 + pull * 0.6 + gas * 0.3, 0.0, 1.0) * (1.0 if fast > 0.1 or gas > 0.0 else 0.2)
+	if dead:
+		_goal[n] = 0.0
 	_goal["lan_banh"] = pow(clampf(fast / 38.0, 0.0, 1.0), 1.3) if v.grounded else 0.0
 	var r: AudioStreamPlayer = _loops["lan_banh"]
 	r.pitch_scale = 0.75 + 0.5 * clampf(fast / 38.0, 0.0, 1.0)
+
+
+## Xe đang cháy gần chỗ nghe nhất: to dần khi lại gần, ngoài 45 m thì tắt.
+func _burning() -> float:
+	if main.fleet == null:
+		return 0.0
+	var ear: Vector3 = player.global_position if main.walking else main.camera.global_position
+	var loud := 0.0
+	for v: Vehicle in main.fleet.cars:
+		if v.damage != null and (v.damage.burning or v.damage.burnt):
+			loud = maxf(loud, (1.0 if v.damage.burning else 0.45) * clampf(1.0 - v.global_position.distance_to(ear) / 45.0, 0.0, 1.0) ** 1.5)
+	return loud
 
 
 func _feet(delta: float) -> void:
