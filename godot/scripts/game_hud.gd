@@ -58,7 +58,7 @@ func _init(state: Vitals) -> void:
 	gear.modulate.a = 0.75
 	add_child(gear)
 	vitals.changed.connect(bars.flash)
-	say("Esc: cài đặt    %s: bản đồ, chỉ đường    %s: bảng phím và thông số" % [Keys.text("ban_do"), Keys.text("bang_phim")], INTRO)
+	say("Esc: cài đặt    %s: bản đồ, chỉ đường    %s: điện thoại    %s: bảng phím và thông số" % [Keys.text("ban_do"), Keys.text("dien_thoai"), Keys.text("bang_phim")], INTRO)
 
 
 func _text(align: HorizontalAlignment) -> Label:
@@ -187,7 +187,8 @@ func _process(delta: float) -> void:
 
 
 ## Tối dần, làm `then`, rồi sáng lại.
-func black_out(then: Callable) -> void:
+func black_out(then: Callable, words := "Bạn đã kiệt sức") -> void:
+	_faint.text = words
 	_curtain.visible = true
 	var t := create_tween()
 	t.tween_property(_curtain, "color:a", 1.0, 1.1)

@@ -81,6 +81,7 @@ var day_night: DayNight
 var hud: GameHud # thanh trạng thái, minimap, bảng phím F1 (scripts/game_hud.gd)
 var guide: Guide # điểm đến và chỉ đường (scripts/guide.gd)
 var bag_world: BagWorld # balo (scripts/bag.gd, bag_world.gd, bag_panel.gd, items.gd)
+var phone: Phone # điện thoại (scripts/phone.gd)
 var vitals: Vitals # máu, thể lực, độ no, độ khát (scripts/vitals.gd)
 var locations: Array = []
 var _args := {}
@@ -819,6 +820,9 @@ func _ready() -> void:
 	if school_cafes != null:
 		bag_world.counters.append_array(school_cafes.counters)
 	bag_world.start(not _args.has("new-bag")) # --new-bag: balo mới, không đọc và không ghi tệp lưu
+	phone = Phone.new() # điện thoại (scripts/phone.gd)
+	phone.name = "Phone"
+	phone.setup(self, not _args.has("new-bag"))
 	quality_level = Quality.load_level()
 	if _args.has("quality"):
 		quality_level = clampi(int(_args.quality), 0, 2)
@@ -1311,6 +1315,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		bag_world.quick("an")
 	elif event.is_action_pressed("uong") and walking:
 		bag_world.quick("uong")
+	elif event.is_action_pressed("dien_thoai") and walking:
+		phone.toggle()
 	elif event.is_action_pressed("balo") and walking:
 		bag_world.toggle()
 	elif event.is_action_pressed("nhat_do") and walking:
@@ -1363,7 +1369,7 @@ func _measure(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_measure(delta)
-	player.busy = hud.modal != null or bag_world.looking # đang mở bảng thì nhân vật, thuyền, camera bay không nhận phím
+	player.busy = hud.modal != null or bag_world.looking or phone.selfie # đang mở bảng thì nhân vật, thuyền, camera bay không nhận phím
 	camera.busy = player.busy
 	_follow_map(delta)
 	guide.driving = walking and player.riding is Vehicle
@@ -1430,7 +1436,7 @@ func _update_hud() -> void:
 	var k := func(a: String) -> String: return Keys.text(a)
 	var move: String = "%s %s %s %s" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")]
 	if walking:
-		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ăn  %s: uống  %s: balo  %s: nhặt đồ  %s: lên/xuống xe  Chuột phải: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("an"), k.call("uong"), k.call("balo"), k.call("nhat_do"), k.call("xe")])
+		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ăn  %s: uống  %s: balo  %s: điện thoại  %s: nhặt đồ  %s: lên/xuống xe  Chuột phải: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("an"), k.call("uong"), k.call("balo"), k.call("dien_thoai"), k.call("nhat_do"), k.call("xe")])
 	else:
 		lines.append("BAY  %s: bay  %s / %s: lên, xuống  %s: nhanh  Chuột phải: xoay  Lăn: tốc độ" % [move, k.call("move_up"), k.call("move_down"), k.call("chay_nhanh")])
 	lines.append("Esc: cài đặt, đổi phím, âm thanh  %s: bản đồ, chỉ đường  %s: đổi đi bộ/bay  %s %s: giờ  %s: đồ họa  %s: chụp ảnh  %s: ẩn bảng này" % [k.call("ban_do"), k.call("bay"), k.call("gio_lui"), k.call("gio_tien"), k.call("do_hoa"), k.call("chup_anh"), k.call("bang_phim")])
