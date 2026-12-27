@@ -63,7 +63,7 @@ func _run_over() -> void:
 		if not c.is_physics_processing():
 			continue
 		var v := c.planar()
-		if v.length() < 3.0 or c.gap(player.global_position) > 0.45:
+		if v.length() < 4.5 or c.gap(player.global_position) > 0.45:
 			continue
 		var way := player.global_position - c.global_position
 		way.y = 0.0

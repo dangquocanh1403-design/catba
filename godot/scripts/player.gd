@@ -13,9 +13,10 @@ const STRIDE := {"di": 1.35, "chay_cham": 4.3, "chay": 9.0}
 const JUMP := 4.8
 const SWIM := 2.4
 const GRAVITY := 9.8
-const HEAVY := 6.3 # m/s: tiếp đất mạnh hơn mức này (rơi chừng 2 m) thì khuỵu gối, khựng lại
+const TOPPLE := 13.0 # m/s: rơi chừng 8,5 m trở lên mới ngã lăn, thấp hơn thì khuỵu gối rồi đi tiếp
+const HEAVY := 7.7 # m/s: tiếp đất mạnh hơn mức này (rơi chừng 3 m) thì khuỵu gối, khựng lại
 const CLIMB := Vector2(0.5, 2.05) # m: bậc, tường thấp trong khoảng này thì bám lên được (Space)
-const WALL := 5.6 # m/s: đâm sầm vào tường nhanh hơn mức này thì khựng, đang nhảy thì ngã
+const WALL := 7.0 # m/s: chạy hết tốc lực đâm thẳng vào tường thì khựng một nhịp, không ngã
 
 var sea_level := -0.25
 var terrain: IslandTerrain # để biết mực nước hồ (lake_level_at)
@@ -424,16 +425,16 @@ func _probe_camera() -> void:
 
 
 ## Va chạm của nhân vật với địa hình. Trả về true nếu vừa ngã.
-func _knocks(delta: float, rush: Vector2, falling: float, aloft: bool) -> bool:
+func _knocks(delta: float, rush: Vector2, falling: float) -> bool:
 	if is_on_floor():
 		_tumble = 0.0
-		if falling > Vitals.SAFE_FALL and (vitals == null or vitals._grace <= 0.0): # ngã cao: lăn theo đà
+		if falling > TOPPLE and (vitals == null or vitals._grace <= 0.0): # ngã cao: lăn theo đà
 			fall_down(Vector3(rush.x, 1.2, rush.y), null)
 			Sounds.play("nga", "HanhDong", 0.9)
 			shake(0.45)
 			return true
 		if falling > HEAVY:
-			_reel = remap(falling, HEAVY, Vitals.SAFE_FALL, 0.25, 0.7)
+			_reel = remap(falling, HEAVY, TOPPLE, 0.2, 0.7)
 			velocity.x *= 0.3
 			velocity.z *= 0.3
 			_anim.stop()
@@ -442,7 +443,7 @@ func _knocks(delta: float, rush: Vector2, falling: float, aloft: bool) -> bool:
 			return false
 	elif is_on_wall_only() and falling > 5.0 and get_wall_normal().y > 0.15: # trôi xuống sườn dốc đứng: không giữ được chân thì lăn
 		_tumble += delta
-		if _tumble > 0.35 and falling > 6.5:
+		if _tumble > 0.8 and falling > 9.0:
 			_tumble = 0.0
 			fall_down(get_real_velocity() + get_wall_normal() * 1.0, null)
 			return true
@@ -451,18 +452,10 @@ func _knocks(delta: float, rush: Vector2, falling: float, aloft: bool) -> bool:
 		var into := -(rush.x * n.x + rush.y * n.z)
 		if n.y < 0.3 and into > WALL:
 			var soft := get_last_slide_collision() != null and get_last_slide_collision().get_collider() is RigidBody3D
-			if not soft:
-				shake(0.3)
-				Sounds.play("nga", "HanhDong", 0.6, 1.15)
-				if vitals:
-					vitals.hurt((into - WALL) * 2.0 + 1.0)
-				if aloft: # nhảy thẳng vào tường: bật ngửa ra
-					fall_down(Vector3(n.x, 0.25, n.z) * 2.6, null, Vector3.UP.cross(n) * 2.0)
-					return true
-				_reel = 0.6
-				velocity = Vector3(n.x, 0, n.z) * 1.6
-				_anim.stop()
-				_play("tiep_dat", 0.08, 1.3)
+			if not soft: # chống tay đứng khựng một nhịp: không ngã, không mất máu
+				shake(0.12)
+				Sounds.play("nga", "HanhDong", 0.3, 1.3)
+				_reel = 0.18
 	return false
 
 
@@ -556,14 +549,13 @@ func _physics_process(delta: float) -> void:
 		_step_up(Vector3(velocity.x, 0, velocity.z) * delta)
 	var falling := -velocity.y
 	var rush := Vector2(velocity.x, velocity.z)
-	var aloft := _air > 0.12
 	move_and_slide()
 	if vitals:
 		if is_on_floor() and not swimming:
 			vitals.landed(falling)
 		vitals.tick(delta, running and not swimming and dir.length() > 0.05, swimming and dir.length() > 0.05)
 	_probe_camera()
-	if not swimming and _knocks(delta, rush, falling, aloft):
+	if not swimming and _knocks(delta, rush, falling):
 		return
 	# Mặt quay theo hướng đi.
 	if dir.length() > 0.05:

@@ -371,10 +371,17 @@ func _drop(h: float, vel := Vector3.ZERO) -> Array:
 
 
 func _t_nguoi_nga() -> void:
-	for h: float in [1.5, 3.0, 7.0, 25.0]:
+	for h: float in [1.5, 3.0, 7.0, 11.0, 25.0]:
 		var r := await _drop(h)
-		var good: bool = {1.5: not r[0] and r[1] > 99.0, 3.0: not r[0] and r[1] > 99.0, 7.0: r[0] and r[1] > 20.0 and r[1] < 95.0 and not _p.fallen(), 25.0: r[1] <= 0.0 and _p.fallen()}[h]
+		var good: bool = {1.5: not r[0] and r[1] > 99.0, 3.0: not r[0] and r[1] > 99.0, 7.0: not r[0] and r[1] > 50.0 and r[1] < 95.0, 11.0: r[0] and r[1] > 5.0 and r[1] < 70.0 and not _p.fallen(), 25.0: r[1] <= 0.0 and _p.fallen()}[h]
 		_ok("Rơi từ %.1f m" % h, good, "%s, máu %.0f, nằm %.1f giây, đứng ở cao %.2f" % ["ngã lăn" if r[0] else "đứng vững", r[1], r[2], _p.global_position.y])
+
+
+func _tap_jump(down: bool) -> void:
+	if down:
+		Input.action_press("nhay")
+	else:
+		Input.action_release("nhay")
 
 
 func _t_nguoi_tuong() -> void:
@@ -382,11 +389,14 @@ func _t_nguoi_tuong() -> void:
 	_slab(Vector3(20, 6, 1), Vector3(0, 3, -12))
 	Input.action_press("move_forward")
 	Input.action_press("chay_nhanh")
-	var reel := 0.0
-	for i in 150:
+	var fell := false
+	for i in 400: # nửa sau vừa chạy vừa nhảy vào tường
 		await physics_frame
-		reel = maxf(reel, _p._reel)
-	_ok("Chạy hết tốc lực vào tường: khựng lại, đau nhẹ", reel > 0.4 and not _p.fallen() and _p.vitals.health < 99.5 and _p.vitals.health > 80.0, "máu %.0f" % _p.vitals.health)
+		if i > 150 and i % 40 == 0:
+			_tap_jump(i % 80 == 0)
+		fell = fell or _p.fallen()
+	Input.action_release("nhay")
+	_ok("Chạy hết tốc lực và nhảy vào tường: không ngã, không mất máu", not fell and _p.vitals.health > 99.5, "máu %.0f" % _p.vitals.health)
 	Input.action_release("move_forward")
 	Input.action_release("chay_nhanh")
 

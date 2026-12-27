@@ -67,7 +67,7 @@ const FORD := 0.45 # m: nước ngập quá mức này thì chết máy, xe chì
 # --- Va chạm kiểu GTA V (luật chơi tự đặt, đổi ở đây) ---
 const MASS := {"xe_dien": 1100.0, "oto_nho": 950.0, "oto_bon_cua": 1350.0, "oto_gam_cao": 1550.0, "oto_taxi": 1500.0, "oto_ban_tai": 1950.0, "xe_16_cho": 2600.0, "xe_tai": 2500.0, "xe_khach": 9500.0,
 	"xe_so": 105.0, "xe_tay_ga": 115.0, "xe_ga_co": 115.0, "xe_con_tay": 125.0, "xe_cao_cao": 120.0, "xe_ga_lon": 180.0} # kg
-const THROW_BIKE := 6.2 # m/s (22 km/h) mất đột ngột: người lái xe máy văng khỏi yên
+const THROW_BIKE := 9.0 # m/s (32 km/h) mất đột ngột: người lái xe máy văng khỏi yên
 const THROW_CAR := 36.0 # m/s (130 km/h): có thể văng qua kính lái
 const CABIN := 7.0 # m/s: ngồi trong ô tô đâm mạnh hơn mức này mới mất máu
 const HURT_CAR := 0.05 # máu mất = (lực đâm - CABIN)^2 x số này: 60 km/h 5, 100 km/h 22, 170 km/h 80
