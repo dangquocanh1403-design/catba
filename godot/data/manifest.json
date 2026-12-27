@@ -1,0 +1,240 @@
+{
+ "generatedAt": "2026-12-20T17:32:14.782Z",
+ "generator": "godot/tools/export-godot.mjs",
+ "crs": "EPSG:32648",
+ "originUtm": [
+  713212.3122,
+  2293338.518
+ ],
+ "axes": "game: x = Đông, z = Bắc (m). Godot: X = Đông, Y = lên, Z = -Bắc.",
+ "terrain": {
+  "file": "elevation.f32",
+  "width": 703,
+  "height": 611,
+  "origin": [
+   -14662.312200000044,
+   16601.481999999844
+  ],
+  "resolution": 30,
+  "nodata": -9999,
+  "source": "Copernicus GLO-30, reprojected EPSG:32648 terrain_dem.tif",
+  "status": "VERIFIED (DEM gốc, độ phân giải 30 m)",
+  "seaNote": "Ô nodata là biển. Đáy biển trong Godot là độ sâu hiển thị (ESTIMATED), không có dữ liệu độ sâu (bathymetry)."
+ },
+ "landcover": {
+  "files": [
+   "landcover_a.png",
+   "landcover_b.png"
+  ],
+  "resolution": 10,
+  "west": -14662.312200000044,
+  "north": 16601.481999999844,
+  "width": 2109,
+  "height": 1833,
+  "channels": {
+   "landcover_a": [
+    "rock",
+    "wood",
+    "beach",
+    "wetland"
+   ],
+   "landcover_b": [
+    "water",
+    "grass"
+   ]
+  },
+  "polygons": {
+   "rock": 54,
+   "wood": 15,
+   "beach": 77,
+   "wetland": 10,
+   "water": 147,
+   "grass": 14
+  },
+  "provenance": "OSM natural/landuse/leisure polygons (public/geodata/processed); geometry unchanged, reprojected to game coordinates. Used only to tint the terrain surface; no shapes are added or moved."
+ },
+ "locations": [
+  {
+   "id": "town",
+   "name": "Quảng trường trung tâm Cát Bà",
+   "type": "town",
+   "source": "OSM way/1182833332",
+   "utm": [
+    713424.7253,
+    2292987.3657
+   ],
+   "game": [
+    212.41310000000522,
+    -351.15230000019073
+   ]
+  },
+  {
+   "id": "xanh-square",
+   "name": "Quảng trường trung tâm Xanh Island",
+   "type": "resort",
+   "source": "OSM way/1570361607 (vườn tròn), way/1460535517 (đài phun nước); tên theo video Hải Phòng Trong Tôi 2026",
+   "utm": [
+    713258.78,
+    2292826.83
+   ],
+   "game": [
+    46.46779999998398,
+    -511.68800000008196
+   ]
+  },
+  {
+   "id": "cat-co-1",
+   "name": "Bãi tắm Cát Cò 1",
+   "type": "beach",
+   "source": "OSM way/409741435",
+   "utm": [
+    713797.8223390657,
+    2292303.956329803
+   ],
+   "game": [
+    585.5101390656782,
+    -1034.561670197174
+   ]
+  },
+  {
+   "id": "cat-co-2",
+   "name": "Bãi tắm Cát Cò 2",
+   "type": "beach",
+   "source": "Esri World Imagery 2026-01-08 + biển tên trong video 5pLXSTSw2pk 12:48",
+   "utm": [
+    714030,
+    2292503
+   ],
+   "game": [
+    817.687799999956,
+    -835.5180000001565
+   ]
+  },
+  {
+   "id": "cat-co-3",
+   "name": "Bãi tắm Cát Cò 3",
+   "type": "beach",
+   "source": "OSM way/409741434",
+   "utm": [
+    713475.8093775846,
+    2291994.433400722
+   ],
+   "game": [
+    263.49717758456245,
+    -1344.084599277936
+   ]
+  },
+  {
+   "id": "tung-thu",
+   "name": "Bãi tắm Tùng Thu",
+   "type": "beach",
+   "source": "OSM way/690132854",
+   "utm": [
+    712365.279408123,
+    2293647.9256946403
+   ],
+   "game": [
+    -847.032791877049,
+    309.4076946401037
+   ]
+  },
+  {
+   "id": "xuan-dam",
+   "name": "Bãi biển Xuân Đám",
+   "type": "beach",
+   "source": "OSM relation/20402110",
+   "utm": [
+    707982.1437230783,
+    2295405.8132443
+   ],
+   "game": [
+    -5230.168476921739,
+    2067.2952442998067
+   ]
+  },
+  {
+   "id": "cai-beo",
+   "name": "Bến tàu du lịch Cái Bèo",
+   "type": "harbor",
+   "source": "OSM node/6469062153",
+   "utm": [
+    714351.6426311561,
+    2293849.5024618865
+   ],
+   "game": [
+    1139.3304311560933,
+    510.9844618863426
+   ]
+  },
+  {
+   "id": "cai-vieng",
+   "name": "Bến phà Cái Viềng",
+   "type": "harbor",
+   "source": "OSM node/267557985",
+   "utm": [
+    699128.3189691928,
+    2303216.5637840624
+   ],
+   "game": [
+    -14083.993230807246,
+    9878.04578406224
+   ]
+  },
+  {
+   "id": "gia-luan",
+   "name": "Bến phà Gia Luận",
+   "type": "harbor",
+   "source": "OSM node/622797283",
+   "utm": [
+    706208.9197432955,
+    2307809.6891928823
+   ],
+   "game": [
+    -7003.392456704518,
+    14471.171192882117
+   ]
+  },
+  {
+   "id": "lan-ha-bay",
+   "name": "Vịnh Lan Hạ",
+   "type": "bay",
+   "source": "OSM node/4858968321 · natural=bay",
+   "utm": [
+    719092.0529014042,
+    2296079.803696895
+   ],
+   "game": [
+    5879.740701404167,
+    2741.2856968948618
+   ]
+  },
+  {
+   "id": "viewpoint-bay",
+   "name": "Điểm ngắm vịnh Cát Bà",
+   "type": "viewpoint",
+   "source": "OSM node/4742839722",
+   "utm": [
+    713674.5812716756,
+    2293127.5656189364
+   ],
+   "game": [
+    462.2690716756042,
+    -210.95238106371835
+   ]
+  },
+  {
+   "id": "viewpoint-town",
+   "name": "Tầm nhìn Cát Bà",
+   "type": "viewpoint",
+   "source": "OSM node/5267034121",
+   "utm": [
+    713195.5181541602,
+    2293139.2166891093
+   ],
+   "game": [
+    -16.79404583980795,
+    -199.30131089081988
+   ]
+  }
+ ]
+}

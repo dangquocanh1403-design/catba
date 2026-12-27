@@ -1,0 +1,24 @@
+{
+ "sidewalksFile": "sidewalks.png",
+ "gradedFile": "focus_graded.f32",
+ "surfaceFile": "ground_surface.f32",
+ "profilesFile": "road_profiles.json",
+ "west": -880,
+ "north": 1043,
+ "resolution": 1,
+ "width": 2061,
+ "height": 2497,
+ "range": 4,
+ "classes": [
+  "main",
+  "street",
+  "path",
+  "unpaved",
+  "pavers",
+  "steps",
+  "sett",
+  "lane"
+ ],
+ "dashMeters": 9,
+ "source": "focus_layers.json roads (OSM, roads.json)"
+}

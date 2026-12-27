@@ -1,0 +1,298 @@
+{
+ "status": "VERIFIED: tên, số nhà và ghim Google Maps của Mixue (128 Hà Sen), Long Coffee (196), Ăn Vặt Cát Bà (156); số 73, 75 trên biển số nhà trong ảnh của Trà sữa Kati Vân.\nESTIMATED: nhà nào trên ảnh Esri là quán nào (ghim lệch vài mét); riêng ghim Kati Vân nằm giữa khối nhà cạnh trường THPT nên vị trí lấy theo dãy số lẻ và ảnh mặt tiền;\nbề ngang, chiều sâu, chiều cao, khoảng lùi (đường trong game rộng hơn vết xe ngoài thật nên mặt tiền lùi vào để có vỉa hè).\nTRANG TRÍ, không có thật: hai quán vỉa hè \"tra-da\" (cạnh cổng THCS) và \"nuoc-mia\" (đối diện cổng Tiểu học).",
+ "shops": {
+  "mixue": {
+   "name": "Mixue Cát Bà (128 Hà Sen)",
+   "o": [
+    -281.944,
+    697.96
+   ],
+   "z": [
+    -0.71156,
+    -0.70262
+   ],
+   "w": 6.4,
+   "back": 11.6,
+   "front": 2.6
+  },
+  "kati": {
+   "name": "Trà sữa Kati Vân (73 Hà Sen)",
+   "o": [
+    -258.33,
+    651.755
+   ],
+   "z": [
+    0.71522,
+    0.6989
+   ],
+   "w": 10.8,
+   "back": 8.0,
+   "front": 5.6
+  },
+  "anvat": {
+   "name": "Ăn Vặt Cát Bà (156 Hà Sen)",
+   "o": [
+    -333.753,
+    759.877
+   ],
+   "z": [
+    -0.78429,
+    -0.6204
+   ],
+   "w": 6.4,
+   "back": 8.5,
+   "front": 2.3
+  },
+  "long": {
+   "name": "Long Coffee (196 Hà Sen)",
+   "o": [
+    -432.21,
+    903.599
+   ],
+   "z": [
+    -0.73472,
+    -0.67837
+   ],
+   "w": 6.6,
+   "back": 8.0,
+   "front": 3.4
+  },
+  "tra-da": {
+   "name": "Quán trà đá cạnh cổng THCS",
+   "o": [
+    -391.58,
+    824.79
+   ],
+   "z": [
+    0.83435,
+    0.55123
+   ],
+   "w": 5.2,
+   "back": 0.0,
+   "front": 2.6
+  },
+  "nuoc-mia": {
+   "name": "Quán nước mía cổng Tiểu học",
+   "o": [
+    -425.65,
+    706.68
+   ],
+   "z": [
+    -0.57393,
+    -0.8189
+   ],
+   "w": 4.8,
+   "back": 0.0,
+   "front": 2.4
+  }
+ },
+ "replaces": [
+  "overture/4400ed38-04eb-436b-a7f7-217b1e6d8f99",
+  "overture/91a383a0-966d-4a16-b292-a7bd9218c8df",
+  "overture/cce75653-4d2a-478b-bc79-78435702b510",
+  "overture/ea376dfc-8661-4cb1-b4e0-0719de1df056",
+  "overture/d2bd37b9-d9fd-449e-8e8e-b2bcc05f8f98"
+ ],
+ "rings": [
+  {
+   "id": "quannuoc/mixue",
+   "ring": [
+    [
+     -286.04,
+     698.41
+    ],
+    [
+     -281.55,
+     693.86
+    ],
+    [
+     -271.44,
+     703.83
+    ],
+    [
+     -275.94,
+     708.39
+    ]
+   ]
+  },
+  {
+   "id": "quannuoc/kati",
+   "ring": [
+    [
+     -250.55,
+     651.81
+    ],
+    [
+     -258.1,
+     659.53
+    ],
+    [
+     -267.83,
+     650.03
+    ],
+    [
+     -260.28,
+     642.3
+    ]
+   ]
+  },
+  {
+   "id": "quannuoc/anvat",
+   "ring": [
+    [
+     -337.54,
+     760.96
+    ],
+    [
+     -333.57,
+     755.94
+    ],
+    [
+     -325.1,
+     762.64
+    ],
+    [
+     -329.07,
+     767.66
+    ]
+   ]
+  },
+  {
+   "id": "quannuoc/long",
+   "ring": [
+    [
+     -436.95,
+     903.72
+    ],
+    [
+     -432.47,
+     898.87
+    ],
+    [
+     -424.09,
+     906.6
+    ],
+    [
+     -428.57,
+     911.45
+    ]
+   ]
+  },
+  {
+   "id": "quannuoc/tra-da",
+   "ring": [
+    [
+     -387.98,
+     824.05
+    ],
+    [
+     -390.84,
+     828.39
+    ],
+    [
+     -393.01,
+     826.96
+    ],
+    [
+     -390.15,
+     822.62
+    ]
+   ]
+  },
+  {
+   "id": "quannuoc/nuoc-mia",
+   "ring": [
+    [
+     -428.99,
+     706.09
+    ],
+    [
+     -425.06,
+     703.34
+    ],
+    [
+     -423.68,
+     705.3
+    ],
+    [
+     -427.62,
+     708.06
+    ]
+   ]
+  }
+ ],
+ "places": [
+  {
+   "id": "quan-mixue",
+   "name": "Mixue Cát Bà (128 Hà Sen)",
+   "game": [
+    -283.47,
+    696.45
+   ],
+   "look": [
+    -279.81,
+    700.07
+   ]
+  },
+  {
+   "id": "quan-kati",
+   "name": "Trà sữa Kati Vân (73 Hà Sen)",
+   "game": [
+    -254.65,
+    655.35
+   ],
+   "look": [
+    -260.48,
+    649.66
+   ]
+  },
+  {
+   "id": "quan-anvat",
+   "name": "Ăn Vặt Cát Bà (156 Hà Sen)",
+   "game": [
+    -335.2,
+    758.73
+   ],
+   "look": [
+    -331.4,
+    761.74
+   ]
+  },
+  {
+   "id": "quan-long",
+   "name": "Long Coffee (196 Hà Sen)",
+   "game": [
+    -434.38,
+    901.6
+   ],
+   "look": [
+    -430.01,
+    905.63
+   ]
+  },
+  {
+   "id": "quan-tra-da",
+   "name": "Quán trà đá cạnh cổng THCS",
+   "game": [
+    -389.24,
+    826.33
+   ],
+   "look": [
+    -394.08,
+    823.14
+   ]
+  },
+  {
+   "id": "quan-nuoc-mia",
+   "name": "Quán nước mía cổng Tiểu học",
+   "game": [
+    -427.14,
+    704.55
+   ],
+   "look": [
+    -423.93,
+    709.14
+   ]
+  }
+ ]
+}

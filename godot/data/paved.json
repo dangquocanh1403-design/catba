@@ -1,0 +1,11 @@
+{
+ "status": "DECORATIVE: nền bê tông/lát gạch thay cỏ trên đất bằng trong thị trấn, KHÔNG phải dữ liệu thật",
+ "generator": "godot/tools/bake-infill.mjs",
+ "file": "paved.png",
+ "west": -828,
+ "north": 1032,
+ "channels": "R = lát theo ảnh vệ tinh (NDVI thấp), G = lát bắt buộc quanh nhà/đường phố (mọi độ dốc), B = xóm trong ngõ (xi măng)",
+ "resolution": 2,
+ "width": 1004,
+ "height": 1296
+}

@@ -1,0 +1,407 @@
+{
+ "file": "focus.f32",
+ "sandFile": "focus_sand.u8",
+ "beaches": [
+  {
+   "id": "cat-co-1",
+   "osm": "way/409741435",
+   "label": "Cát Cò 1",
+   "umbrella": "thatch",
+   "polygon": [
+    [
+     540.16,
+     -1070.16
+    ],
+    [
+     535.59,
+     -1064.22
+    ],
+    [
+     543.31,
+     -1055.92
+    ],
+    [
+     545.4,
+     -1038.45
+    ],
+    [
+     561.21,
+     -1024.47
+    ],
+    [
+     580.02,
+     -1017.9
+    ],
+    [
+     612.92,
+     -1006.41
+    ],
+    [
+     618.66,
+     -1004.4
+    ],
+    [
+     640.87,
+     -1023.78
+    ],
+    [
+     615.35,
+     -1037.47
+    ],
+    [
+     582.43,
+     -1052.32
+    ]
+   ],
+   "seaward": [
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": "cat-co-3",
+   "osm": "way/409741434",
+   "label": "Cát Cò 3",
+   "umbrella": "canvas",
+   "polygon": [
+    [
+     236.22,
+     -1365.78
+    ],
+    [
+     204.13,
+     -1370.52
+    ],
+    [
+     217.54,
+     -1326.29
+    ],
+    [
+     250.49,
+     -1325.23
+    ],
+    [
+     279.14,
+     -1325.14
+    ],
+    [
+     331.73,
+     -1329.62
+    ],
+    [
+     334.06,
+     -1336.95
+    ],
+    [
+     332.76,
+     -1342.78
+    ],
+    [
+     324.94,
+     -1348
+    ],
+    [
+     274.12,
+     -1360.62
+    ]
+   ],
+   "seaward": [
+    true,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": "unnamed-1274769686",
+   "osm": "way/1274769686",
+   "label": null,
+   "umbrella": null,
+   "polygon": [
+    [
+     493.05,
+     -1114.76
+    ],
+    [
+     492.55,
+     -1100.83
+    ],
+    [
+     503.59,
+     -1083.7
+    ],
+    [
+     511.09,
+     -1079.56
+    ],
+    [
+     516.26,
+     -1078.55
+    ],
+    [
+     520.03,
+     -1083.17
+    ]
+   ],
+   "seaward": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": "cat-co-2",
+   "osm": null,
+   "label": "Bãi Cát Cò 2",
+   "umbrella": null,
+   "polygon": [
+    [
+     802.3,
+     -887.1
+    ],
+    [
+     796.0,
+     -889.6
+    ],
+    [
+     788.0,
+     -893.8
+    ],
+    [
+     781.7,
+     -897.0
+    ],
+    [
+     772.5,
+     -897.6
+    ],
+    [
+     769.6,
+     -899.3
+    ],
+    [
+     765.4,
+     -902.2
+    ],
+    [
+     761.2,
+     -907.3
+    ],
+    [
+     756.5,
+     -914.4
+    ],
+    [
+     750.2,
+     -922.0
+    ],
+    [
+     743.9,
+     -927.8
+    ],
+    [
+     741.8,
+     -936.5
+    ],
+    [
+     735.8,
+     -947.0
+    ],
+    [
+     740.0,
+     -952.6
+    ],
+    [
+     744.1,
+     -957.5
+    ],
+    [
+     748.4,
+     -961.9
+    ],
+    [
+     753.6,
+     -968.0
+    ],
+    [
+     784.16,
+     -909.76
+    ],
+    [
+     788.49,
+     -898.2
+    ],
+    [
+     800.73,
+     -889.62
+    ]
+   ],
+   "seaward": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": "cat-co-2-bac",
+   "osm": null,
+   "label": "Bãi Cát Cò 2",
+   "umbrella": null,
+   "polygon": [
+    [
+     811.6,
+     -874.9
+    ],
+    [
+     813.7,
+     -867.8
+    ],
+    [
+     814.1,
+     -862.3
+    ],
+    [
+     817.0,
+     -855.6
+    ],
+    [
+     818.7,
+     -849.3
+    ],
+    [
+     820.8,
+     -843.0
+    ],
+    [
+     825.4,
+     -839.6
+    ],
+    [
+     831.7,
+     -835.0
+    ],
+    [
+     842.2,
+     -830.0
+    ],
+    [
+     850.6,
+     -827.7
+    ],
+    [
+     860.7,
+     -827.2
+    ],
+    [
+     869.9,
+     -825.1
+    ],
+    [
+     877.9,
+     -821.0
+    ],
+    [
+     884.2,
+     -814.2
+    ],
+    [
+     888.0,
+     -813.2
+    ],
+    [
+     891.1,
+     -816.1
+    ],
+    [
+     894.7,
+     -822.0
+    ],
+    [
+     898.5,
+     -826.2
+    ],
+    [
+     903.1,
+     -830.0
+    ],
+    [
+     839.87,
+     -855.1
+    ]
+   ],
+   "seaward": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true
+   ]
+  }
+ ],
+ "beachNote": "Polygon bãi Cát Cò (OSM; Cát Cò 2 vẽ từ ảnh Esri). seaward[i] = cạnh i giáp biển (CatCo.prepareBeaches). Mặt cát dốc 1:14 từ 0,15 m (ESTIMATED).",
+ "x0": -907.312200000044,
+ "zTop": 1046.4819999998435,
+ "step": 5,
+ "nx": 421,
+ "nz": 511,
+ "layout": "float32 little-endian, hàng j từ Bắc xuống Nam, cột i từ Tây sang Đông; đỉnh (i,j) tại game x = x0 + i*step, z = zTop - j*step; NaN = biển",
+ "status": "ESTIMATED: cao độ hiển thị từ DEM 30 m + san nền dọc đường OSM + chỉnh mép bờ theo đường bờ OSM/ảnh vệ tinh + mặt cát Cát Cò (dốc 1:14); ngoài khung Cát Cò, mép đất thấp (< 2 m) cắt theo đường bờ OSM đảo chính (context.json). Không phải số đo.",
+ "generator": "godot/tools/bake-focus.mjs (gọi renderedGroundMeters của src/game/world/HeightField.ts)",
+ "generatedAt": "2026-12-22T16:51:12.227Z",
+ "extended": {
+  "west": 36,
+  "east": 12,
+  "north": 150,
+  "south": 0
+ }
+}

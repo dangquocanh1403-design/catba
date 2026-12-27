@@ -1,0 +1,34 @@
+# Nguồn nhân vật người chơi (characters/player.glb)
+
+Dựng bằng `tools/make-player.py`. Khuôn mặt là mặt chung, không theo người thật nào.
+
+| Phần | Nguồn | Giấy phép |
+|---|---|---|
+| Thân hình, khuôn mặt, xương | MakeHuman / MPFB (github.com/makehumancommunity/mpfb2, dữ liệu trong `src/mpfb/data`) | CC0 1.0 |
+| Da, mắt, lông mày, lông mi, quần áo, giày | Gói `legacy-mh_system_CC0.zip` (github.com/Makehuman-2/MH2_Asset_Repository_CCO, bản phát hành "CC0"): young_asian_male, low-poly + brown_eye, eyebrow001, eyelashes01, male_casualsuit06, shoes06 | CC0 1.0 |
+| Tóc | Gói `legacy-community_hair_pack1_CC0.zip` (cùng kho), mẫu hair_05 của culturalibre | CC0 1.0 |
+| Động tác | Universal Animation Library (Quaternius, bản miễn phí; glTF lấy từ github.com/J-Ponzo/gltf-universal-animation-library) | CC0 1.0 |
+
+Đã sửa: áo thun trơn màu xanh xám (bỏ hình in có sẵn), quần bò sẫm hơn, tóc đen, bỏ phần da nằm dưới quần áo,
+chuyển động tác sang xương mới và rút ngắn sải chân cho khớp tốc độ trong game.
+
+# Nguồn người đi dạo, người chợ, học sinh (characters/crowd_*.webp, data/crowd.json, data/crowd.u8)
+
+Dựng bằng `tools/make-crowd.py`, vẽ bằng `scripts/crowd.gd`. Có 9 kiểu người, đều là mặt chung, không theo người thật nào.
+Vị trí và số người là trang trí, không phải dữ liệu.
+
+| Phần | Nguồn | Giấy phép |
+|---|---|---|
+| Thân hình, xương | MakeHuman / MPFB như trên | CC0 1.0 |
+| Da, mắt, lông mày, tóc, quần áo, giày | Gói `legacy-mh_system_CC0.zip` như trên: young/middleage_asian_male và _female, brown_eye, eyebrow001, short02, short04, long01, bob01, braid01, ponytail01, male_casualsuit03 và 06, female_casualsuit01, female_elegantsuit01, shoes01, 03, 05 | CC0 1.0 |
+| Động tác đứng, nói chuyện, đi | Universal Animation Library như trên | CC0 1.0 |
+| Nón lá, cặp sách, khăn quàng đỏ | tự dựng trong `tools/make-crowd.py` | của dự án |
+
+# Nguồn tượng pháo thủ (characters/fort_soldiers.glb)
+
+Dựng bằng `tools/make-soldiers.py` từ `characters/player.glb` (CC0, nguồn ở trên): 6 tư thế, quân phục và mũ tự dựng trong công cụ, sơn xanh như tượng thật ở Pháo đài Thần công. Không theo người thật nào.
+
+# Nguồn động vật (characters/animal_*.webp, data/animals.json, data/animals.u8)
+
+Chó, mèo, khỉ vàng, gà, bồ câu, chim sẻ, cò trắng, diều hâu đều tự dựng trong dự án: `tools/make-animals.py` (cách dựng) và
+`tools/animal_species.py` (hình dáng, màu lông, động tác từng loài). Không dùng mẫu, ảnh hay động tác của người khác; ảnh thật chỉ để xem.
