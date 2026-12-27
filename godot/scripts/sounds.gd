@@ -205,10 +205,10 @@ func _car(v: Vehicle, delta: float) -> void:
 		return
 	var fast := absf(v.speed)
 	var gas := 0.0 if player.busy else absf(Input.get_axis("move_back", "move_forward"))
-	var pull := clampf(fast / float(v.spec.rush), 0.0, 1.0)
+	var pull := clampf(fast * 3.6 / float(v.spec.top), 0.0, 1.0)
 	var turns := pull
 	if n != "may_xe_dien":
-		const GEARS := [0.0, 4.5, 9.5, 15.5, 22.5, 40.0]
+		const GEARS := [0.0, 4.5, 10.0, 17.0, 25.0, 34.0, 52.0]
 		for g in GEARS.size() - 1:
 			if fast >= float(GEARS[g]) and fast < float(GEARS[g + 1]):
 				turns = lerpf(0.15 if g == 0 else 0.38, 0.95, (fast - float(GEARS[g])) / (float(GEARS[g + 1]) - float(GEARS[g])))
@@ -218,9 +218,9 @@ func _car(v: Vehicle, delta: float) -> void:
 	var low := 0.8 if n != "may_xe_dien" else 0.55
 	p.pitch_scale = lerpf(p.pitch_scale, low + (1.05 if n != "may_xe_dien" else 1.1) * turns + 0.08 * gas, 1.0 - exp(-delta * 6.0))
 	_goal[n] = 0.32 + 0.33 * turns + 0.35 * gas if n != "may_xe_dien" else clampf(0.12 + pull * 0.6 + gas * 0.3, 0.0, 1.0) * (1.0 if fast > 0.1 or gas > 0.0 else 0.2)
-	_goal["lan_banh"] = pow(clampf(fast / 26.0, 0.0, 1.0), 1.3) if v.grounded else 0.0
+	_goal["lan_banh"] = pow(clampf(fast / 38.0, 0.0, 1.0), 1.3) if v.grounded else 0.0
 	var r: AudioStreamPlayer = _loops["lan_banh"]
-	r.pitch_scale = 0.75 + 0.5 * clampf(fast / 26.0, 0.0, 1.0)
+	r.pitch_scale = 0.75 + 0.5 * clampf(fast / 38.0, 0.0, 1.0)
 
 
 func _feet(delta: float) -> void:

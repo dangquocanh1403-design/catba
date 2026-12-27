@@ -3,8 +3,6 @@ extends RefCounted
 ## Nạp mẫu xe ở vehicles/ (dựng bằng tools/make-vehicles.py) và gắn vật liệu. Mọi xe dùng chung vật liệu, chỉ khác màu sơn.
 ## Tên bề mặt trong tệp: son (sơn), vo (vỏ in hình của xe điện), chung (bảng màu), kinh, den_truoc, den_sau.
 
-const FILES := {"xe_dien": "xe_dien", "oto_gam_cao": "oto_gam_cao", "oto_bon_cua": "oto_bon_cua", "xe_tay_ga": "xe_tay_ga", "xe_so": "xe_so"}
-
 static var _shared: StandardMaterial3D
 static var _paints := {}
 static var _skins := {}
@@ -15,7 +13,7 @@ static var _tail: Array = [] # [tắt, đèn đêm, phanh]
 
 ## `paint`: màu sơn, hoặc tên ảnh vỏ ("vang", "xanh") với xe điện. Trả về gốc xe, đầu xe quay về -Z.
 static func make(kind: String, paint: Variant) -> Node3D:
-	var n: Node3D = (load("res://vehicles/%s.glb" % FILES[kind]) as PackedScene).instantiate()
+	var n: Node3D = (load("res://vehicles/%s.glb" % kind) as PackedScene).instantiate()
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		for i in mi.mesh.get_surface_count():

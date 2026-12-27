@@ -1,8 +1,9 @@
 extends SceneTree
 ## Thử xe lái được trên map thật.
-## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/check_vehicles.gd -- --new-bag --part=xe|lai|khac [--from=0 --to=25]
+## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/check_vehicles.gd -- --new-bag --part=xe|lai|nhanh|khac [--from=0 --to=25]
 ##   xe: từng xe đang đậu: bấm phím lên, chạy, xuống, đứng lại được trên đất (cả hai bên cửa).
 ##   lai: lái theo đường chỉ dẫn từ Phố Cát Bà đi các nơi xa, không kẹt, không lọt đất.
+##   nhanh: như lai nhưng chạy hết tốc độ mà khúc cua cho phép, bằng các kiểu xe v61.
 ##   khac: tông tường, xuống nước, xuống xe khi đang chạy, dịch chuyển khi đang lái, còi, đèn, chỉ đường, balo.
 
 var _m: Node
@@ -79,7 +80,7 @@ func _run() -> void:
 	var part: String = _args.get("part", "xe")
 	if part == "xe":
 		await _each()
-	elif part == "lai":
+	elif part in ["lai", "nhanh"]:
 		await _trips()
 	else:
 		await _others()
@@ -136,6 +137,9 @@ func _blocker(v: Vehicle) -> String:
 ## Lái tự động theo tuyến chỉ đường của game.
 func _trips() -> void:
 	var goals := {"cat-co-2": "xe_dien", "cai-beo": "xe_tay_ga", "khu-khe-sau": "oto_gam_cao", "duong-ven-bien": "oto_bon_cua", "vuon-quoc-gia": "xe_so"}
+	var fast: bool = _args.get("part", "") == "nhanh"
+	if fast:
+		goals = {"cai-vieng": "oto_ban_tai", "ben-gia-luan": "xe_ga_lon", "khu-khe-sau": "xe_tai", "duong-ven-bien": "xe_khach", "vuon-quoc-gia": "xe_con_tay", "cai-beo": "oto_taxi"}
 	var only: String = _args.get("only", "")
 	for id: String in goals:
 		if only != "" and only != id:
@@ -146,13 +150,14 @@ func _trips() -> void:
 				to = _m.guide.nav.foot(Vector2(loc.game[0], -float(loc.game[1])))
 		if id == "cat-co-2": # đường xe hết ở đầu bậc thang xuống bãi
 			to = Vector2(790.0, 746.0)
-		_m.teleport("town")
+		var bus: bool = fast and goals[id] == "xe_khach" # xe khách dài: chạy từ bến Cái Viềng, không luồn phố hẹp
+		_m.teleport("town" if not bus else "cai-vieng")
 		await _wait(1.0)
 		var v := _of(goals[id], _p.global_position)
-		v.global_transform = _of("oto_bon_cua", _p.global_position).home # xuất phát từ lòng đường, mỗi chuyến một kiểu xe
-		_of("oto_bon_cua", _p.global_position).position.y -= 50.0 if v.kind != "oto_bon_cua" else 0.0
-		v.settled = false
-		_p.global_position = v.global_position + Vector3(0, 2.5, 0)
+		if bus:
+			_p.global_position = v.global_position + v.global_basis.x * -2.5 + Vector3.UP * 0.5
+		else:
+			_leave_from_lane(v)
 		await _wait(0.8)
 		if not await _get_in(v):
 			_ok("lên %s đi %s" % [goals[id], id], false)
@@ -183,11 +188,13 @@ func _trips() -> void:
 			var ahead := way[mini(k + 3, way.size() - 1)]
 			var bend := absf(angle_difference((way[k] - at).angle(), (ahead - way[k]).angle())) if ahead != way[k] else 0.0
 			var want := clampf(13.0 - 9.0 * maxf(bend, absf(turn)), 3.0, 13.0)
+			if fast:
+				want = minf(_pace(way, k, at, v), 60.0 if absf(turn) < 0.12 else want)
 			if reverse > 0.0:
 				reverse -= 1.0 / 60.0
 				_hold(-1.0, side)
 			else:
-				_hold(1.0 if v.speed < want else (-0.6 if v.speed > want + 2.0 else 0.0), clampf(turn * 2.2, -1.0, 1.0))
+				_hold(1.0 if v.speed < want else (-1.0 if v.speed > want + 2.0 else 0.0), clampf(turn * (2.2 if not fast else maxf(2.2, v.speed * 0.35)), -1.0, 1.0))
 				still = still + 1.0 / 60.0 if v.global_position.distance_to(mark) < 0.8 else 0.0
 				if still == 0.0:
 					mark = v.global_position
@@ -206,8 +213,37 @@ func _trips() -> void:
 			await physics_frame
 			t += 1.0 / 60.0
 		_hold(0, 0)
-		_ok("%s từ Phố Cát Bà đi %s" % [goals[id], id], k >= way.size() - 1 and unstuck <= 3 and deep < 30, "%.0f m, %.0f giây, nhanh nhất %.1f m/s, kẹt %d lần, va %d, lọt đất %d khung, tới điểm %d/%d" % [length, t, top, unstuck, v.bumps, deep, k, way.size()])
+		_ok("%s từ %s đi %s" % [goals[id], "Phố Cát Bà" if not bus else "Cái Viềng", id], k >= way.size() - 1 and unstuck <= (3 if not bus else 8) and deep < 30, "%.0f m, %.0f giây, nhanh nhất %.1f m/s, kẹt %d lần, va %d, lọt đất %d khung, tới điểm %d/%d" % [length, t, top, unstuck, v.bumps, deep, k, way.size()])
 		await _get_out(v)
+
+
+## Xuất phát từ lòng đường ở Phố Cát Bà, mỗi chuyến một kiểu xe.
+func _leave_from_lane(v: Vehicle) -> void:
+	var first := _of("oto_bon_cua", _p.global_position)
+	v.global_transform = first.home
+	first.position.y -= 50.0 if v.kind != "oto_bon_cua" else 0.0
+	v.settled = false
+	_p.global_position = v.global_position + Vector3(0, 2.5, 0)
+
+
+## Tốc độ lớn nhất còn kịp phanh trước các khúc cua phía trước.
+func _pace(way: PackedVector2Array, k: int, at: Vector2, v: Vehicle) -> float:
+	var out := float(v.spec.top) / 3.6 + 5.0
+	var far := at.distance_to(way[k])
+	for j in range(k, way.size() - 1):
+		var a := maxi(j - 1, 0)
+		while a > 0 and way[a].distance_to(way[j]) < 8.0:
+			a -= 1
+		var b := j + 1
+		while b < way.size() - 1 and way[b].distance_to(way[j]) < 8.0:
+			b += 1
+		var bend := absf(angle_difference((way[j] - way[a]).angle(), (way[b] - way[j]).angle()))
+		var r := (way[a].distance_to(way[j]) + way[b].distance_to(way[j])) * 0.5 / maxf(bend, 0.001)
+		out = minf(out, sqrt(float(v.spec.grip) * 0.32 * r + 2.0 * float(v.spec.brake) * 0.45 * maxf(far - 4.0, 0.0)))
+		far += way[j].distance_to(way[j + 1])
+		if far > 220.0:
+			break
+	return maxf(out, 3.0)
 
 
 func _others() -> void:

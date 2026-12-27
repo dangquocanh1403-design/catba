@@ -15,6 +15,19 @@ const SCENES := [
 	["lai-tay-ga", "small-man-bar", "xe_tay_ga", 2.0, 0.0, 0.0, -1.0],
 	["bai-xe-dien", "cat-co-1", "xe_dien", -1.0, 0.0, 0.0, -1.0],
 ]
+const NEW := [ # các kiểu xe v61: --moi
+	["xe-con-tay", "town", "xe_con_tay", 1.6, 0.0, 145.0, -1.0],
+	["xe-ga-co", "small-man-bar", "xe_ga_co", 2.2, 0.0, 140.0, -1.0],
+	["xe-ga-phan-khoi-lon", "duong-ven-bien", "xe_ga_lon", 5.0, 0.0, 30.0, -1.0],
+	["xe-cao-cao", "vuon-quoc-gia", "xe_cao_cao", 1.2, 0.0, 140.0, -1.0],
+	["taxi-dien", "benh-vien-cat-ba", "oto_taxi", 1.8, 0.0, 145.0, -1.0],
+	["xe-tai", "cho-cat-ba", "xe_tai", 0.0, 0.0, 120.0, 0.5],
+	["ban-tai", "cho-cat-ba", "oto_ban_tai", 1.5, 0.0, 145.0, -1.0],
+	["oto-nho", "tung-thu", "oto_nho", 0.8, 0.0, 145.0, -1.0],
+	["xe-khach", "cai-vieng", "xe_khach", 0.0, 0.0, 130.0, 0.55],
+	["xe-16-cho", "cai-beo", "xe_16_cho", 2.0, 0.0, 145.0, -1.0],
+	["oto-toc-do", "duong-ven-bien", "oto_gam_cao", 5.0, 0.0, 12.0, -1.0],
+]
 
 
 func _initialize() -> void:
@@ -36,7 +49,7 @@ func _wait(seconds: float) -> void:
 func _run() -> void:
 	await _wait(0.2)
 	_p = _m.player
-	for s: Array in SCENES:
+	for s: Array in NEW if "--moi" in OS.get_cmdline_user_args() else SCENES:
 		_m.teleport(s[1])
 		await _wait(1.5)
 		var v: Vehicle = null
@@ -46,7 +59,7 @@ func _run() -> void:
 		_p.global_position = v.to_global(Vector3(-v.spec.half.x - 0.7, 0.3, 0.6))
 		_p.velocity = Vector3.ZERO
 		await _wait(0.6)
-		_p.cam_distance = 6.0
+		_p.cam_distance = maxf(6.0, float(v.spec.cam))
 		if s[3] >= 0.0:
 			v.board(_p)
 			while v.state == Vehicle.COMING or (v.state == Vehicle.ENTERING and (s[6] < 0.0 or v._u < s[6])):

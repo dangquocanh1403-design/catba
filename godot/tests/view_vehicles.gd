@@ -65,7 +65,9 @@ func _shot(name_: String, from: Vector3, to: Vector3) -> void:
 
 
 func _run() -> void:
-	var looks := {"xe_dien": ["vang", 3.4], "oto_gam_cao": [Color("e8e8e4"), 3.0], "oto_bon_cua": [Color("c9ccd0"), 3.1], "xe_tay_ga": [Color("d9dde0"), 1.35], "xe_so": [Color("1f4fa3"), 1.35]}
+	var looks := {"xe_dien": ["vang", 3.4], "oto_gam_cao": [Color("e8e8e4"), 3.0], "oto_bon_cua": [Color("c9ccd0"), 3.1], "xe_tay_ga": [Color("d9dde0"), 1.35], "xe_so": [Color("1f4fa3"), 1.35],
+		"oto_nho": [Color("e3c21c"), 2.7], "oto_taxi": [Color("19b5b0"), 3.0], "oto_ban_tai": [Color("d06a1a"), 3.5], "xe_16_cho": [Color("dfe2e4"), 4.0], "xe_khach": [Color("d5201c"), 7.0], "xe_tai": [Color("e9eae8"), 3.9],
+		"xe_con_tay": [Color("1c56b8"), 1.35], "xe_cao_cao": [Color("d02320"), 1.45], "xe_ga_co": [Color("8fc3b4"), 1.35], "xe_ga_lon": [Color("3b4046"), 1.5]}
 	for k: String in looks:
 		if _only != "" and k != _only:
 			continue

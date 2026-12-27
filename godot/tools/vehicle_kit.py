@@ -11,6 +11,8 @@ PAL = {
     "da_den": ("202124", .55, 0), "da_be": ("cdb893", .58, 0), "da_xam": ("6f7276", .6, 0), "noi_that": ("2b2d31", .75, 0), "tran": ("c9c7c0", .85, 0), "tham": ("26272a", .95, 0),
     "dia_phanh": ("8d8f93", .3, .9), "cam": ("e07a16", .25, 0), "trang": ("ecebe6", .5, 0), "lot": ("0c0d0e", .95, 0), "do": ("9c1410", .3, 0), "man_hinh": ("0d1a24", .1, 0),
     "san": ("5b5f63", .8, .2), "guong": ("aab4bd", .05, 1),
+    "ngoc": ("138a94", .4, 0), "vang_dong": ("b8892f", .3, .8), "do_yen": ("b0201c", .55, 0), "bac": ("c7cbcf", .5, .15),
+    "nhua_bong": ("101114", .12, 0), "bien_vang": ("e2b21c", .5, 0), "da_nau": ("5e3a22", .55, 0),
 }
 PN = list(PAL)
 OWN = ["son", "kinh", "den_truoc", "den_sau", "vo"]  # vật liệu riêng: sơn đổi màu, kính, đèn pha, đèn hậu, vỏ có hình in
@@ -132,6 +134,8 @@ class Part:
         cu = bpy.data.curves.new("t", "FONT")
         cu.body, cu.size, cu.extrude, cu.align_x, cu.align_y = words, size, depth, "CENTER", "CENTER"
         cu.resolution_u = 2
+        if words != words.encode("ascii", "ignore").decode():  # chữ có dấu
+            cu.font = bpy.data.fonts.load("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", check_existing=True)
         o = bpy.data.objects.new("t", cu)
         bpy.context.collection.objects.link(o)
         me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
@@ -200,7 +204,7 @@ def material(q):
     return _mats[q]
 
 
-def evaluate(v, f, m, sub=0, bevel=0.0, seg=2, solid=0.0, solid_mat=None, solid_off=-1.0, crease=None):
+def evaluate(v, f, m, sub=0, bevel=0.0, seg=2, solid=0.0, solid_mat=None, solid_off=-1.0, crease=None, rim=0):
     names = [m] * len(f) if isinstance(m, str) else list(m)
     if not (sub or bevel or solid):
         return list(v), list(f), names
@@ -231,7 +235,7 @@ def evaluate(v, f, m, sub=0, bevel=0.0, seg=2, solid=0.0, solid_mat=None, solid_
         d = o.modifiers.new("d", "SOLIDIFY")
         d.thickness, d.offset, d.use_even_offset = solid, solid_off, False
         if solid_mat:
-            d.material_offset, d.material_offset_rim = 99, 0
+            d.material_offset, d.material_offset_rim = 99, rim
     e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     rv = [tuple(p.co) for p in e.vertices]
     rf = [tuple(p.vertices) for p in e.polygons]
@@ -290,11 +294,11 @@ def car_wheel(name, r, w, style, side=1):
     p.lathe([(-h * .8, R, "lop"), (-h * .95, r * .88, "lop"), (-h * .82, r * .975, "lop"), (-h * .45, r, "lop"), (0, r * .995, "lop"), (h * .45, r, "lop"), (h * .82, r * .975, "lop"), (h * .97, r * .88, "lop"), (h * .9, r * .74, "lop"), (h * .78, R * 1.02, "vanh"),
              (h * .84, R * .97, "vanh"), (h * .55, R * .93, "vanh_toi"), (-h * .7, R * .9, "vanh_toi"), (-h * .7, .02, "vanh_toi")], (0, 0, 0), "lop", n=40)
     p.lathe([(h * .02, .02, "dia_phanh"), (h * .02, R * .70, "dia_phanh"), (-h * .1, R * .70, "dia_phanh")], (0, 0, 0), "dia_phanh", n=32)
-    spokes = {"nam": 5, "muoi": 10, "op": 9}[style]
+    spokes = {"nam": 5, "muoi": 10, "op": 9, "tai": 8}[style]
     for i in range(spokes):
         a = 2 * math.pi * i / spokes
         rot = Matrix.Rotation(a, 4, "X")
-        wd = {"nam": (.085, .045), "muoi": (.036, .022), "op": (.075, .10)}[style]
+        wd = {"nam": (.085, .045), "muoi": (.036, .022), "op": (.075, .10), "tai": (.10, .11)}[style]
         st = [(R * .14, wd[0] * .55, h * .70), (R * .5, wd[0] * .40, h * .74), (R * .95, wd[1], h * .76)]
         v = [(x + dx, sg * q * (r / .33), z) for z, q, x in st for dx, sg in ((0, -1), (0, 1), (-.02, 1), (-.02, -1))]
         p.add(v, grid_faces(3, 4, True), "vanh", bevel=.004, seg=1, xf=rot)

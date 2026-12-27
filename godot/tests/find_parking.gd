@@ -33,6 +33,30 @@ const WANT := [ # [địa danh, bán kính tìm, [[kiểu, màu], ...]]
 	["hang-quan-y", 120.0, [["xe_so", "#1d1f22"]]],
 	["deo-ang-soi", 120.0, [["xe_so", "#b3161b"]]],
 ]
+const MORE := [ # đợt xe v61: --more giữ nguyên các xe đã có, tìm thêm chỗ cho danh sách này
+	["xanh-square", 160.0, [["oto_taxi", "#1fa9a0"], ["xe_khach", "#c3271f"], ["xe_ga_lon", "#3b4046"], ["oto_taxi", "#1fa9a0"]]],
+	["town", 110.0, [["xe_con_tay", "#1f58b5"], ["xe_ga_co", "#8fc3b4"], ["oto_nho", "#e3bd1c"], ["xe_16_cho", "#e8e8e4"]]],
+	["cat-co-1", 160.0, [["oto_taxi", "#1fa9a0"], ["xe_ga_co", "#e9dfc4"]]],
+	["cat-co-2", 200.0, [["oto_nho", "#b3161b"]]],
+	["cat-co-3", 200.0, [["xe_cao_cao", "#c81f1a"]]],
+	["cho-cat-ba", 130.0, [["xe_tai", "#e8e8e4"], ["xe_con_tay", "#1d1f22"], ["oto_ban_tai", "#d9701a"]]],
+	["small-man-bar", 100.0, [["xe_ga_lon", "#e8e8e4"], ["xe_ga_co", "#b3161b"]]],
+	["san-van-dong", 160.0, [["xe_khach", "#1f6f8f"], ["xe_ga_lon", "#7c1c20"]]],
+	["khu-khe-sau", 120.0, [["oto_ban_tai", "#3b4046"], ["oto_nho", "#e8e8e4"]]],
+	["cai-beo", 200.0, [["oto_taxi", "#1fa9a0"], ["xe_16_cho", "#9aa0a5"], ["xe_cao_cao", "#1f58b5"]]],
+	["phao-dai-than-cong", 200.0, [["xe_cao_cao", "#e3bd1c"]]],
+	["tung-thu", 160.0, [["oto_nho", "#2f8f5b"], ["xe_ga_co", "#8fc3b4"]]],
+	["duong-ven-bien", 140.0, [["xe_ga_lon", "#1d1f22"]]],
+	["cong-an-cat-hai", 120.0, [["xe_con_tay", "#e8e8e4"]]],
+	["benh-vien-cat-ba", 120.0, [["oto_taxi", "#1fa9a0"]]],
+	["cay-xang-25", 110.0, [["xe_con_tay", "#c81f1a"]]],
+	["cay-xang-69", 120.0, [["xe_tai", "#2f6fb0"], ["xe_ga_lon", "#1f4f8f"]]],
+	["cai-vieng", 220.0, [["xe_khach", "#c3271f"], ["xe_16_cho", "#e8e8e4"], ["oto_taxi", "#1fa9a0"], ["xe_con_tay", "#1f58b5"]]],
+	["ben-gia-luan", 220.0, [["xe_khach", "#1f6f8f"], ["oto_ban_tai", "#e8e8e4"], ["xe_cao_cao", "#c81f1a"]]],
+	["vuon-quoc-gia", 160.0, [["xe_16_cho", "#e8e8e4"], ["xe_cao_cao", "#2f8f5b"]]],
+	["tru-so-vuon-quoc-gia", 160.0, [["oto_ban_tai", "#2f5f3f"]]],
+	["hang-quan-y", 160.0, [["xe_con_tay", "#1f58b5"]]],
+]
 var _m: Node
 var _bikes: Array[Vector3] = []
 var _near_lines: Array = []
@@ -157,13 +181,18 @@ func _run() -> void:
 	if again != "":
 		await _again(again)
 		return
+	var more := "--more" in OS.get_cmdline_user_args()
+	if more:
+		out = Fleet.read()
+		for e: Array in out:
+			_taken.append([Vector2(e[2], -float(e[3])), (Vehicle.KINDS[e[0]].half as Vector3).z])
 	# Bốn chỗ xe điện ở sân quay xe Cát Cò 1 (thay các khối vàng dựng tạm trước đây).
-	for s: Array in JSON.parse_string(FileAccess.get_file_as_string("res://data/cat_co_buildings.json")).buses.spots:
+	for s: Array in [] if more else JSON.parse_string(FileAccess.get_file_as_string("res://data/cat_co_buildings.json")).buses.spots:
 		var a := deg_to_rad(float(s[2]))
 		var f := Vector2(cos(a), sin(a)) # đông, bắc
 		out.append(["xe_dien", ["vang", "xanh"][out.size() % 2], s[0], s[1], snappedf(rad_to_deg(atan2(f.x, f.y)), 0.1), "cat-co-1", 14.52])
 		_taken.append([Vector2(s[0], -float(s[1])), 2.6])
-	for w: Array in WANT:
+	for w: Array in MORE if more else WANT:
 		var at := Vector2.INF
 		for loc: Dictionary in _m.locations:
 			if loc.get("id", "") == w[0]:

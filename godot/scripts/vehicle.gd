@@ -7,25 +7,58 @@ extends CharacterBody3D
 
 enum {PARKED, COMING, ENTERING, DRIVING, LEAVING}
 
-## Kích thước (m) khớp với tools/make-vehicles.py. go/rush: tốc độ thường/giữ Shift (m/s); push: gia tốc; grip: gia tốc ngang tối đa khi cua.
+## Kích thước (m) khớp với tools/make-vehicles.py. top: tốc độ tối đa (km/h, theo yêu cầu 27/12/2026: ô tô 170, xe số và xe ga thường 125, còn lại tuỳ loại); push: gia tốc; grip: gia tốc ngang tối đa khi cua.
 ## hips: hông người lái; feet: cổ chân; ajar: góc mở cửa; stand: chỗ đứng trước khi lên (hệ xe).
+## box: thân vuông tới nóc; tilt: độ ngả vô lăng; climb: bước lên cao thêm chừng này khi vào xe.
 const KINDS := {
-	"oto_gam_cao": {"name": "ô tô gầm cao", "bike": false, "go": 16.7, "rush": 27.8, "back": 5.0, "push": 4.4, "brake": 9.0, "grip": 6.5, "steer": 0.58,
+	"oto_gam_cao": {"name": "ô tô gầm cao", "bike": false, "top": 170, "back": 5.0, "push": 7.6, "brake": 12, "grip": 9.0, "steer": 0.58,
 		"axle": [-1.29, 1.29], "track": 0.768, "r": 0.335, "half": Vector3(0.89, 1.60, 2.10), "hips": Vector3(-0.37, 0.64, 0.10), "feet": [Vector3(-0.27, 0.36, -0.74), Vector3(-0.47, 0.36, -0.70)],
 		"wheel": 0.185, "lean": -0.16, "stand": Vector3(-1.38, 0, 0.12), "door": true, "cam": 6.6, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.62, 0.72, -2.0), Vector3(0.62, 0.72, -2.0)], "roof": 1.62},
-	"oto_bon_cua": {"name": "ô tô bốn cửa", "bike": false, "go": 16.7, "rush": 30.5, "back": 5.0, "push": 4.8, "brake": 9.5, "grip": 7.2, "steer": 0.56,
+	"oto_bon_cua": {"name": "ô tô bốn cửa", "bike": false, "top": 170, "back": 5.0, "push": 8.2, "brake": 12.5, "grip": 9.8, "steer": 0.56,
 		"axle": [-1.34, 1.34], "track": 0.771, "r": 0.32, "half": Vector3(0.885, 1.42, 2.30), "hips": Vector3(-0.37, 0.52, 0.14), "feet": [Vector3(-0.27, 0.30, -0.76), Vector3(-0.47, 0.30, -0.72)],
 		"wheel": 0.185, "lean": -0.26, "stand": Vector3(-1.38, 0, 0.12), "door": true, "cam": 6.4, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.62, 0.66, -2.2), Vector3(0.62, 0.66, -2.2)], "roof": 1.45},
-	"xe_dien": {"name": "xe điện", "bike": false, "go": 7.0, "rush": 9.7, "back": 2.5, "push": 2.0, "brake": 6.0, "grip": 4.5, "steer": 0.62,
+	"xe_dien": {"name": "xe điện", "bike": false, "top": 60, "back": 2.5, "push": 3.2, "brake": 8, "grip": 5.5, "steer": 0.62,
 		"axle": [-1.42, 1.42], "track": 0.655, "r": 0.29, "half": Vector3(0.755, 2.05, 2.50), "hips": Vector3(-0.38, 0.92, -1.20), "feet": [Vector3(-0.28, 0.49, -1.72), Vector3(-0.48, 0.49, -1.70)],
-		"wheel": 0.20, "lean": -0.02, "stand": Vector3(-1.22, 0, -1.55), "door": false, "cam": 7.6, "sound": "may_xe_dien", "start": "", "horn": "coi_xe_may", "lamps": [Vector3(-0.5, 0.75, -2.5), Vector3(0.5, 0.75, -2.5)], "roof": 2.10},
-	"xe_tay_ga": {"name": "xe tay ga", "bike": true, "go": 12.5, "rush": 20.8, "back": 1.4, "push": 4.2, "brake": 8.0, "grip": 5.6, "steer": 0.62,
+		"wheel": 0.20, "lean": -0.02, "stand": Vector3(-1.22, 0, -1.55), "door": false, "box": true, "tilt": -0.75, "climb": 0.16, "cam": 7.6, "sound": "may_xe_dien", "start": "", "horn": "coi_xe_may", "lamps": [Vector3(-0.5, 0.75, -2.5), Vector3(0.5, 0.75, -2.5)], "roof": 2.10},
+	"xe_tay_ga": {"name": "xe tay ga", "bike": true, "top": 125, "back": 1.4, "push": 6.4, "brake": 10.5, "grip": 8.0, "steer": 0.62,
 		"axle": [-0.635, 0.625], "track": 0.0, "r": 0.26, "half": Vector3(0.24, 1.10, 0.86), "hips": Vector3(0, 0.88, 0.26), "feet": [Vector3(0.10, 0.415, -0.17), Vector3(-0.10, 0.415, -0.17)],
 		"grips": Vector3(0.300, 0.19, 0.115), "lean": 0.12, "stand": Vector3(-0.66, 0, 0.22), "door": false, "cam": 4.6, "sound": "may_xe_may", "start": "de_xe_may", "horn": "coi_xe_may", "lamps": [Vector3(0, 0.95, -0.72)], "roof": 1.7},
-	"xe_so": {"name": "xe số", "bike": true, "go": 12.5, "rush": 22.2, "back": 1.4, "push": 4.4, "brake": 7.5, "grip": 5.6, "steer": 0.62,
+	"xe_so": {"name": "xe số", "bike": true, "top": 125, "back": 1.4, "push": 6.4, "brake": 10, "grip": 8.0, "steer": 0.62,
 		"axle": [-0.645, 0.58], "track": 0.0, "r": 0.29, "half": Vector3(0.24, 1.10, 0.88), "hips": Vector3(0, 0.86, 0.24), "feet": [Vector3(0.21, 0.285, 0.13), Vector3(-0.21, 0.285, 0.13)],
 		"grips": Vector3(0.300, 0.16, 0.105), "lean": 0.14, "stand": Vector3(-0.66, 0, 0.22), "door": false, "cam": 4.6, "sound": "may_xe_may", "start": "de_xe_may", "horn": "coi_xe_may", "lamps": [Vector3(0, 0.95, -0.72)], "roof": 1.7},
+	"oto_nho": {"name": "ô tô nhỏ", "bike": false, "top": 155, "back": 5.0, "push": 7.2, "brake": 12, "grip": 9.2, "steer": 0.6,
+		"axle": [-1.19, 1.19], "track": 0.7, "r": 0.285, "half": Vector3(0.8, 1.5, 1.83), "hips": Vector3(-0.34, 0.53, 0.16), "feet": [Vector3(-0.24, 0.31, -0.74), Vector3(-0.44, 0.31, -0.70)],
+		"wheel": 0.185, "lean": -0.24, "stand": Vector3(-1.3, 0, 0.12), "door": true, "cam": 5.8, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.55, 0.62, -1.75), Vector3(0.55, 0.62, -1.75)], "roof": 1.52},
+	"oto_taxi": {"name": "taxi điện", "bike": false, "top": 150, "back": 5.0, "push": 8.0, "brake": 12, "grip": 9.2, "steer": 0.58,
+		"axle": [-1.3, 1.3], "track": 0.768, "r": 0.33, "half": Vector3(0.885, 1.6, 2.12), "hips": Vector3(-0.37, 0.54, 0.13), "feet": [Vector3(-0.27, 0.32, -0.77), Vector3(-0.47, 0.32, -0.73)],
+		"wheel": 0.185, "lean": -0.22, "stand": Vector3(-1.38, 0, 0.12), "door": true, "cam": 6.5, "sound": "may_xe_dien", "start": "", "horn": "coi_oto", "lamps": [Vector3(-0.62, 0.7, -2.0), Vector3(0.62, 0.7, -2.0)], "roof": 1.62},
+	"oto_ban_tai": {"name": "xe bán tải", "bike": false, "top": 170, "back": 5.0, "push": 7.4, "brake": 11.5, "grip": 8.8, "steer": 0.56,
+		"axle": [-1.61, 1.61], "track": 0.79, "r": 0.385, "half": Vector3(0.935, 1.82, 2.62), "hips": Vector3(-0.37, 0.82, 0.03), "feet": [Vector3(-0.27, 0.6, -0.87), Vector3(-0.47, 0.6, -0.83)],
+		"wheel": 0.185, "lean": -0.14, "stand": Vector3(-1.44, 0, 0.04), "door": true, "climb": 0.10, "cam": 7.4, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.65, 0.85, -2.5), Vector3(0.65, 0.85, -2.5)], "roof": 1.84},
+	"xe_16_cho": {"name": "xe 16 chỗ", "bike": false, "top": 140, "back": 5.0, "push": 5.8, "brake": 11, "grip": 8.2, "steer": 0.56,
+		"axle": [-1.86, 1.86], "track": 0.865, "r": 0.335, "half": Vector3(0.985, 2.38, 2.86), "hips": Vector3(-0.46, 0.97, -0.84), "feet": [Vector3(-0.36, 0.67, -1.72), Vector3(-0.56, 0.67, -1.68)],
+		"wheel": 0.185, "lean": -0.02, "stand": Vector3(-1.5, 0, -0.8), "door": true, "box": true, "climb": 0.12, "cam": 8.6, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.65, 0.8, -2.75), Vector3(0.65, 0.8, -2.75)], "roof": 2.4},
+	"xe_khach": {"name": "xe khách", "bike": false, "top": 120, "back": 3.5, "push": 4.2, "brake": 9.5, "grip": 6.8, "steer": 0.6,
+		"axle": [-2.95, 2.95], "track": 1.085, "r": 0.49, "half": Vector3(1.245, 3.35, 5.3), "hips": Vector3(-0.62, 0.96, -3.80), "feet": [Vector3(-0.52, 0.68, -4.62), Vector3(-0.72, 0.68, -4.58)],
+		"wheel": 0.22, "lean": -0.02, "stand": Vector3(-1.78, 0, -3.86), "door": true, "box": true, "tilt": -0.80, "climb": 0.26, "cam": 13.5, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.95, 0.75, -5.2), Vector3(0.95, 0.75, -5.2)], "roof": 3.4},
+	"xe_tai": {"name": "xe tải nhỏ", "bike": false, "top": 115, "back": 4.0, "push": 4.8, "brake": 10, "grip": 7.2, "steer": 0.58,
+		"axle": [-1.36, 1.36], "track": 0.745, "r": 0.335, "half": Vector3(0.89, 2.6, 2.6), "hips": Vector3(-0.42, 1.0, -1.28), "feet": [Vector3(-0.32, 0.74, -2.06), Vector3(-0.52, 0.74, -2.02)],
+		"wheel": 0.2, "lean": -0.02, "stand": Vector3(-1.42, 0, -1.36), "door": true, "box": true, "tilt": -0.75, "climb": 0.22, "cam": 8.6, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.62, 0.85, -2.5), Vector3(0.62, 0.85, -2.5)], "roof": 2.65},
+	"xe_con_tay": {"name": "xe côn tay", "bike": true, "top": 150, "back": 1.4, "push": 7.6, "brake": 11, "grip": 8.6, "steer": 0.62,
+		"axle": [-0.665, 0.625], "track": 0.0, "r": 0.295, "half": Vector3(0.24, 1.1, 0.95), "hips": Vector3(0, 0.9, 0.22), "feet": [Vector3(0.215, 0.37, 0.2), Vector3(-0.215, 0.37, 0.2)],
+		"grips": Vector3(0.31, 0.167, 0.099), "lean": -0.02, "stand": Vector3(-0.66, 0, 0.22), "door": false, "cam": 4.7, "sound": "may_xe_may", "start": "de_xe_may", "horn": "coi_xe_may", "lamps": [Vector3(0, 0.95, -0.75)], "roof": 1.7},
+	"xe_cao_cao": {"name": "xe cào cào", "bike": true, "top": 135, "back": 1.4, "push": 7.4, "brake": 10, "grip": 8.2, "steer": 0.62,
+		"axle": [-0.735, 0.635], "track": 0.0, "r": 0.335, "half": Vector3(0.26, 1.15, 1.02), "hips": Vector3(0, 1.02, 0.2), "feet": [Vector3(0.205, 0.355, 0.16), Vector3(-0.205, 0.355, 0.16)],
+		"grips": Vector3(0.355, 0.16, 0.11), "lean": 0.06, "stand": Vector3(-0.66, 0, 0.22), "door": false, "cam": 4.8, "sound": "may_xe_may", "start": "de_xe_may", "horn": "coi_xe_may", "lamps": [Vector3(0, 0.95, -0.75)], "roof": 1.7},
+	"xe_ga_co": {"name": "xe ga cổ", "bike": true, "top": 125, "back": 1.4, "push": 6.2, "brake": 10, "grip": 7.8, "steer": 0.62,
+		"axle": [-0.63, 0.62], "track": 0.0, "r": 0.25, "half": Vector3(0.24, 1.1, 0.88), "hips": Vector3(0, 0.87, 0.28), "feet": [Vector3(0.1, 0.385, -0.1), Vector3(-0.1, 0.385, -0.1)],
+		"grips": Vector3(0.3, 0.15, 0.115), "lean": 0.12, "stand": Vector3(-0.66, 0, 0.22), "door": false, "cam": 4.6, "sound": "may_xe_may", "start": "de_xe_may", "horn": "coi_xe_may", "lamps": [Vector3(0, 0.95, -0.7)], "roof": 1.7},
+	"xe_ga_lon": {"name": "xe ga phân khối lớn", "bike": true, "top": 160, "back": 1.4, "push": 7.8, "brake": 11.5, "grip": 8.8, "steer": 0.62,
+		"axle": [-0.775, 0.735], "track": 0.0, "r": 0.3, "half": Vector3(0.27, 1.15, 1.05), "hips": Vector3(0, 0.91, 0.28), "feet": [Vector3(0.2, 0.39, -0.16), Vector3(-0.2, 0.39, -0.16)],
+		"grips": Vector3(0.328, 0.157, 0.148), "lean": 0.12, "stand": Vector3(-0.66, 0, 0.22), "door": false, "cam": 5.0, "sound": "may_xe_may", "start": "de_xe_may", "horn": "coi_xe_may", "lamps": [Vector3(0, 0.95, -0.95)], "roof": 1.7},
 }
+const BOOST := 1.55 # giữ Shift: đạp hết ga, lên tốc độ nhanh hơn chừng này lần
+const STRIDE := 0.42 # m: chạy nhanh thì chia bước tính để bánh dò mặt đường dày như lúc chạy chậm
 const REACH := 2.4 # m: đứng cách thân xe chừng này thì lên được
 const RAKE := 0.45 # rad: cổ lái xe máy ngả ra sau
 const FOLD := -1.35 # rad: chân chống gập lên
@@ -121,7 +154,7 @@ func _hull() -> CollisionShape3D:
 	var h: Vector3 = spec.half
 	var pts := PackedVector3Array()
 	var rows := [[0.36, 0.80, 0.93], [0.62, 1.0, 1.0], [0.95, 1.0, 0.98], [h.y, 0.78, 0.55 if not spec.bike else 0.6]]
-	if kind == "xe_dien":
+	if spec.has("box"):
 		rows = [[0.36, 0.85, 0.93], [0.62, 1.0, 1.0], [1.0, 1.0, 0.98], [h.y, 0.98, 0.86]]
 	for r: Array in rows:
 		for z: float in [-1.0, 1.0]:
@@ -321,7 +354,7 @@ func _physics_process(delta: float) -> void:
 				_u = 1.0
 				state = DRIVING
 				rider.cam_distance = spec.cam
-				say("%s/%s: ga, lùi   %s/%s: lái   %s: phanh   %s: còi   %s: đèn   %s: xuống xe" % [Keys.text("move_forward"), Keys.text("move_back"), Keys.text("move_left"), Keys.text("move_right"), Keys.text("nhay"), Keys.text("coi"), Keys.text("den_xe"), Keys.text("xe")], 7.0)
+				say("%s/%s: ga, lùi   %s: tăng tốc mạnh   %s/%s: lái   %s: phanh   %s: còi   %s: đèn   %s: xuống xe" % [Keys.text("move_forward"), Keys.text("move_back"), Keys.text("chay_nhanh"), Keys.text("move_left"), Keys.text("move_right"), Keys.text("nhay"), Keys.text("coi"), Keys.text("den_xe"), Keys.text("xe")], 7.0)
 		LEAVING:
 			_u += delta / _enter_time()
 			_cues(false)
@@ -396,13 +429,14 @@ func _cues(entering: bool) -> void:
 func drive(delta: float, gas: float, helm: float, rush := false, hold := false) -> void:
 	var before := speed
 	braking = false
-	var top: float = spec.rush if rush else spec.go
+	var top := float(spec.top) / 3.6
+	var push := float(spec.push) * (BOOST if rush else 1.0)
 	if hold:
 		speed = move_toward(speed, 0.0, float(spec.brake) * delta)
 		braking = true
 	elif gas > 0.0 and speed > -0.2:
 		if speed < top:
-			speed = minf(speed + gas * float(spec.push) * (1.0 - pow(maxf(speed, 0.0) / top, 2.0) * 0.92) * delta, top)
+			speed = minf(speed + gas * push * (1.0 - pow(maxf(speed, 0.0) / top, 2.0) * 0.92) * delta, top)
 		else:
 			speed = move_toward(speed, top, 2.2 * delta)
 	elif gas < 0.0 and speed < 0.2:
@@ -424,7 +458,9 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 	_spin = -speed * tan(_helm * limit) / base if grounded else _spin
 	var still := absf(speed) < 0.001 and grounded and settled
 	if not still:
-		_travel(delta)
+		var steps := maxi(1, ceili(absf(speed) * delta / STRIDE))
+		for i in steps:
+			_travel(delta / steps)
 	_bank = lerpf(_bank, (clampf(atan(speed * _spin / 9.8) * 0.9, -0.62, 0.62) if spec.bike else clampf(-speed * _spin * 0.0065, -0.05, 0.05)) if grounded else _bank, 1.0 - exp(-delta * 7.0))
 	_hop_v += (-_hop * 190.0 - _hop_v * 17.0) * delta
 	_hop = clampf(_hop + _hop_v * delta, -0.07, 0.07)
@@ -634,7 +670,7 @@ func _draw(t: float) -> void:
 		var a := -steer * 0.8 + 0.42 * _prop
 		(_parts.co_lai as Node3D).transform = Transform3D(Basis(axis, a), (_rest.co_lai as Transform3D).origin)
 	if _parts.has("volang"):
-		(_parts.volang as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, -0.40 if kind != "xe_dien" else -0.75) * Basis(Vector3.BACK, -_helm * 1.5), (_rest.volang as Transform3D).origin)
+		(_parts.volang as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, spec.get("tilt", -0.40)) * Basis(Vector3.BACK, -_helm * 1.5), (_rest.volang as Transform3D).origin)
 	if _parts.has("chan_chong"):
 		(_parts.chan_chong as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, FOLD * (1.0 - _prop)), (_rest.chan_chong as Transform3D).origin)
 	if _parts.has("cua"):
@@ -674,8 +710,8 @@ func _figure(_delta: float) -> void:
 	var yaw := lerp_angle(_stand.basis.get_euler().y, face, _ease(u, 0.0, 0.20))
 	var from := Transform3D(Basis(Vector3.UP, yaw), _stand.origin)
 	var body := from.interpolate_with(seat, going)
-	if kind == "xe_dien": # bước lên sàn cao
-		body.origin.y += sin(going * PI) * 0.16
+	if spec.has("climb"): # bước lên sàn cao
+		body.origin.y += sin(going * PI) * float(spec.climb)
 	p._body.global_transform = body
 	p._body.visible = p._dist > 0.85
 	if state == DRIVING or p._anim.current_animation != "dung":
@@ -687,7 +723,7 @@ func _figure(_delta: float) -> void:
 	var sk := _pose.get_skeleton()
 	_pose.frame = sk.global_transform.affine_inverse() * _shell.global_transform
 	_pose.hips = hips
-	_pose.lean = float(spec.lean) + (0.10 * clampf(speed / float(spec.rush), 0.0, 1.0) if spec.bike else 0.0) + (sin(sit * PI) * 0.75 if spec.door else 0.0)
+	_pose.lean = float(spec.lean) + (0.10 * clampf(speed * 3.6 / float(spec.top), 0.0, 1.0) if spec.bike else 0.0) + (sin(sit * PI) * 0.75 if spec.door else 0.0)
 	_pose.turn = -_helm * (0.10 if spec.bike else 0.04)
 	_pose.spread = 0.30 if spec.bike else 0.14
 	_pose.w_hips = sit
@@ -744,7 +780,7 @@ func _follow_camera(delta: float) -> void:
 		var k := 1.0 - exp(-delta * clampf(absf(speed) * 0.22, 0.4, 2.6))
 		p.yaw = lerp_angle(p.yaw, back, k)
 		p.pitch = lerpf(p.pitch, -0.20 - _pitch * -0.5, k * 0.6)
-	var wide := 9.0 * smoothstep(0.35, 1.0, absf(speed) / float(spec.rush))
+	var wide := 14.0 * smoothstep(12.0, 42.0, absf(speed))
 	p.camera.fov = lerpf(p.camera.fov, Settings.number("goc_nhin") + wide, 1.0 - exp(-delta * 3.0))
 
 
