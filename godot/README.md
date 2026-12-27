@@ -19,6 +19,8 @@ Vật lý va chạm (v63, theo kiểu GTA5): xe đâm vào vật cản, bờ đ�
 
 Nhân vật (v63): đi bộ thì Space vừa nhảy vừa leo tường cao 0,5 đến 2 m. Chạm tường hay chạy đâm tường chỉ khựng lại, không ngã. Rơi từ khoảng 8,5 m, trượt dài trên sườn quá dốc, bị xe tông hoặc nổ hất thì cả người ngã lăn theo địa hình rồi tự đứng dậy, mất máu theo độ mạnh.
 
+Đánh nhau (v66, theo kiểu GTA5): chuột trái đấm, bấm liên tiếp ra liên hoàn bốn cú, giữ chuột trái là đá hất ngã, đang chạy nhanh mà đấm là lao vào. Giữ chuột phải khi đối thủ ở gần là thủ thế, đỡ gần hết đòn phía trước; Space lúc thủ thế là né, đấm ngay sau đó mạnh gấp đôi. Người đi đường có người đánh trả, có người bỏ chạy, có người xông vào can; hết sức thì ngất 14 giây rồi tỉnh. Học sinh, trẻ em không bị đánh trúng, chỉ bỏ chạy.
+
 Nếu FPS thấp: bấm F3 tới "Thấp" (FSR 2 ở 67 %, bóng đổ gần, tắt SSAO, cây chi tiết gần hơn). "Cao" dành cho card rời mạnh.
 
 Tham số thử nghiệm (Project → Project Settings → Editor → Run → Main Run Args, hoặc dòng lệnh sau `--`):
@@ -54,6 +56,8 @@ Cài đặt và âm thanh (v54): Esc hoặc nút bánh răng mở bảng Cài đ
 Xe lái được (v59): `scripts/vehicle.gd` (một xe: lên xuống, lái, va chạm, đèn; bảng số `KINDS` ở đầu tệp, `top` là tốc độ tối đa km/h), `scripts/ride_pose.gd` (tư thế ngồi lái), `scripts/fleet.gd` (đội xe, phím bấm), `scripts/vehicle_models.gd` (nạp mẫu, màu sơn). Mẫu xe ở `vehicles/` dựng bằng `python3 tools/make-vehicles.py --out=vehicles` (cần bpy, khoảng 20 giây), tiếng xe bằng `tools/make-vehicle-sounds.py`. Chỗ đậu ở `data/vehicles.json`, tìm lại bằng `tests/find_parking.gd` (`--more`: giữ xe cũ, thêm xe) khi đường hoặc nhà đổi. Thử: `tests/check_vehicles.gd -- --new-bag --part=xe|lai|nhanh|khac` (nhanh: lái đường dài hết tốc độ), `tests/check_speed.gd` (đo tốc độ từng kiểu xe, không nạp map, 5 giây); xem: `tests/view_ride.gd` (không nạp map), `tests/view_fleet.gd` (từng chỗ đậu), `tests/view_drive.gd` (cảnh lái).
 
 Vật lý va chạm (v63): `scripts/vehicle_damage.gd` (hỏng xe: máy, thân, móp, kính, cháy), `scripts/smash.gd` (vật gãy được, mảnh vỡ, khói lửa, vệt lốp, nổ), `scripts/ragdoll.gd` (người ngã lăn), phần va chạm trong `scripts/vehicle.gd` và `scripts/player.gd`. Ngưỡng và độ mạnh là số tự chọn, nằm ở các hằng số đầu tệp. Vật muốn gãy được: `Smash.breakable(shape, thông_tin)`. Tiếng: `tools/make-crash-sounds.py`. Thử: `tests/check_physics.gd` (không nạp map, 5 giây); xem: `tests/view_physics.gd` (từng cảnh, không nạp map), `tests/view_crash.gd` (trên map thật).
+
+Đánh nhau (v66): `scripts/fight.gd` (đòn của người chơi), `scripts/brawler.gd` (người đi đường khi đánh nhau, bỏ chạy), `scripts/crowd.gd` (tách người khỏi đám đông, trả về), động tác `characters/fight.res` dựng bằng `tools/make-fight-anims.gd`. Các con số là luật tự đặt ở đầu tệp. Thử: `tests/check_fight.gd` (không nạp map, 10 giây).
 Lưu ý: `data/roads.png.import` phải giữ `process/fix_alpha_border=false` (bật lên thì mép đường thành răng cưa).
 Khi xuất game (Export), thêm `data/*.f32, data/*.u8, data/*.json` vào ô "Filters to export non-resource files".
 

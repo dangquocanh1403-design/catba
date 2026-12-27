@@ -15,7 +15,10 @@ const ADULTS := ["nam_tre", "nu_tre", "nam_so_mi", "nu_vay", "nam_tre", "nu_tre"
 
 static var _queue: Array = []
 
+const CROWDED := 9 # nhiều nhất bấy nhiêu người tách riêng cùng lúc
+
 var player: Node3D
+var brawlers: Array[Brawler] = [] # người đang đánh nhau, bỏ chạy
 var _people: Array[Dictionary] = []
 var _meshes := {} # kiểu -> MultiMeshInstance3D theo PARTS
 var _info: Dictionary
@@ -132,6 +135,9 @@ func _process(delta: float) -> void:
 	_tick += 1
 	if _tick % 12 == 0 or _eye().distance_squared_to(_last_eye) > 100.0:
 		_find_near()
+		for b in brawlers.duplicate():
+			if b.far_off():
+				rejoin(b)
 	_step(delta)
 
 
@@ -185,6 +191,8 @@ func _step(delta: float) -> void:
 	var car: Vehicle = (player as Player).riding as Vehicle if player is Player else null
 	for i in _near:
 		var p := _people[i]
+		if p.has("solo"):
+			continue
 		var moving: bool = p.walking
 		if moving:
 			var ahead := Vector3(-sin(p.yaw), 0, -cos(p.yaw))
@@ -222,6 +230,69 @@ func _step(delta: float) -> void:
 			if mmi.visible:
 				mmi.multimesh.visible_instance_count = used[kind][part]
 				mmi.custom_aabb = box[kind][part]
+
+
+## Tách một người thành nhân vật riêng.
+func _solo(p: Dictionary) -> Brawler:
+	var b := Brawler.new()
+	p["solo"] = true
+	add_child(b)
+	b.setup(self, p, player as Player)
+	b.global_position = p.pos + p.get("dodge", Vector3.ZERO) + Vector3.UP * 0.03
+	p.erase("dodge")
+	load("res://scripts/park_cave.gd").light_people([b]) # đèn trong hang chỉ soi lớp hình của người
+	brawlers.append(b)
+	return b
+
+
+## Tách những người đứng quanh `at` ra để có thể bị đánh trúng.
+func wake(at: Vector3, reach: float) -> void:
+	for i in _near:
+		var p := _people[i]
+		if not p.has("solo") and brawlers.size() < CROWDED and (p.pos as Vector3).distance_to(at) < reach and not bool(_info.people[p.kind].pupil):
+			_solo(p).mood = Brawler.HOME
+
+
+## Có người vừa bị đánh: ai ở gần thì bỏ chạy, đàn ông đứng cạnh có khi xông vào can thiệp.
+func alarm(hit: Brawler) -> void:
+	for i in _near:
+		var p := _people[i]
+		if p.has("solo") or brawlers.size() >= CROWDED:
+			continue
+		var d := (p.pos as Vector3).distance_to(hit.global_position)
+		if d < 9.0:
+			var b := _solo(p)
+			var help: bool = not b.child and d < 5.0 and String(p.kind).begins_with("nam") and randf() < 0.35 and _angry() < 3
+			b.mood = Brawler.FIGHT if help else Brawler.FLEE
+	for b in brawlers:
+		if b != hit and b.mood == Brawler.HOME and b.standing() and b.global_position.distance_to(hit.global_position) < 9.0:
+			b.mood = Brawler.FLEE
+			b._calm = 0.0
+
+
+func _angry() -> int:
+	return brawlers.filter(func(b: Brawler) -> bool: return b.mood == Brawler.FIGHT).size()
+
+
+## Hai người gần nhất được áp sát, còn lại đứng vòng ngoài.
+func may_attack(who: Brawler) -> bool:
+	var closer := 0
+	var d := who.global_position.distance_to(player.global_position)
+	for b in brawlers:
+		if b != who and b.mood == Brawler.FIGHT and b.global_position.distance_to(player.global_position) < d:
+			closer += 1
+	return closer < 2
+
+
+func rejoin(b: Brawler) -> void:
+	b.who.erase("solo")
+	brawlers.erase(b)
+	b.queue_free()
+
+
+func floor_at(p: Vector3) -> float:
+	var t := (player as Player).terrain
+	return t.height_at(p.x, p.z) if t else -50.0
 
 
 func _walk(p: Dictionary, delta: float) -> void:

@@ -785,6 +785,9 @@ func _ready() -> void:
 	crowd.player = player
 	add_child(crowd)
 	crowd.build()
+	var fight := Fight.new(player) # đánh nhau: người đi đường lấy từ crowd
+	fight.crowd = crowd
+	add_child(fight)
 	if park != null:
 		park.light_people([crowd, player])
 	print("Đám đông (trang trí): %d người" % crowd.count())
@@ -1405,6 +1408,8 @@ func _update_hud() -> void:
 	if walking and bag_world != null and (now == "" or bag_world.looking):
 		var tip := bag_world.prompt()
 		now = tip if tip != "" else now
+	if walking and player.fight and player.fight.prompt() != "":
+		now = player.fight.prompt()
 	hud.set_prompt(now, walking)
 	hud.set_fps(Settings.on("hien_fps") and not hud.help.visible)
 	if not hud.help.visible:
