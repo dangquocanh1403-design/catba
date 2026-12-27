@@ -813,6 +813,7 @@ func _ready() -> void:
 	fleet.name = "Fleet"
 	add_child(fleet)
 	fleet.build(self, Fleet.read())
+	hud.bars.ride = fleet.riding
 	for loc: Dictionary in locations:
 		if str(loc.get("id", "")).begins_with("cay-xang"):
 			fleet.garages.append(Geo.game_to_godot(Vector2(loc.game[0], loc.game[1])))

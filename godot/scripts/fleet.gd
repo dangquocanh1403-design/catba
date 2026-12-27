@@ -6,14 +6,16 @@ extends Node3D
 const LOST := 900.0 # m: cách người chơi hơn mức này
 const LOST_TIME := 60.0 # giây
 const WRECK_TIME := 60.0 # giây: xe cháy, chìm, chết máy thì sau chừng này (và khuất mắt) có xe mới ở chỗ đậu cũ
-const GARAGE := 16.0 # m quanh cây xăng: dừng xe ở đây thì được sửa
+const GARAGE := 16.0 # m quanh cây xăng: dừng xe ở đây thì được đổ xăng, sửa
 const REPAIR := 3.0 # giây đứng yên
+const FILL := 14.0 # % bình mỗi giây khi đổ xăng
 
 var cars: Array[Vehicle] = []
 var main: Node
 var player: Player
 var garages: Array[Vector3] = [] # hai cây xăng nhận sửa xe, main.gd điền
 var _fixing := 0.0
+var _filling := false
 var _wait := 0.0
 var _hand := 0 # đèn: 0 tự động theo trời tối, 1 luôn bật, -1 luôn tắt
 
@@ -32,22 +34,38 @@ func build(root: Node, list: Array) -> void:
 		v.road_dist = root._road_dist
 		v.sea_level = player.sea_level
 		v.launch(e[0], Color(str(e[1])) if str(e[1]).begins_with("#") else e[1], Transform3D(Basis(Vector3.UP, -deg_to_rad(float(e[4]))), Vector3(x, y, z)))
+		v.fuel = 70.0 + fposmod(cars.size() * 13.7, 30.0) # mỗi xe đậu sẵn còn 70 tới 100 % bình
 		add_child(v)
 		cars.append(v)
 
 
-## Dừng xe hỏng ở cây xăng vài giây thì xe được sửa như mới.
+## Dừng xe ở cây xăng: đổ đầy bình (xe điện thì sạc pin), xe hỏng thì được sửa như mới.
 func _service(v: Vehicle, delta: float) -> void:
 	var near := garages.any(func(g: Vector3) -> bool: return Vector2(g.x - v.global_position.x, g.z - v.global_position.z).length() < GARAGE)
-	if not near or v.damage == null or v.damage.burning or v.ruined() or v.damage.body >= 999.0 and v.damage.engine >= 999.0:
+	var hurt := v.damage != null and (v.damage.body < 999.0 or v.damage.engine < 999.0)
+	var thirsty := v.fuel < (99.95 if _filling else 97.0)
+	if not near or v.damage != null and v.damage.burning or v.ruined() or not hurt and not thirsty:
 		_fixing = 0.0
+		_filling = false
 		return
+	var what := "sạc pin" if v.electric() else "đổ xăng"
 	if absf(v.speed) > 0.6:
 		_fixing = 0.0
-		v.say("Dừng xe ở đây để sửa", 0.6)
+		_filling = false
+		v.say("Dừng xe ở đây để %s" % (what + (" và sửa xe" if hurt else "") if thirsty else "sửa xe"), 0.6)
+		return
+	if thirsty:
+		_filling = true
+		v.fuel = minf(v.fuel + FILL * delta, 100.0)
+		v.say("Đang %s… %d%%" % [what, int(v.fuel)], 0.6)
+		if v.fuel >= 99.95:
+			v.say("Đầy %s rồi" % ("pin" if v.electric() else "bình"), 3.0)
+			Sounds.play("cua_xe_dong", "DongCo", 0.8)
+	if not hurt:
 		return
 	_fixing += delta
-	v.say("Đang sửa xe… %d%%" % int(minf(_fixing / REPAIR, 1.0) * 100.0), 0.6)
+	if not thirsty:
+		v.say("Đang sửa xe… %d%%" % int(minf(_fixing / REPAIR, 1.0) * 100.0), 0.6)
 	if _fixing >= REPAIR:
 		_fixing = 0.0
 		v.repair()
@@ -70,7 +88,7 @@ func _run_over() -> void:
 		if way.dot(v) < 0.0:
 			continue
 		if player.vitals:
-			player.vitals.hurt(Vehicle.body_blow(v.length()) * 1.5)
+			player.vitals.knock(Vehicle.body_blow(v.length()) * 1.5)
 		player.fall_down(v * 0.8 + way.normalized() * 1.5 + Vector3.UP * minf(1.0 + v.length() * 0.15, 4.0), c)
 		player.padded = 0.35
 		return

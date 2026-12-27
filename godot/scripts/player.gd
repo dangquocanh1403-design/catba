@@ -180,7 +180,11 @@ func _fall(delta: float) -> void:
 	_blow_wait -= delta
 	if _blow > 0.0 and _blow_wait <= 0.0:
 		if vitals and vitals._grace <= 0.0:
-			vitals.hurt(pow(_blow - Ragdoll.HARD, 1.35) * 2.0 * padded)
+			var ache := pow(_blow - Ragdoll.HARD, 1.35) * 2.0 * padded
+			if vitals.in_crash(): # văng khỏi xe, bị xe tông rồi lăn: tính chung với cú đâm
+				vitals.knock(ache)
+			else:
+				vitals.hurt(ache)
 		_blow = 0.0
 		_blow_wait = 0.4
 	if terrain and at.y < terrain.height_at(at.x, at.z) - 8.0 and not is_finite(_floor_under(at, 60.0)): # lọt khỏi bản đồ

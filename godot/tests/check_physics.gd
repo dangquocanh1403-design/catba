@@ -90,7 +90,7 @@ func _ram(v: Vehicle, kmh: float, seconds := 1.2) -> void:
 func _run() -> void:
 	Keys.setup({})
 	seed(5)
-	for t: String in ["tuong", "ben", "goc", "xe_xe", "do_vat", "xe_may", "nhay", "doc", "lat", "truot", "chim", "no", "sua", "nguoi_nga", "nguoi_tuong", "nguoi_treo", "nguoi_doc"]:
+	for t: String in ["tuong", "ben", "goc", "xe_xe", "do_vat", "xe_may", "nhay", "doc", "lat", "truot", "chim", "no", "sua", "xang", "dam_nhieu", "nguoi_nga", "nguoi_tuong", "nguoi_treo", "nguoi_doc"]:
 		if _only == "" or _only == t:
 			await call("_t_" + t)
 	print("%d lỗi" % _bad)
@@ -112,7 +112,7 @@ func _t_tuong() -> void:
 			for i in a.size():
 				deep = maxf(deep, a[i].distance_to(b[i]))
 		var want: Vector2 = {20.0: Vector2(985, 1000), 60.0: Vector2(900, 975), 100.0: Vector2(720, 880), 170.0: Vector2(280, 600)}[kmh]
-		var blood: Vector2 = {20.0: Vector2(100, 100), 60.0: Vector2(85, 99), 100.0: Vector2(55, 88), 170.0: Vector2(0, 40)}[kmh]
+		var blood: Vector2 = {20.0: Vector2(100, 100), 60.0: Vector2(94, 99.9), 100.0: Vector2(82, 95), 170.0: Vector2(56, 80)}[kmh]
 		_ok("Ô tô đâm tường %d km/h" % kmh, d.engine >= want.x and d.engine <= want.y and v.global_position.z > -11.0 and (deep > 0.02 or kmh < 30.0) and d.lost.is_empty() and d.power() > 0.0 and _p.vitals.health >= blood.x and _p.vitals.health <= blood.y,
 			"máy %.0f, thân %.0f, móp %.2f m, kính %d, máu %.0f, rụng %s, %s" % [d.engine, d.body, deep, d.glass, _p.vitals.health, d.lost.keys(), d.words()])
 
@@ -201,7 +201,7 @@ func _t_xe_may() -> void:
 		if kmh < 20.0:
 			_ok("Xe máy chạm tường %d km/h: vẫn ngồi trên xe" % kmh, not flew)
 		else:
-			_ok("Xe máy đâm tường %d km/h: văng người" % kmh, flew and _p.vitals.health < 99.0 and v.fallen and (not _p.fallen() or _p.vitals.health <= 0.0) and v.loose == null and _p.global_position.y < 1.2 and _p.global_position.y > -0.2,
+			_ok("Xe máy đâm tường %d km/h: văng người" % kmh, flew and _p.vitals.health < 99.0 and _p.vitals.health > 54.0 and v.fallen and (not _p.fallen() or _p.vitals.health <= 0.0) and v.loose == null and _p.global_position.y < 1.2 and _p.global_position.y > -0.2,
 				"bay tới z %.1f, máu còn %.0f, %.1f giây thì đứng dậy, xe %s" % [far, _p.vitals.health, t, "nằm" if v.fallen else "đứng"])
 		if kmh == 45.0:
 			await _wait(0.4)
@@ -353,6 +353,46 @@ func _t_sua() -> void:
 	v.repair()
 	var s: Dictionary = v.damage._skins[0]
 	_ok("Sửa xe: vỏ, máy trở lại như mới", hurt < 900.0 and v.damage.power() == 1.0 and (s.now[0][Mesh.ARRAY_VERTEX] as PackedVector3Array) == (s.base[0][Mesh.ARRAY_VERTEX] as PackedVector3Array))
+
+
+## Xăng: hao theo quãng đường, cạn thì tắt máy trôi rồi dừng, đỗ ở cây xăng thì đầy lại.
+func _t_xang() -> void:
+	await _fresh()
+	var v := await _car("oto_bon_cua")
+	Input.action_press("move_forward")
+	await _wait(8.0)
+	var km := absf(v.global_position.z) / 1000.0
+	var used := 100.0 - v.fuel
+	_ok("Xăng hao theo quãng đường", km > 0.1 and absf(used - km * Vehicle.FUEL_KM) < 0.05, "%.2f km hết %.2f %%, đầy bình đi được chừng %.0f km" % [km, used, 100.0 / used * km])
+	v.fuel = 0.001
+	await _wait(25.0)
+	_ok("Hết xăng: xe trôi chậm dần rồi dừng dù vẫn giữ W", v.fuel == 0.0 and absf(v.speed) < 0.5 and v.status().contains("Hết xăng"), "%.1f m/s" % v.speed)
+	Input.action_release("move_forward")
+	var f := Fleet.new()
+	f.garages = [v.global_position + Vector3(5, 0, 0)]
+	var t := 0.0
+	while v.fuel < 99.9 and t < 20.0:
+		f._service(v, 1.0 / 60.0)
+		t += 1.0 / 60.0
+	_ok("Đỗ ở cây xăng: đổ đầy bình", v.fuel > 99.9 and t < 9.0, "%.1f giây" % t)
+	f.free()
+	var had := v.speed
+	Input.action_press("move_forward")
+	await _wait(1.0)
+	Input.action_release("move_forward")
+	_ok("Có xăng thì chạy lại", v.speed > had + 2.0)
+
+
+## Một vụ đâm, dù va bao nhiêu cú, không lấy quá 45 máu.
+func _t_dam_nhieu() -> void:
+	var v := Vitals.new()
+	v._grace = 0.0
+	v.knock(6.0)
+	var light := 100.0 - v.health
+	for i in 6:
+		v.knock(300.0)
+	_ok("Đâm nặng cỡ nào cũng mất dưới nửa thanh máu", light > 4.0 and light < 6.1 and v.health >= 54.9, "đâm nhẹ mất %.0f, đâm nặng nhất mất %.0f" % [light, 100.0 - v.health])
+	v.free()
 
 
 func _drop(h: float, vel := Vector3.ZERO) -> Array:

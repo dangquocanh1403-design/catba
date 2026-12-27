@@ -67,11 +67,16 @@ const FORD := 0.45 # m: nước ngập quá mức này thì chết máy, xe chì
 # --- Va chạm kiểu GTA V (luật chơi tự đặt, đổi ở đây) ---
 const MASS := {"xe_dien": 1100.0, "oto_nho": 950.0, "oto_bon_cua": 1350.0, "oto_gam_cao": 1550.0, "oto_taxi": 1500.0, "oto_ban_tai": 1950.0, "xe_16_cho": 2600.0, "xe_tai": 2500.0, "xe_khach": 9500.0,
 	"xe_so": 105.0, "xe_tay_ga": 115.0, "xe_ga_co": 115.0, "xe_con_tay": 125.0, "xe_cao_cao": 120.0, "xe_ga_lon": 180.0} # kg
+# Xăng (0 tới 100, xe điện là pin). Luật chơi tự đặt: bình đầy đi khoảng 100 km, tăng tốc bằng Shift thì hao hơn.
+const FUEL_KM := 1.0 # mỗi km
+const FUEL_RUSH := 1.6
+const FUEL_IDLE := 0.15 # mỗi phút nổ máy tại chỗ
+const FUEL_LOW := 20.0
 const THROW_BIKE := 9.0 # m/s (32 km/h) mất đột ngột: người lái xe máy văng khỏi yên
 const THROW_CAR := 36.0 # m/s (130 km/h): có thể văng qua kính lái
 const CABIN := 7.0 # m/s: ngồi trong ô tô đâm mạnh hơn mức này mới mất máu
-const HURT_CAR := 0.05 # máu mất = (lực đâm - CABIN)^2 x số này: 60 km/h 5, 100 km/h 22, 170 km/h 80
-const HURT_BIKE := 0.07 # như trên, tính từ 4 m/s, cho người văng khỏi xe máy hoặc bị xe tông
+const HURT_CAR := 0.03 # lực đau = (lực đâm - CABIN)^2 x số này, rồi Vitals.knock() ghìm lại: cả vụ không quá 45 máu
+const HURT_BIKE := 0.04 # như trên, tính từ 4 m/s, cho người văng khỏi xe máy hoặc bị xe tông
 const BAIL := 5.0 # m/s: nhanh hơn mức này, bấm phím xe lần nữa là nhảy ra
 const DROOP := 0.12 # m: phuộc giãn thêm được chừng này trước khi bánh rời đất
 
@@ -83,6 +88,7 @@ var sea_level := -0.25
 var home := Transform3D.IDENTITY
 var rider: Player
 var state := PARKED
+var fuel := 100.0 # % bình xăng, xe điện là % pin
 var speed := 0.0 # m/s dọc thân, dương là tới
 var braking := false
 var grounded := true
@@ -616,7 +622,7 @@ func shove(dv: Vector3, at: Vector3) -> void:
 			throw_rider(planar() + dv * 0.8 + Vector3.UP * 2.0)
 			who.padded = 0.35
 			if who.vitals:
-				who.vitals.hurt(body_blow(dv.length()))
+				who.vitals.knock(body_blow(dv.length()))
 		elif rider:
 			release()
 		let_go(planar() + dv + Vector3.UP * minf(dv.length() * 0.12, 2.0), (at - global_position).cross(dv) * 0.5 + Vector3.UP.cross(n) * dv.length() * 0.3)
@@ -663,9 +669,9 @@ func crash(dv: float, at: Vector3, n: Vector3) -> void:
 		break_glass(2)
 		throw_rider(v)
 		if p.vitals:
-			p.vitals.hurt(pow(dv - CABIN, 2.0) * HURT_CAR)
+			p.vitals.knock(pow(dv - CABIN, 2.0) * HURT_CAR)
 	elif dv > CABIN and p.vitals:
-		p.vitals.hurt(pow(dv - CABIN, 2.0) * HURT_CAR)
+		p.vitals.knock(pow(dv - CABIN, 2.0) * HURT_CAR)
 
 
 ## Máu mất khi thân người chịu thẳng cú va `dv` m/s: nhẹ thì xước, mạnh thì nặng dần theo bình phương lực đâm.
@@ -680,7 +686,7 @@ func _throw_from_bike(dv: float, n: Vector3) -> void:
 	var who := rider
 	throw_rider(on.limit_length(45.0) * 0.8 + Vector3.UP * clampf(dv * 0.22, 1.6, 5.5))
 	if who.vitals: # va vào ghi đông, đầu xe trước khi bay đi
-		who.vitals.hurt(body_blow(dv))
+		who.vitals.knock(body_blow(dv))
 	who.padded = 0.35
 	var side := 1.0 if randf() < 0.5 else -1.0
 	if loose == null:
@@ -954,6 +960,17 @@ func _cues(entering: bool) -> void:
 			Sounds.play(c[0], "DongCo", 0.8)
 
 
+func electric() -> bool:
+	return kind == "xe_dien"
+
+
+func _burn(delta: float, rush: bool) -> void:
+	var had := fuel
+	fuel = maxf(fuel - absf(speed) * delta / 1000.0 * FUEL_KM * (FUEL_RUSH if rush else 1.0) - FUEL_IDLE / 60.0 * delta, 0.0)
+	if had > FUEL_LOW and fuel <= FUEL_LOW:
+		say("Sắp hết %s, ghé cây xăng nhé" % ("pin" if electric() else "xăng"), 5.0)
+
+
 ## Một bước lái. `gas`, `helm` từ -1 tới 1 (helm dương: rẽ phải); `hold`: phanh.
 func drive(delta: float, gas: float, helm: float, rush := false, hold := false) -> void:
 	if loose:
@@ -968,6 +985,10 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 	var before := speed
 	braking = false
 	var able := damage.power() if damage else 1.0
+	if state == DRIVING:
+		_burn(delta, rush and gas > 0.0)
+		if fuel <= 0.0:
+			able = 0.0
 	var top := float(spec.top) / 3.6 * lerpf(0.35, 1.0, able)
 	var push := float(spec.push) * (BOOST if rush else 1.0) * able
 	if damage:
@@ -1273,7 +1294,7 @@ func _land(down: float) -> void:
 		if rider:
 			rider.shake(clampf(down * 0.05, 0.1, 0.8))
 			if rider.vitals and down > 12.0:
-				rider.vitals.hurt((down - 12.0) * 4.0)
+				rider.vitals.knock((down - 12.0) * 4.0)
 
 
 ## Trong hang, dưới cầu: mặt đất thật nằm dưới địa hình là bình thường.
@@ -1322,6 +1343,7 @@ func go_home() -> void:
 	if loose:
 		_drop_loose()
 	global_transform = home
+	fuel = maxf(fuel, 80.0)
 	speed = 0.0
 	slip = 0.0
 	twist = 0.0
@@ -1536,6 +1558,8 @@ func status() -> String:
 		return "Đang xuống xe"
 	var text := "%s  %.0f km/h%s   %s: xuống xe" % [str(spec.name).to_upper(), absf(speed) * 3.6, "  LÙI" if speed < -0.3 else "", Keys.text("xe")]
 	var worry := damage.words() if damage else ""
+	if fuel <= 0.0:
+		worry = "Hết %s: gọi thợ sửa xe bằng điện thoại hoặc lấy xe khác" % ("pin" if electric() else "xăng")
 	if worry != "":
 		text += "\n" + worry
 	return text + ("\n" + said if _clock < _said_until else "")

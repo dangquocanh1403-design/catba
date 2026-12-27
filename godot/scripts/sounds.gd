@@ -206,7 +206,7 @@ func _car(v: Vehicle, delta: float) -> void:
 	var n: String = v.spec.sound
 	if not on or not _loops.has(n):
 		return
-	var dead := v.sunk or v.damage.power() <= 0.0 # chết máy: chỉ còn tiếng bánh lăn
+	var dead := v.sunk or v.fuel <= 0.0 or v.damage.power() <= 0.0 # chết máy: chỉ còn tiếng bánh lăn
 	var fast := absf(v.speed)
 	var gas := 0.0 if player.busy else absf(Input.get_axis("move_back", "move_forward"))
 	var pull := clampf(fast * 3.6 / float(v.spec.top), 0.0, 1.0)

@@ -169,7 +169,7 @@ func _save(guard: Dictionary) -> void:
 # ---------- đòn tự đặt ----------
 # Hệ của nhân vật: x sang phải, y lên, z về trước (m). Chân trụ luôn đứng yên trên đất, hông và vai xoay theo đòn.
 # hong: dời hông; xoay: hông quay trái (độ, đẩy bên phải ra trước); vai: vai quay thêm; nga: ngả ra sau; nghieng: nghiêng sang trái
-# chan_p, chan_t: cổ chân; goi_p: hướng đầu gối phải; mui_p: duỗi mũi chân phải; tru: xoay bàn chân trụ
+# chan_p, chan_t: cổ chân; mui_p: duỗi mũi chân phải; tru: xoay bàn chân trụ; goi_len: nhấc gối phải cao hơn
 # tay_p, tay_t: nắm tay (hệ của vai, tính từ dáng thủ thế); cui_p, cui_t: hướng khuỷu tay
 const MOVES := {
 	"da": [0.95, [ # đá thẳng: co gối lên cao, hông đẩy tới, đạp gót, rút gối về rồi mới đặt chân
@@ -181,21 +181,21 @@ const MOVES := {
 		[0.76, {"hong": Vector3(-0.02, -0.04, 0.03), "xoay": 4, "nga": -3, "chan_p": Vector3(0.13, 0.20, -0.02), "mui_p": 15, "tru": 5}]]],
 	"da_vong": [1.0, [ # đá vòng cầu: xoay chân trụ, mở hông, cẳng chân quất ngang mạng sườn
 		[0.12, {"hong": Vector3(-0.05, -0.04, 0.03), "xoay": -8, "vai": -10, "nga": -4, "chan_p": Vector3(0.20, 0.20, -0.24), "mui_p": 30, "tru": 25}],
-		[0.26, {"hong": Vector3(-0.09, 0.0, 0.07), "xoay": 38, "vai": -14, "nga": 5, "nghieng": 14, "chan_p": Vector3(0.52, 0.72, -0.10), "goi_p": Vector3(0.35, 0.35, 1.0), "mui_p": 40, "tru": 62, "tay_p": Vector3(0.08, -0.10, -0.05)}],
-		[0.38, {"hong": Vector3(-0.09, 0.02, 0.13), "xoay": 82, "vai": -26, "nga": 8, "nghieng": 27, "chan_p": Vector3(0.16, 1.10, 0.92), "goi_p": Vector3(-1.0, 0.15, 0.25), "mui_p": 45, "tru": 88, "tay_p": Vector3(0.20, -0.48, -0.30), "tay_t": Vector3(0.03, 0.05, -0.02)}],
-		[0.47, {"hong": Vector3(-0.09, 0.01, 0.13), "xoay": 100, "vai": -20, "nga": 7, "nghieng": 25, "chan_p": Vector3(-0.30, 1.02, 0.84), "goi_p": Vector3(-1.0, 0.15, 0.1), "mui_p": 45, "tru": 92, "tay_p": Vector3(0.20, -0.46, -0.32)}],
-		[0.64, {"hong": Vector3(-0.08, 0.0, 0.09), "xoay": 58, "vai": -10, "nga": 4, "nghieng": 13, "chan_p": Vector3(0.02, 0.60, 0.42), "goi_p": Vector3(-0.3, 0.3, 1.0), "mui_p": 30, "tru": 60, "tay_p": Vector3(0.08, -0.18, -0.10)}],
+		[0.26, {"hong": Vector3(-0.09, 0.0, 0.07), "xoay": 38, "vai": -14, "nga": 5, "nghieng": 14, "goi_len": 1.1, "chan_p": Vector3(0.52, 0.90, 0.02), "mui_p": 40, "tru": 62, "tay_p": Vector3(0.08, -0.10, -0.05)}],
+		[0.38, {"hong": Vector3(-0.09, 0.02, 0.13), "xoay": 82, "vai": -26, "nga": 8, "nghieng": 27, "chan_p": Vector3(0.16, 1.10, 0.92), "mui_p": 45, "tru": 88, "tay_p": Vector3(0.20, -0.48, -0.30), "tay_t": Vector3(0.03, 0.05, -0.02)}],
+		[0.47, {"hong": Vector3(-0.09, 0.01, 0.13), "xoay": 100, "vai": -20, "nga": 7, "nghieng": 25, "chan_p": Vector3(-0.30, 1.02, 0.84), "mui_p": 45, "tru": 92, "tay_p": Vector3(0.20, -0.46, -0.32)}],
+		[0.64, {"hong": Vector3(-0.08, 0.0, 0.09), "xoay": 58, "vai": -10, "nga": 4, "nghieng": 13, "chan_p": Vector3(0.02, 0.60, 0.42), "mui_p": 30, "tru": 60, "tay_p": Vector3(0.08, -0.18, -0.10)}],
 		[0.82, {"hong": Vector3(-0.02, -0.04, 0.03), "xoay": 14, "nga": -2, "chan_p": Vector3(0.16, 0.18, 0.02), "mui_p": 15, "tru": 18}]]],
 	"da_thap": [0.74, [ # đá tạt vào đùi: thấp và nhanh
 		[0.10, {"hong": Vector3(-0.05, -0.04, 0.02), "xoay": -4, "vai": -6, "chan_p": Vector3(0.24, 0.20, -0.20), "mui_p": 25, "tru": 22}],
-		[0.19, {"hong": Vector3(-0.08, -0.03, 0.06), "xoay": 28, "vai": -10, "nghieng": 9, "chan_p": Vector3(0.42, 0.40, 0.08), "goi_p": Vector3(0.1, 0.2, 1.0), "mui_p": 35, "tru": 48, "tay_p": Vector3(0.08, -0.12, -0.08)}],
-		[0.28, {"hong": Vector3(-0.08, -0.03, 0.10), "xoay": 58, "vai": -20, "nga": 4, "nghieng": 14, "chan_p": Vector3(0.08, 0.44, 0.84), "goi_p": Vector3(-0.9, 0.2, 0.4), "mui_p": 40, "tru": 62, "tay_p": Vector3(0.16, -0.36, -0.22)}],
-		[0.35, {"hong": Vector3(-0.08, -0.03, 0.10), "xoay": 66, "vai": -16, "nga": 4, "nghieng": 13, "chan_p": Vector3(-0.16, 0.42, 0.80), "goi_p": Vector3(-0.9, 0.2, 0.4), "mui_p": 40, "tru": 62, "tay_p": Vector3(0.16, -0.34, -0.22)}],
+		[0.19, {"hong": Vector3(-0.08, -0.03, 0.06), "xoay": 28, "vai": -10, "nghieng": 9, "chan_p": Vector3(0.42, 0.40, 0.08), "mui_p": 35, "tru": 48, "tay_p": Vector3(0.08, -0.12, -0.08)}],
+		[0.28, {"hong": Vector3(-0.08, -0.03, 0.10), "xoay": 58, "vai": -20, "nga": 4, "nghieng": 14, "chan_p": Vector3(0.08, 0.44, 0.84), "mui_p": 40, "tru": 62, "tay_p": Vector3(0.16, -0.36, -0.22)}],
+		[0.35, {"hong": Vector3(-0.08, -0.03, 0.10), "xoay": 66, "vai": -16, "nga": 4, "nghieng": 13, "chan_p": Vector3(-0.16, 0.42, 0.80), "mui_p": 40, "tru": 62, "tay_p": Vector3(0.16, -0.34, -0.22)}],
 		[0.52, {"hong": Vector3(-0.05, -0.03, 0.05), "xoay": 24, "vai": -6, "nghieng": 4, "chan_p": Vector3(0.10, 0.28, 0.24), "mui_p": 20, "tru": 28, "tay_p": Vector3(0.05, -0.10, -0.05)}]]],
 	"len_goi": [0.80, [ # ghì hai tay xuống, thúc gối vào bụng
 		[0.12, {"hong": Vector3(-0.04, -0.04, 0.0), "nga": -7, "chan_p": Vector3(0.12, 0.22, -0.26), "mui_p": 35, "tay_p": Vector3(0.0, 0.05, 0.16), "tay_t": Vector3(0.0, 0.05, 0.12)}],
-		[0.29, {"hong": Vector3(-0.08, 0.02, 0.17), "xoay": 24, "vai": -12, "nga": 13, "chan_p": Vector3(0.10, 0.66, 0.36), "goi_p": Vector3(0.0, 0.6, 1.0), "mui_p": 45, "tru": 22, "tay_p": Vector3(0.02, -0.26, 0.04), "tay_t": Vector3(-0.02, -0.26, 0.02)}],
-		[0.36, {"hong": Vector3(-0.08, 0.02, 0.18), "xoay": 25, "vai": -12, "nga": 13, "chan_p": Vector3(0.10, 0.68, 0.37), "goi_p": Vector3(0.0, 0.6, 1.0), "mui_p": 45, "tru": 22, "tay_p": Vector3(0.02, -0.28, 0.02), "tay_t": Vector3(-0.02, -0.28, 0.0)}],
+		[0.29, {"hong": Vector3(-0.08, 0.02, 0.17), "xoay": 24, "vai": -12, "nga": 13, "chan_p": Vector3(0.10, 0.66, 0.36), "mui_p": 45, "tru": 22, "tay_p": Vector3(0.02, -0.26, 0.04), "tay_t": Vector3(-0.02, -0.26, 0.02)}],
+		[0.36, {"hong": Vector3(-0.08, 0.02, 0.18), "xoay": 25, "vai": -12, "nga": 13, "chan_p": Vector3(0.10, 0.68, 0.37), "mui_p": 45, "tru": 22, "tay_p": Vector3(0.02, -0.28, 0.02), "tay_t": Vector3(-0.02, -0.28, 0.0)}],
 		[0.58, {"hong": Vector3(-0.03, -0.03, 0.05), "xoay": 6, "chan_p": Vector3(0.13, 0.26, 0.06), "mui_p": 20, "tru": 6}]]],
 	"moc_trai": [0.62, [ # móc ngang tay trái: vai xoay trước, khuỷu ngang vai
 		[0.11, {"hong": Vector3(-0.05, -0.05, 0.02), "xoay": 12, "vai": 16, "nga": -3, "tay_t": Vector3(-0.12, -0.02, -0.06), "cui_t": Vector3(-1, -0.4, 0)}],
@@ -221,8 +221,8 @@ func _moves(guard: Dictionary) -> void:
 	_ax = Basis(Vector3(signf(_spot(_sk, "thigh_r").x), 0, 0), Vector3.UP, f)
 	var at := _joints(guard)
 	var chest: Quaternion = guard.spine_03
-	var zero := {"hong": Vector3.ZERO, "goi_p": Vector3(0, 0, 1), "tay_p": Vector3.ZERO, "tay_t": Vector3.ZERO, "chan_p": _mine(at.foot_r), "chan_t": _mine(at.foot_l)}
-	for n: String in ["xoay", "vai", "nga", "nghieng", "mui_p", "tru", "chan_t_got", "chan_p_got"]:
+	var zero := {"hong": Vector3.ZERO, "tay_p": Vector3.ZERO, "tay_t": Vector3.ZERO, "chan_p": _mine(at.foot_r), "chan_t": _mine(at.foot_l)}
+	for n: String in ["xoay", "vai", "nga", "nghieng", "mui_p", "tru", "goi_len", "chan_t_got", "chan_p_got"]:
 		zero[n] = 0.0
 	for s: String in ["l", "r"]: # hướng khuỷu trong dáng thủ thế
 		var line: Vector3 = (at["hand_" + s] - at["upperarm_" + s]).normalized()
@@ -307,7 +307,8 @@ func _solve(guard: Dictionary, old: Dictionary, chest: Quaternion, m: Dictionary
 		var foot := _ax * (m["chan_p" if right else "chan_t"] as Vector3)
 		var lift: float = m["chan_p_got" if right else "chan_t_got"]
 		foot += Vector3.UP * sin(deg_to_rad(lift)) * 0.13
-		var knee: Vector3 = _ax * (m.goi_p as Vector3) if right else (turn.call(float(m.tru) * 0.8, 0.0, 0.0) as Quaternion) * f
+		# Gối chân đá luôn chĩa về mặt trước của đùi khi đùi vung từ hông ra (không vặn đùi), nên không bao giờ gập ngược.
+		var knee: Vector3 = Quaternion(hips * Vector3.DOWN, (foot - (at["thigh_" + s] as Vector3)).normalized()) * (hips * f) + Vector3.UP * float(m.goi_len) if right else (turn.call(float(m.tru) * 0.8, 0.0, 0.0) as Quaternion) * f
 		var rest := {}
 		for b: String in ["thigh_", "calf_", "foot_"]:
 			rest[b] = _spot(_sk, b + s)

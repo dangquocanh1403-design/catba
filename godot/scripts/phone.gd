@@ -31,7 +31,7 @@ const CONTACTS := {
 	"113": ["Công an", "113", "Công an nghe. Cần trình báo thì mời bạn tới trụ sở, để tôi gửi đường đi.", "den:cong-an-cat-hai", "Chỉ đường tới trụ sở"],
 	"114": ["Cứu hỏa", "114", "Cứu hỏa 114 nghe. Xe cháy thì tránh ra xa ngay, xe sắp nổ đấy.", "", ""],
 	"112": ["Tìm kiếm cứu nạn", "112", "Cứu nạn 112 nghe. Nếu kẹt trên biển hay trong núi, chúng tôi đưa bạn về Bến Bèo.", "cuu_nan", "Đưa tôi về Bến Bèo"],
-	"tho": ["Thợ sửa xe", "Sửa tại chỗ", "Alo, xe hỏng à? Đứng cạnh xe, tôi sửa cho luôn.", "sua_xe", "Sửa xe gần tôi"],
+	"tho": ["Thợ sửa xe", "Sửa tại chỗ", "Alo, xe hỏng hay hết xăng à? Đứng cạnh xe, tôi sửa cho luôn, có đem theo can xăng.", "sua_xe", "Sửa xe gần tôi"],
 	"xe": ["Tổng đài gọi xe", "Xe tới tận nơi", "Tổng đài xin nghe. Bạn chọn loại xe nhé.", "app:goi_xe", "Chọn xe"],
 	"vuon": ["Vườn quốc gia Cát Bà", "Kiểm lâm trực", "Vườn quốc gia nghe. Đi rừng nhớ mang nước và đèn pin nhé.", "den:vuon-quoc-gia", "Chỉ đường tới vườn"],
 }
@@ -473,8 +473,9 @@ func _do(what: String) -> void:
 			h.say("Xe này hỏng hẳn rồi, không sửa được.", 3.0)
 		else:
 			v.repair()
+			v.fuel = maxf(v.fuel, 30.0) # thợ đem theo can xăng
 			Sounds.play("cua_xe_dong", "DongCo", 0.8)
-			h.say("Đã sửa %s như mới" % v.title(), 3.0)
+			h.say("Đã sửa %s như mới, bình còn %d%%" % [v.title(), int(v.fuel)], 3.0)
 		_show("goi")
 
 

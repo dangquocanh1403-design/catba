@@ -72,6 +72,7 @@ func _run() -> void:
 	Keys.setup({})
 	seed(4)
 	await process_frame
+	await _knees()
 	# liên hoàn vào một người tới lúc ngất
 	await _fresh([["nam_tre", Vector3(0, 0, -1.6)], ["hs_nam", Vector3(3, 0, -4)], ["nu_vay", Vector3(-3, 0, -3)]])
 	_p.fight.punch()
@@ -215,3 +216,38 @@ func _run() -> void:
 	_ok("Đấm gió xong vẫn đi được", _p.global_position.z < -2.0, "z %.1f" % _p.global_position.z)
 	print("%d lỗi" % _bad)
 	quit(_bad)
+
+
+## Mọi khung hình của mọi động tác: gối phải gập ra sau và đùi không bị vặn quá mức so với hông.
+func _knees() -> void:
+	var m: Node3D = load("res://characters/player.glb").instantiate()
+	root.add_child(m)
+	var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
+	var ap: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]
+	var lib: AnimationLibrary = load("res://characters/fight.res")
+	ap.add_animation_library("danh", lib)
+	var spot := func(b: String) -> Vector3: return sk.get_bone_global_pose(sk.find_bone(b)).origin
+	var turn := func(b: String) -> Quaternion:
+		var i := sk.find_bone(b)
+		return sk.get_bone_global_pose(i).basis.get_rotation_quaternion() * sk.get_bone_global_rest(i).basis.get_rotation_quaternion().inverse()
+	var ahead := Vector3(0, 0, signf(sk.get_bone_global_rest(sk.find_bone("ball_l")).origin.z - sk.get_bone_global_rest(sk.find_bone("foot_l")).origin.z))
+	var bad := []
+	for n: String in lib.get_animation_list():
+		var bend := 0.0
+		var twist := 0.0
+		ap.play("danh/" + n)
+		for i in int(lib.get_animation(n).length * 60.0) + 1:
+			ap.seek(i / 60.0, true)
+			for s: String in ["l", "r"]:
+				var thigh: Vector3 = (spot.call("calf_" + s) - spot.call("thigh_" + s)).normalized()
+				var shin: Vector3 = (spot.call("foot_" + s) - spot.call("calf_" + s)).normalized()
+				var hips: Quaternion = turn.call("pelvis")
+				var front := Quaternion(hips * Vector3.DOWN, thigh) * (hips * ahead) # mặt trước của đùi nếu không vặn
+				bend = maxf(bend, rad_to_deg(asin(clampf(shin.dot(front), -1.0, 1.0))))
+				var real: Vector3 = (turn.call("thigh_" + s) as Quaternion) * ahead
+				twist = maxf(twist, rad_to_deg((real - thigh * real.dot(thigh)).angle_to(front)))
+		if bend > 12.0 or twist > 80.0:
+			bad.append(n)
+		print("  gối ", n, ": gập ngược %.0f°, vặn đùi %.0f°" % [maxf(bend, 0.0), twist])
+	_ok("Không đòn nào gập gối ngược", bad.is_empty(), str(bad))
+	m.free()
