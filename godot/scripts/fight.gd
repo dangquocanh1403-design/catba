@@ -37,8 +37,12 @@ func _init(p: Player) -> void:
 	p._anim.add_animation_library("danh", load("res://characters/fight.res"))
 
 
+signal struck # vừa bị đánh trúng: điện thoại đang cầm thì cất đi (scripts/phone.gd)
+var on_phone := false # đang cầm điện thoại: không đấm, không đỡ
+
+
 func _able() -> bool:
-	return player.is_physics_processing() and player.riding == null and not player.busy and not player.swimming and not player.fallen() and player._rise.is_empty() and (player.vitals == null or player.vitals.health > 0.0)
+	return not on_phone and player.is_physics_processing() and player.riding == null and not player.busy and not player.swimming and not player.fallen() and player._rise.is_empty() and (player.vitals == null or player.vitals.health > 0.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -120,6 +124,7 @@ func target(reach: float) -> Brawler:
 
 ## Trúng đòn của người khác.
 func taken(harm: float, from: Vector3, hard: bool) -> void:
+	struck.emit()
 	if _dodge > 0.0 or not _able():
 		return
 	var way := player.global_position - from

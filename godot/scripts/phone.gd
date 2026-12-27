@@ -65,6 +65,7 @@ var _icons := {}
 var _pose: ArmPose
 var _sk: Skeleton3D
 var _model: Node3D
+var _palm: Array[BoneAttachment3D] = [] # cổ tay, gốc ngón giữa
 var _glow: StandardMaterial3D
 var _lamp: SpotLight3D
 var _cam: Camera3D
@@ -84,7 +85,9 @@ func setup(root: Node, keep_: bool) -> void:
 			silent = bool(d.get("silent", false))
 			metres = float(d.get("metres", 0.0))
 	_make_hand()
+	main.player.fight.struck.connect(put_away)
 	main.hud.add_child(self)
+	fit(get_viewport_rect().size)
 
 
 func _exit_tree() -> void:
@@ -104,6 +107,11 @@ func _make_hand() -> void:
 	_sk = main.player.find_children("*", "Skeleton3D", true, false)[0]
 	_pose = ArmPose.new()
 	_sk.add_child(_pose)
+	for n: String in ["hand_r", "middle_01_r"]:
+		var b := BoneAttachment3D.new()
+		_sk.add_child(b)
+		b.bone_name = n
+		_palm.append(b)
 	_model = Node3D.new()
 	_model.top_level = true
 	_model.visible = false
@@ -139,11 +147,11 @@ func _hold(delta: float) -> void:
 	var bag: BagWorld = main.bag_world
 	var can: bool = up and main.walking and p.riding == null and not p.swimming and not p.fallen() and bag._bite == null and not (shooting and not selfie)
 	bag.phone_up = can
-	_pose.target = Vector3(-0.30, 1.50, 0.42) if selfie and shooting else Vector3(-0.13, 1.20, 0.31)
+	_pose.target = Vector3(-0.38, 1.30, 0.55) if selfie and shooting else Vector3(-0.13, 1.20, 0.31)
 	_pose.weight = 0.0 if p.fallen() else move_toward(_pose.weight, 1.0 if can else 0.0, delta * 4.5)
 	_model.visible = _pose.weight > 0.35 and p._body.visible and not shooting
 	if _model.visible:
-		var palm := (_sk.get_bone_global_pose(_sk.find_bone("hand_r")).origin + _sk.get_bone_global_pose(_sk.find_bone("middle_01_r")).origin) * 0.5
+		var palm := _sk.global_transform.affine_inverse() * ((_palm[0].global_position + _palm[1].global_position) * 0.5)
 		var out := Vector3(0.12, 0.62, -0.78).normalized() # mặt màn hình hướng lên mặt người
 		var right := Vector3.UP.cross(out).normalized()
 		_model.global_transform = _sk.global_transform * Transform3D(Basis(right, out.cross(right), out), palm + Vector3(0.015, 0.055, 0.02))
@@ -165,6 +173,7 @@ func toggle() -> void:
 	elif can_open():
 		up = true
 		var p: Player = main.player
+		p.fight.on_phone = true
 		_was_captured = p._captured
 		p._set_captured(false) # thả chuột ra để bấm lên màn hình
 		visible = true
@@ -180,6 +189,7 @@ func put_away() -> void:
 	if shooting:
 		_stop_camera()
 	up = false
+	main.player.fight.on_phone = false
 	_turn += 1
 	_beep("ui_dong")
 	_save()
@@ -687,7 +697,7 @@ func _follow_camera() -> void:
 	var turn := Basis(Vector3.UP, p._body.global_rotation.y)
 	if selfie: # máy ở tay phải, nhìn ngược lại mặt người
 		var face := p.global_position + Vector3.UP * 1.5
-		var eye := face + turn * Basis(Vector3.UP, _tilt.x) * Vector3(0.24, 0.14 + _tilt.y, -0.85)
+		var eye := face + turn * Basis(Vector3.UP, _tilt.x) * Vector3(0.24, 0.14 + _tilt.y, -0.78)
 		_cam.look_at_from_position(eye, face)
 	elif p.riding != null:
 		_cam.global_transform = Transform3D(Basis.from_euler(Vector3(p.pitch, p.yaw, 0)), p.global_position + Vector3.UP * 1.9)

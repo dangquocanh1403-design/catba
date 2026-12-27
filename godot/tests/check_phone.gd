@@ -101,6 +101,16 @@ func _run() -> void:
 		_ok("Mở được: " + app[1], ph._app == app[0] and wide, "%d nút" % ph._items.size())
 		if app[0] in ["goi", "ban_do", "goi_xe", "suc_khoe"]:
 			await _shot(app[0])
+	if OS.get_cmdline_user_args().has("--part=hinh"): # chỉ xem hình: màn hình máy, tay cầm, tự chụp
+		ph._call("115")
+		await _wait(2.6)
+		await _shot("dang-goi")
+		ph._start_camera()
+		ph.selfie = true
+		await _wait(0.8)
+		await _shot("tu-chup")
+		quit(_bad)
+		return
 	ph.home()
 	await _tap(KEY_DOWN)
 	await _tap(KEY_RIGHT)
@@ -121,6 +131,11 @@ func _run() -> void:
 	await _wait(0.1)
 	_ok("Bật đèn pin", ph._lamp.visible)
 	ph._open("den_pin")
+	_ok("Đang cầm máy thì không đấm", not p.fight._able() and p.fight._busy <= 0.0)
+	p.fight.taken(1.0, p.global_position + Vector3.FORWARD, false)
+	_ok("Bị đánh thì cất máy", not ph.up and p.fight._able())
+	_main.vitals.health = 100.0
+	await _wait(1.0)
 	for place: String in ["xanh-square", "cho-cat-ba", "ben-gia-luan"]:
 		_main.teleport(place)
 		await _wait(2.0)
