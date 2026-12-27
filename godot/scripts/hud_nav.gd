@@ -41,11 +41,17 @@ func _draw() -> void:
 		return
 	var back := StyleBoxFlat.new()
 	back.bg_color = Color(0.055, 0.06, 0.1, 0.8)
-	back.set_corner_radius_all(roundi(10 * _unit))
+	back.corner_detail = 1 # góc vát cùng kiểu khung minimap
+	back.set_corner_radius_all(roundi(MiniMap.NICK * _unit))
+	back.corner_radius_top_left = roundi(14 * _unit)
+	back.corner_radius_bottom_right = roundi(14 * _unit)
 	draw_style_box(back, Rect2(Vector2.ZERO, size))
 	var chip := StyleBoxFlat.new()
 	chip.bg_color = MiniMap.ROUTE
-	chip.set_corner_radius_all(roundi(8 * _unit))
+	chip.corner_detail = 1
+	chip.set_corner_radius_all(roundi(4 * _unit))
+	chip.corner_radius_top_left = roundi(10 * _unit)
+	chip.corner_radius_bottom_right = roundi(10 * _unit)
 	var m := 6.0 * _unit
 	draw_style_box(chip, Rect2(m, m, size.y - m * 2, size.y - m * 2))
 	draw_texture_rect(_icons[_icon], Rect2(Vector2.ONE * m * 2.0, Vector2.ONE * (size.y - m * 4)), false)

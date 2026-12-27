@@ -1,11 +1,13 @@
 class_name MiniMap
 extends Control
-## Minimap góc dưới bên trái: khung chữ nhật bo góc, xoay theo hướng nhìn, chữ N chỉ hướng bắc chạy trên viền, chấm hồng là địa danh.
+## Minimap góc dưới bên trái: khung vát góc viền đôi (shaders/minimap_frame.gdshader), xoay theo hướng nhìn, mũi thoi chữ N chỉ hướng bắc chạy trên viền, chấm hồng là địa danh.
 ## Bờ nước và núi: data/minimap_*.png (tools/minimap.py). Đường, nhà: vẽ thẳng từ dữ liệu main.gd đã nạp, nên map thêm nhà hay đường thì minimap có theo.
 ## Chỉ vẽ lại khi người chơi di chuyển hoặc xoay.
 
 const CELL := 600.0 # m: chia nhà, đường thành ô để chỉ vẽ ô quanh người chơi
-const SIZE := Vector2(280, 156)
+const SIZE := Vector2(270, 170)
+const CUT := 24.0 # góc trên trái, dưới phải vát sâu; hai góc kia vát NICK
+const NICK := 6.0
 const PIVOT := Vector2(0.5, 0.62) # chỗ người chơi đứng trong khung: lệch xuống để thấy phía trước nhiều hơn
 const AREA := Color("505369")
 const HOUSE := Color("83839a")
@@ -81,11 +83,12 @@ func resize_to(scale_: float) -> void:
 	_view.size = Vector2i(size)
 	_frame.size = size
 	_frame.material.set_shader_parameter("size", size)
-	_frame.material.set_shader_parameter("radius", 12.0 * unit)
-	_frame.material.set_shader_parameter("line", 1.3 * unit)
+	_frame.material.set_shader_parameter("cut", CUT * unit)
+	_frame.material.set_shader_parameter("nick", NICK * unit)
+	_frame.material.set_shader_parameter("unit", unit)
 	_over.size = size
 	_arrow = HudKit.svg('<path d="M12 2.500 20 20.500 12 16.400 4 20.500z" fill="#ffffff" stroke="#14172a" stroke-width="1.800" stroke-linejoin="round"/>', 24.0, 24.0 * unit)
-	_north = HudKit.svg('<circle cx="12" cy="12" r="10" fill="#171a2b" stroke="#d6d5e2" stroke-width="1.400"/><path d="M8.400 16.500v-9h1.900l3.500 5.700V7.500h1.800v9h-1.800l-3.600-5.800v5.800z" fill="#ffffff"/>', 24.0, 24.0 * unit)
+	_north = HudKit.svg('<path d="M12 .900 23.100 12 12 23.100 .900 12z" fill="#ffd083" stroke="#0f1721" stroke-width="1.600" stroke-linejoin="round"/><path d="M8.400 16.200V7.800h1.900l3.500 5.300V7.800h1.800v8.400h-1.800l-3.600-5.400v5.400z" fill="#0f1721"/>', 24.0, 24.0 * unit)
 	_dot = HudKit.svg('<circle cx="12" cy="12" r="8" fill="#ff86bb" stroke="#1a1626" stroke-width="2.600"/>', 24.0, 24.0 * unit)
 	_boat = HudKit.svg('<circle cx="12" cy="12" r="10.500" fill="#171a2b" fill-opacity="0.850"/><path d="M4.500 13.500h15l-2.400 4.500H6.900zM11.300 4.500v7.700H6.200zM12.700 6.300l4.700 5.900h-4.700z" fill="#ffffff"/>', 24.0, 24.0 * unit)
 	_car = car_icon(24.0 * unit)
@@ -204,6 +207,13 @@ func _pin(p: Vector2, margin: float) -> Vector2:
 		k = minf(k, (hi.x if d.x > 0.0 else lo.x) / d.x)
 	if absf(d.y) > 0.001:
 		k = minf(k, (hi.y if d.y > 0.0 else lo.y) / d.y)
+	# Góc vát: đẩy vào cho nằm đúng trên cạnh xéo.
+	for s: float in [1.0, -1.0]:
+		var bevel := Vector2(s, s).normalized()
+		var reach := (size * 0.5 - Vector2(margin, margin)).dot(Vector2.ONE * 0.70711) - CUT * unit * 0.70711
+		var along := d.dot(bevel)
+		if along > 0.001:
+			k = minf(k, (reach - (from - size * 0.5).dot(bevel)) / along)
 	return from + d * k
 
 
@@ -212,10 +222,16 @@ func _stamp(tex: Texture2D, at: Vector2, side: float, turn := 0.0) -> void:
 	_over.draw_texture_rect(tex, Rect2(-Vector2(side, side) * 0.5, Vector2(side, side)), false)
 
 
+## Trong khung, không tính viền và hai góc vát sâu.
+func _seen(p: Vector2) -> bool:
+	var q := p - size * 0.5
+	var edge := 6.0 * unit
+	return absf(q.x) < size.x * 0.5 - edge and absf(q.y) < size.y * 0.5 - edge and absf(q.x + q.y) < (size.x + size.y) * 0.5 - CUT * unit - edge * 1.4
+
+
 func _draw_marks() -> void:
 	if _arrow == null:
 		return
-	var box := Rect2(Vector2.ZERO, size).grow(-6.0 * unit)
 	var best := -1
 	var far := INF
 	for i in _places.size():
@@ -225,25 +241,25 @@ func _draw_marks() -> void:
 			best = i
 	for i in _places.size():
 		var p: Vector2 = _to_view * (_places[i] as Vector2)
-		if box.has_point(p) and i != best:
+		if _seen(p) and i != best:
 			_stamp(_dot, p, 12.0 * unit)
 	for b: Vector2 in _boats:
 		var p := _to_view * b
-		if box.has_point(p):
+		if _seen(p):
 			_stamp(_boat, p, 17.0 * unit)
 	for c: Vector2 in cars:
 		var p := _to_view * c
-		if box.has_point(p):
+		if _seen(p):
 			_stamp(_car, p, 15.0 * unit)
 	if best >= 0:
 		var p: Vector2 = _to_view * (_places[best] as Vector2)
-		_stamp(_dot, p if box.has_point(p) else _pin(p, 6.0 * unit), 14.0 * unit)
+		_stamp(_dot, p if _seen(p) else _pin(p, 6.0 * unit), 14.0 * unit)
 	if goal != Vector2.INF:
 		var p := _to_view * goal
-		if not box.has_point(p):
+		if not _seen(p):
 			p = _pin(p, 6.0 * unit)
 		_stamp(_goal_pin, p - Vector2(0, 9.0 * unit), 21.0 * unit)
-	_stamp(_north, _pin(size * PIVOT + _to_view.basis_xform(Vector2(0, -1)).normalized() * 9999.0, 0.0), 17.0 * unit)
+	_stamp(_north, _pin(size * PIVOT + _to_view.basis_xform(Vector2(0, -1)).normalized() * 9999.0, 1.5 * unit), 21.0 * unit)
 	_stamp(_arrow, size * PIVOT, 19.0 * unit, -_facing)
 
 
