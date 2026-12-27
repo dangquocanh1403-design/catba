@@ -53,6 +53,7 @@ var _hamlet_stop := -1 # phím Khe Sâu, tổ dân phố 3
 var _north_stop := -1
 var _civic_stop := -1
 var _petrol_stop := -1
+var _focused := true # cửa sổ game đang được chọn
 var _market_stop := -1
 var gia_luan: GiaLuan # bến phà Gia Luận ở đầu bắc đảo; đường ra bến nằm cuối island_roads
 var police: PoliceHQ # trụ sở công an (tools/civic.py, scripts/police.gd)
@@ -1371,10 +1372,30 @@ func _measure(delta: float) -> void:
 		vp.scaling_3d_scale = s
 
 
+## Lúc chơi thì ẩn con trỏ, rê chuột là xoay camera. Con trỏ chỉ hiện khi có thứ cần bấm: bảng (cài đặt, balo, bản đồ), điện thoại, hoặc đang ở cửa sổ khác.
+func _rule_mouse() -> void:
+	var who: Node3D = player if walking else camera
+	if hud.modal != null:
+		who.dragging = false
+		who.free_mouse = false
+	var show_pointer: bool = hud.modal != null or phone.up and not phone.shooting or not _focused or who.free_mouse
+	var hidden: bool = not show_pointer or who.dragging and _focused
+	if who._captured != hidden or Input.mouse_mode != (Input.MOUSE_MODE_CAPTURED if hidden else Input.MOUSE_MODE_VISIBLE):
+		who._set_captured(hidden)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_focused = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_focused = true
+
+
 func _process(delta: float) -> void:
 	_measure(delta)
 	player.busy = hud.modal != null or bag_world.looking or phone.selfie # đang mở bảng thì nhân vật, thuyền, camera bay không nhận phím
 	camera.busy = player.busy
+	_rule_mouse()
 	_follow_map(delta)
 	guide.driving = walking and player.riding is Vehicle
 	guide.track(_stand_point(), _on_boat(), not walking, _free_boats(), delta)
@@ -1442,9 +1463,9 @@ func _update_hud() -> void:
 	var k := func(a: String) -> String: return Keys.text(a)
 	var move: String = "%s %s %s %s" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")]
 	if walking:
-		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ăn  %s: uống  %s: balo  %s: điện thoại  %s: nhặt đồ  %s: lên/xuống xe  Chuột phải: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("an"), k.call("uong"), k.call("balo"), k.call("dien_thoai"), k.call("nhat_do"), k.call("xe")])
+		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ăn  %s: uống  %s: balo  %s: điện thoại  %s: nhặt đồ  %s: lên/xuống xe  Chuột: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("an"), k.call("uong"), k.call("balo"), k.call("dien_thoai"), k.call("nhat_do"), k.call("xe")])
 	else:
-		lines.append("BAY  %s: bay  %s / %s: lên, xuống  %s: nhanh  Chuột phải: xoay  Lăn: tốc độ" % [move, k.call("move_up"), k.call("move_down"), k.call("chay_nhanh")])
+		lines.append("BAY  %s: bay  %s / %s: lên, xuống  %s: nhanh  Chuột: xoay  Lăn: tốc độ" % [move, k.call("move_up"), k.call("move_down"), k.call("chay_nhanh")])
 	lines.append("Esc: cài đặt, đổi phím, âm thanh  %s: bản đồ, chỉ đường  %s: đổi đi bộ/bay  %s %s: giờ  %s: đồ họa  %s: chụp ảnh  %s: ẩn bảng này" % [k.call("ban_do"), k.call("bay"), k.call("gio_lui"), k.call("gio_tien"), k.call("do_hoa"), k.call("chup_anh"), k.call("bang_phim")])
 	var row := PackedStringArray()
 	for r: Array in Keys.LIST: # mọi phím đến nhanh, kể cả phím các phần khác thêm sau này

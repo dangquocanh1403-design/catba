@@ -58,7 +58,6 @@ var _clock: Label
 var _live: Label # dòng chữ cập nhật liên tục của ứng dụng đang mở
 var _tick := 0.0
 var _turn := 0 # đổi màn hình thì các hẹn giờ cũ bỏ đi
-var _was_captured := false
 var _last := Vector3.INF
 var _paper: Texture2D
 var _icons := {}
@@ -174,8 +173,7 @@ func toggle() -> void:
 		up = true
 		var p: Player = main.player
 		p.fight.on_phone = true
-		_was_captured = p._captured
-		p._set_captured(false) # thả chuột ra để bấm lên màn hình
+		p.free_mouse = false # con trỏ tự hiện để bấm lên màn hình (main.gd _rule_mouse)
 		visible = true
 		_beep("ui_mo")
 		home()
@@ -193,8 +191,6 @@ func put_away() -> void:
 	_turn += 1
 	_beep("ui_dong")
 	_save()
-	if _was_captured and main.walking and main.hud.modal == null:
-		main.player._set_captured(true)
 
 
 func fit(area: Vector2) -> void:
@@ -678,7 +674,6 @@ func _start_camera() -> void:
 	_finder.show()
 	_finder.queue_redraw()
 	main.hud.hide()
-	main.player._set_captured(true)
 	_follow_camera()
 
 
@@ -689,7 +684,6 @@ func _stop_camera() -> void:
 	main.hud.show()
 	if main.walking:
 		main.player.camera.current = true
-		main.player._set_captured(false)
 	home()
 
 

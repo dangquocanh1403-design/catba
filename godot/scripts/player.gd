@@ -31,7 +31,9 @@ var _dist := 6.0
 var _smooth_yaw := 0.0
 var _smooth_pitch := -0.25
 var _body: Node3D
-var _captured := false
+var _captured := false # con trỏ đang ẩn, chuột xoay camera; main.gd (_rule_mouse) quyết định
+var free_mouse := false # người chơi tự bật con trỏ (Z)
+var dragging := false # con trỏ đang hiện mà giữ chuột phải: xoay tạm
 var _anim: AnimationPlayer
 var _lift := 0.0 # phần chiều cao bậc thềm hình người còn chưa bước hết
 var _sink := 0.0
@@ -360,13 +362,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
-			_set_captured(mb.pressed)
+			dragging = mb.pressed and (dragging or not _captured)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_distance = maxf(cam_distance - 0.7, 1.8)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			cam_distance = minf(cam_distance + 0.7, 18.0)
 	elif event.is_action_pressed("xoay_chuot"):
-		_set_captured(not _captured)
+		free_mouse = not free_mouse
 	elif event is InputEventMouseMotion and _captured:
 		var mm := event as InputEventMouseMotion
 		var turn := Settings.look(mm.relative)

@@ -1,7 +1,7 @@
 class_name FlyCamera
 extends Camera3D
 ## Camera bay tự do để xem bản đồ.
-## Chuột phải giữ (hoặc Tab bật/tắt) để xoay. WASD di chuyển, E/Q lên/xuống, Shift nhanh x5,
+## Rê chuột để xoay (Z hiện con trỏ). WASD di chuyển, E/Q lên/xuống, Shift nhanh x5,
 ## lăn chuột đổi tốc độ. Camera không chui xuống dưới mặt đất.
 
 var speed := 40.0
@@ -9,7 +9,9 @@ var yaw := 0.0
 var pitch := -0.2
 var terrain: IslandTerrain
 var busy := false # đang mở bảng: không nhận phím
-var _captured := false
+var _captured := false # con trỏ đang ẩn, chuột xoay camera; main.gd (_rule_mouse) quyết định
+var free_mouse := false # người chơi tự bật con trỏ (Z)
+var dragging := false # con trỏ đang hiện mà giữ chuột phải: xoay tạm
 
 
 func _ready() -> void:
@@ -33,13 +35,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
-			_set_captured(mb.pressed)
+			dragging = mb.pressed and (dragging or not _captured)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			speed = minf(speed * 1.25, 2000.0)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			speed = maxf(speed / 1.25, 2.0)
 	elif event.is_action_pressed("xoay_chuot"):
-		_set_captured(not _captured)
+		free_mouse = not free_mouse
 	elif event is InputEventMouseMotion and _captured:
 		var mm := event as InputEventMouseMotion
 		var turn := Settings.look(mm.relative)
