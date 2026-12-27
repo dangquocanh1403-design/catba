@@ -9,6 +9,7 @@ const GEAR := '<circle cx="12" cy="12" r="11.200" fill="#12141f" fill-opacity="0
 var vitals: Vitals
 var map: MiniMap
 var bars: StatusBars
+var fuel: FuelRing # đồng hồ xăng tròn trên minimap, chỉ hiện khi lái xe (scripts/hud_fuel.gd)
 var big: BigMap # bản đồ lớn (scripts/big_map.gd)
 var nav: NavTip # lời dẫn đường trên minimap (scripts/hud_nav.gd)
 var on_big_map := Callable() # main.gd gán: mở bản đồ lớn ở đúng chỗ người chơi
@@ -36,6 +37,10 @@ func _init(state: Vitals) -> void:
 	bars.vitals = vitals
 	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bars)
+	fuel = FuelRing.new()
+	fuel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fuel.visible = false
+	add_child(fuel)
 	help = _text(HORIZONTAL_ALIGNMENT_LEFT)
 	help.visible = false
 	prompt = _text(HORIZONTAL_ALIGNMENT_CENTER)
@@ -86,6 +91,7 @@ func _layout() -> void:
 	map.position = Vector2(edge, area.y - edge - map.size.y)
 	nav.resize_to(_unit, map.size.x)
 	nav.position = Vector2(edge, map.position.y - nav.size.y - roundf(13.0 * _unit)) # chừa chỗ chữ N trên viền
+	fuel.resize_to(_unit)
 	big.resize_to(area, _unit)
 	for l: Label in [help, prompt, _faint]:
 		var big := 34.0 if l == _faint else (15.0 if l == help else 18.0)
@@ -105,6 +111,17 @@ func _layout() -> void:
 			c.fit(area)
 	_faint.size = Vector2(area.x, 60.0 * _unit)
 	_faint.position = Vector2(0, area.y * 0.5 - 30.0 * _unit)
+
+
+func _place_fuel(delta: float) -> void:
+	fuel.follow(delta)
+	if fuel.visible: # nằm trên minimap; đang có lời dẫn đường thì nhích lên trên nó
+		var under := get_viewport().get_visible_rect().size.y - roundf(MARGIN * _unit)
+		if nav.visible:
+			under = nav.position.y - roundf(8.0 * _unit)
+		elif map.visible:
+			under = map.position.y - roundf(13.0 * _unit)
+		fuel.position = Vector2(map.position.x, under - fuel.size.y)
 
 
 ## Thêm một bảng (cài đặt, balo, bản đồ) nằm trên HUD. Bảng có thể có: fit(area) khi đổi cỡ cửa sổ, opened(), closed().
@@ -183,6 +200,7 @@ func set_prompt(now: String, walking: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	_place_fuel(delta)
 	_toast_left -= delta
 
 
