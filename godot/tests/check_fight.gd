@@ -140,11 +140,71 @@ func _run() -> void:
 	await _fresh([["co_cho", Vector3(0, 0, -1.4)]])
 	Input.action_press("danh")
 	_p.fight._held = 0.0
-	await _wait(0.56)
+	await _wait(0.62)
 	Input.action_release("danh")
 	await _shot("da")
 	await _wait(0.1)
 	_ok("Giữ chuột trái: đá, hất ngã", _c.brawlers.size() == 1 and _c.brawlers[0]._doll.falling)
+	# đi ngang, lùi, đứng sát: mỗi kiểu một đòn, đòn nào cũng trúng ở đúng tầm
+	var want := {"moc_trai": [Vector3.RIGHT, 0.8, false], "moc_len": [Vector3.BACK, 0.8, false], "da_vong": [Vector3.RIGHT, 1.3, true], "da_thap": [Vector3.BACK, 1.3, true], "len_goi": [Vector3.ZERO, 0.75, true], "da": [Vector3.FORWARD, 1.6, true]}
+	for n: String in want:
+		await _fresh([["co_cho", Vector3(0, 0, -float(want[n][1]))]])
+		_p.fight._want = want[n][0]
+		if want[n][2]:
+			_p.fight.kick()
+		else:
+			_p.fight.punch()
+		var got := _p.fight._move
+		await _wait(float(Fight.MOVES[n][1]) + 0.04)
+		await _shot("don_" + n)
+		await _wait(0.08)
+		_ok("Đòn " + n, got == n and _c.brawlers.size() == 1 and _c.brawlers[0].health < 90.0 and _c.brawlers[0]._doll.falling == (n in ["da", "da_vong"]), "%s, máu %.0f" % [got, _c.brawlers[0].health if _c.brawlers.size() else -1.0])
+	# vừa đấm vừa đi: tới, lùi, ngang; chân phải bước, tay vẫn đấm
+	for e: Array in [["move_forward", Vector3.FORWARD], ["move_back", Vector3.BACK], ["move_right", Vector3.RIGHT]]:
+		var side: bool = e[0] == "move_right" # đi ngang thì thử lúc thủ thế, mặt vẫn nhìn đối thủ
+		await _fresh([["co_cho", Vector3(0, 0, -2.4 if side else -30.0)]])
+		if side:
+			_c.wake(Vector3(0, 0, -2.4), 1.0)
+			_c.brawlers[0].mood = Brawler.FIGHT
+			_c.brawlers[0]._wait = 99.0
+			_p.fight.heat = 5.0
+			Input.action_press("do_don")
+		Input.action_press(e[0])
+		await _wait(0.1)
+		var from := _p.global_position
+		var sk: Skeleton3D = _p.ragdoll.get_parent()
+		var seen_feet := [9.0, 9.0, -9.0] # thấp nhất, hẹp nhất, rộng nhất
+		_p.fight._steps.modification_processed.connect(func() -> void:
+			var l := sk.get_bone_global_pose(sk.find_bone("foot_l")).origin
+			var r := sk.get_bone_global_pose(sk.find_bone("foot_r")).origin
+			seen_feet[0] = minf(seen_feet[0], minf(l.y, r.y))
+			seen_feet[1] = minf(seen_feet[1], (l - r).length())
+			seen_feet[2] = maxf(seen_feet[2], (l - r).length()))
+		for i in 72:
+			if i % 12 == 0 and not side:
+				_p.fight.punch()
+			await physics_frame
+			await process_frame
+			if i in [20, 32, 44]:
+				await _shot("%s_%d" % [e[0], i])
+		Input.action_release(e[0])
+		var kept := _p.fight.guarding if side else _p.fight._striking
+		Input.action_release("do_don")
+		var gone := (_p.global_position - from).dot(e[1])
+		_ok("Vừa đấm vừa đi " + e[0], gone > 1.4 and kept and seen_feet[2] - seen_feet[1] > 0.25 and seen_feet[0] > 0.0, "đi %.1f m, bước %.2f-%.2f, cổ chân thấp nhất %.2f" % [gone, seen_feet[1], seen_feet[2], seen_feet[0]])
+	# bấm liên tiếp: các lượt không lặp lại liên hoàn vừa ra
+	await _fresh([])
+	var same := 0
+	var seen := {}
+	for i in 12:
+		var was := _p.fight._combo
+		_p.fight._chain = 0.0
+		_p.fight._busy = 0.0
+		_p.fight.punch()
+		same += 1 if _p.fight._combo == was else 0
+		seen[_p.fight._combo] = true
+	_ok("Liên hoàn thay đổi", same == 0 and seen.size() >= 4, "%d kiểu" % seen.size())
+	await _wait(1.0)
 	# không có ai: đấm gió rồi đi lại bình thường
 	await _fresh([])
 	_p.fight.punch()

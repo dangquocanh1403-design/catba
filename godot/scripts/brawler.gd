@@ -7,8 +7,9 @@ extends CharacterBody3D
 enum {FIGHT, FLEE, DOWN, HOME}
 const FULL := 100.0
 const BRAVE := {"nam_tre": 0.75, "nam_so_mi": 0.6, "nu_tre": 0.2, "nu_vay": 0.12, "co_cho": 0.4} # khả năng đánh trả thay vì bỏ chạy
-const JAB := 5.0 # máu người chơi mất mỗi cú
-const CROSS := 8.0
+## đòn đánh trả: [động tác, giây tới lúc chạm, giây cả cú, máu người chơi mất, tầm với m, nặng, trúng bụng hoặc chân, độ hay dùng]
+const ATTACKS := [["dam_trai", 0.18, 0.55, 5.0, 1.25, false, false, 5.0], ["dam_phai", 0.24, 0.75, 8.0, 1.25, true, false, 3.0], ["moc_trai", 0.24, 0.62, 8.0, 1.15, true, false, 2.0],
+	["da_thap", 0.28, 0.74, 6.0, 1.35, false, true, 2.0], ["da", 0.37, 0.95, 9.0, 1.5, true, true, 1.0], ["len_goi", 0.30, 0.80, 8.0, 1.05, true, true, 1.0]]
 const REACH := 1.25 # m
 const GIVE_UP := 16.0 # m: người chơi chạy xa hơn thì thôi không đuổi
 const NAP := 14.0 # giây nằm ngất
@@ -28,7 +29,7 @@ var _body: Node3D
 var _doll: Ragdoll
 var _busy := 0.0 # giây còn vướng trong một động tác (đang đánh, đang đau)
 var _strike := -1.0 # giây tới lúc cú đánh chạm; âm là không đánh
-var _hard := false
+var _blow: Array = ATTACKS[0]
 var _wait := 0.0
 var _push := Vector3.ZERO
 var _calm := 0.0
@@ -171,25 +172,41 @@ func standing() -> bool:
 	return mood != DOWN and not _doll.falling
 
 
-## Trúng đòn của người chơi. `hard`: cú đá, cú kết liên hoàn, hất ngã.
-func struck(harm: float, from: Vector3, hard: bool) -> void:
+## Trúng đòn của người chơi. `hard`: cú đá, cú kết liên hoàn, hất ngã. `move`: đòn nào, để ngã và đau đúng hướng.
+func struck(harm: float, from: Vector3, hard: bool, move := "") -> void:
 	health -= harm
 	var way := global_position - from
 	way.y = 0.0
 	way = way.normalized()
+	var ahead := way
+	var left := Vector3.UP.cross(way)
+	if move == "da_vong": # quất từ phải sang trái
+		way = (way * 0.75 + left * 0.8).normalized()
+	elif move == "moc_trai":
+		way = (way * 0.8 - left * 0.6).normalized()
 	_strike = -1.0
 	_calm = 0.0
 	if health <= 0.0 or hard:
 		_doll.skip = [get_rid(), player.get_rid()]
-		_doll.start(way * (3.4 if hard else 1.6) + Vector3.UP * (1.8 if hard else 0.4), Vector3.UP.cross(way) * (3.5 if hard else 1.5), null)
+		var up := 2.6 if move == "moc_len" else 1.8
+		var out := 2.0 if move == "moc_len" else 3.4
+		var spin := Vector3.UP.cross(way) * (3.5 if hard else 1.5)
+		if move == "da_vong":
+			spin += Vector3.UP * 3.0
+		_doll.start(way * (out if hard else 1.6) + Vector3.UP * (up if hard else 0.4), spin, null)
 		_nap = NAP if health <= 0.0 else 0.0
 		mood = DOWN
 		return
 	_busy = 0.42
-	_push = way * 1.8
-	_body.rotation.y = atan2(way.x, way.z)
+	_body.rotation.y = atan2(ahead.x, ahead.z)
 	_anim.stop()
-	_play("danh/" + ("dau_dau" if randf() < 0.6 else "dau_nguc"), 0.05, 0.9)
+	if move in ["da_thap", "len_goi", "da"]: # gập người
+		_busy = 0.45 if move == "da_thap" else 0.65
+		_push = way * (0.8 if move == "da_thap" else 1.2)
+		_play("danh/dau_bung", 0.05, 1.5 if move == "da_thap" else 1.1)
+	else:
+		_push = way * 1.8
+		_play("danh/" + ("dau_dau" if move.begins_with("moc") or randf() < 0.6 else "dau_nguc"), 0.05, 0.9)
 	if mood != FIGHT:
 		mood = FIGHT if randf() < float(BRAVE.get(who.kind, 0.0)) and health > 30.0 else FLEE
 	elif health < 28.0 and randf() < 0.4: # đau quá thì bỏ chạy
@@ -232,12 +249,12 @@ func _physics_process(delta: float) -> void:
 					elif not mine:
 						go = to.normalized().cross(Vector3.UP) * _side * 0.7
 					if mine and far < REACH and _wait <= 0.0:
-						_hard = randf() < 0.35
-						_strike = 0.24 if _hard else 0.18
-						_busy = 0.75 if _hard else 0.55
+						_blow = _pick(far)
+						_strike = _blow[1]
+						_busy = _blow[2]
 						_wait = randf_range(1.0, 2.0)
 						_anim.stop()
-						_play("danh/" + ("dam_phai" if _hard else "dam_trai"), 0.08)
+						_play("danh/" + str(_blow[0]), 0.08)
 		FLEE:
 			_calm += delta
 			go = -to.normalized() * RUN
@@ -253,8 +270,8 @@ func _physics_process(delta: float) -> void:
 				return
 	if _strike >= 0.0:
 		_strike -= delta
-		if _strike < 0.0 and far < REACH + 0.25:
-			player.fight.taken(CROSS if _hard else JAB, global_position, _hard)
+		if _strike < 0.0 and far < float(_blow[4]) + 0.25:
+			player.fight.taken(_blow[3], global_position, _blow[5], _blow[6])
 	if _busy > 0.0:
 		go = Vector3.ZERO
 	if go != Vector3.ZERO and _detour > 0.0: # vướng tường thì vòng sang bên
@@ -290,6 +307,20 @@ func _physics_process(delta: float) -> void:
 			_play(gait, 0.2, clampf(pace / float(STRIDE[gait]), 0.5, 1.5))
 		else:
 			_play("danh/thu_the" if mood == FIGHT else "dung", 0.2)
+
+
+## Chọn đòn hợp tầm, đòn hay dùng thì dễ ra hơn.
+static func _pick(far: float) -> Array:
+	var fit := ATTACKS.filter(func(a: Array) -> bool: return far < float(a[4]))
+	var sum := 0.0
+	for a: Array in fit:
+		sum += float(a[7])
+	var r := randf() * sum
+	for a: Array in fit:
+		r -= float(a[7])
+		if r <= 0.0:
+			return a
+	return ATTACKS[0]
 
 
 func _hit_by_car() -> void:

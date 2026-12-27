@@ -19,7 +19,7 @@ Vật lý va chạm (v63, theo kiểu GTA5): xe đâm vào vật cản, bờ đ�
 
 Nhân vật (v63): đi bộ thì Space vừa nhảy vừa leo tường cao 0,5 đến 2 m. Chạm tường hay chạy đâm tường chỉ khựng lại, không ngã. Rơi từ khoảng 8,5 m, trượt dài trên sườn quá dốc, bị xe tông hoặc nổ hất thì cả người ngã lăn theo địa hình rồi tự đứng dậy, mất máu theo độ mạnh.
 
-Đánh nhau (v66, theo kiểu GTA5): chuột trái đấm, bấm liên tiếp ra liên hoàn bốn cú, giữ chuột trái là đá hất ngã, đang chạy nhanh mà đấm là lao vào. Giữ chuột phải khi đối thủ ở gần là thủ thế, đỡ gần hết đòn phía trước; Space lúc thủ thế là né, đấm ngay sau đó mạnh gấp đôi. Người đi đường có người đánh trả, có người bỏ chạy, có người xông vào can; hết sức thì ngất 14 giây rồi tỉnh. Học sinh, trẻ em không bị đánh trúng, chỉ bỏ chạy.
+Đánh nhau (v66, thêm đòn ở v68, theo kiểu GTA5): chuột trái đấm, bấm liên tiếp ra một trong năm liên hoàn, cú cuối hất ngã. Giữ chuột trái là đá thẳng hất ngã, đứng sát thì lên gối. Vừa đi ngang vừa đánh: móc, giữ là đá vòng cầu; vừa lùi vừa đánh: móc lên, giữ là đá thấp vào đùi. Lúc đấm và thủ thế vẫn đi được mọi hướng, lúc đá thì chỉ nhích theo đà. Dáng từng đòn nằm ở MOVES trong `tools/make-fight-anims.gd`, xem bằng `tests/view_fight.gd`. Đang chạy nhanh mà đấm là lao vào. Giữ chuột phải khi đối thủ ở gần là thủ thế, đỡ gần hết đòn phía trước; Space lúc thủ thế là né, đấm ngay sau đó mạnh gấp đôi. Người đi đường có người đánh trả, có người bỏ chạy, có người xông vào can; hết sức thì ngất 14 giây rồi tỉnh. Học sinh, trẻ em không bị đánh trúng, chỉ bỏ chạy.
 
 Nếu FPS thấp: bấm F3 tới "Thấp" (FSR 2 ở 67 %, bóng đổ gần, tắt SSAO, cây chi tiết gần hơn). "Cao" dành cho card rời mạnh.
 
