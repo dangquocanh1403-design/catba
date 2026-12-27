@@ -281,9 +281,11 @@ func _draw_marks() -> void:
 			taken.append(Rect2(s - Vector2(7, 7) * _unit, Vector2(14, 14) * _unit))
 	for b: Vector2 in boats:
 		_stamp("boat", to_screen(b), 20.0 * _unit)
-	for c: Vector2 in cars:
+	for g: Array in MiniMap.huddle(cars, 19.0 * _unit * _mpp):
+		var c: Vector2 = g[0]
 		if area.has_point(to_screen(c)):
 			_stamp("car", to_screen(c), 17.0 * _unit)
+			MiniMap.count_tag(_over, to_screen(c), g[1], _unit)
 	# Tên địa danh: chỗ nào chật thì thử bốn phía, vẫn chật thì bỏ (thu gần sẽ hiện).
 	var px := roundi(14 * _unit)
 	for p: Array in places:

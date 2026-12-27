@@ -100,6 +100,33 @@ static func car_icon(pixels: float) -> ImageTexture:
 	return HudKit.svg('<circle cx="12" cy="12" r="10.500" fill="#171a2b" fill-opacity="0.850"/><path d="M5 11.800 6.800 7.600q.4-.9 1.400-.9h7.600q1 0 1.400.9L19 11.800v5.400h-2.500v-1.500h-9v1.500H5zM7.200 11h9.600l-1.100-2.600H8.300z" fill="#8fe3ff" fill-rule="evenodd"/>', 24.0, pixels)
 
 
+## Gộp các chỗ đứng gần nhau dưới `gap` mét thành một dấu: [[chỗ, số lượng], ...]. Dấu nằm ở chỗ đầu tiên của nhóm nên không nhảy khi người chơi đi.
+static func huddle(spots: Array, gap: float) -> Array:
+	var out := []
+	for s: Vector2 in spots:
+		var joined := false
+		for g: Array in out:
+			if s.distance_squared_to(g[0]) < gap * gap:
+				g[1] += 1
+				joined = true
+				break
+		if not joined:
+			out.append([s, 1])
+	return out
+
+
+## Số lượng ở góc dưới phải của một dấu gộp.
+static func count_tag(on: Control, at: Vector2, n: int, scale_: float) -> void:
+	if n < 2:
+		return
+	on.draw_set_transform(Vector2.ZERO)
+	var font := ThemeDB.fallback_font
+	var px := roundi(11.0 * scale_)
+	var p := (at + Vector2(4.5, 10.0) * scale_).round()
+	on.draw_string_outline(font, p, str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, px, roundi(4.0 * scale_), Color("0f1721"))
+	on.draw_string(font, p, str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
+
+
 static func goal_pin(pixels: float) -> ImageTexture:
 	return HudKit.svg('<path d="M12 22.500C7 16.500 4.200 13.300 4.200 9.400a7.800 7.800 0 0 1 15.600 0c0 3.900-2.800 7.100-7.800 13.100z" fill="#ff5fa5" stroke="#ffffff" stroke-width="1.600"/><circle cx="12" cy="9.400" r="3" fill="#ffffff"/>', 24.0, pixels)
 
@@ -247,10 +274,11 @@ func _draw_marks() -> void:
 		var p := _to_view * b
 		if _seen(p):
 			_stamp(_boat, p, 17.0 * unit)
-	for c: Vector2 in cars:
-		var p := _to_view * c
+	for g: Array in huddle(cars, 17.0 * unit * _span / size.x):
+		var p: Vector2 = _to_view * (g[0] as Vector2)
 		if _seen(p):
 			_stamp(_car, p, 15.0 * unit)
+			count_tag(_over, p, g[1], unit)
 	if best >= 0:
 		var p: Vector2 = _to_view * (_places[best] as Vector2)
 		_stamp(_dot, p if _seen(p) else _pin(p, 6.0 * unit), 14.0 * unit)
