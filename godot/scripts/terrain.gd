@@ -861,7 +861,8 @@ func lake_level_at(x: float, z: float) -> float:
 	return -INF
 
 
-func build(terrain_material: ShaderMaterial) -> void:
+## `breath` (tùy chọn): gọi với phần đã xong 0..1 và chờ, để intro vẽ được giữa các mảnh.
+func build(terrain_material: ShaderMaterial, breath := Callable()) -> void:
 	material = terrain_material
 	if not lakes.is_empty():
 		var step := float(focus.step)
@@ -869,12 +870,16 @@ func build(terrain_material: ShaderMaterial) -> void:
 	for cj in range(0, height - 1, CHUNK):
 		for ci in range(0, width - 1, CHUNK):
 			_build_chunk(ci, cj, mini(ci + CHUNK, width - 1), mini(cj + CHUNK, height - 1))
+		if breath.is_valid():
+			await breath.call(0.3 * cj / (height - 1.0))
 	if not focus.is_empty():
 		var nx := int(focus.nx)
 		var nz := int(focus.nz)
 		for j0 in range(0, nz - 1, FOCUS_CHUNK):
 			for i0 in range(0, nx - 1, FOCUS_CHUNK):
 				_build_focus_chunk(i0, j0, mini(i0 + FOCUS_CHUNK, nx - 1), mini(j0 + FOCUS_CHUNK, nz - 1))
+			if breath.is_valid():
+				await breath.call(0.3 + 0.7 * j0 / (nz - 1.0))
 	_build_coast()
 
 

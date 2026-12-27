@@ -12,8 +12,9 @@ config_version=5
 
 config/name="Cat Ba Life RP - Godot"
 config/description="Bản đồ 3D Cát Bà dựng lại bằng Godot từ dữ liệu GIS thật (UTM 48N, 1 đơn vị = 1 m)."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/intro.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
+boot_splash/minimum_display_time=2000
 
 [autoload]
 

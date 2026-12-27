@@ -89,6 +89,10 @@ var _args := {}
 var hidden_hillside := 0
 var infill_count := 0
 var _frames := 0
+signal progress(part: float) # 0..1, chỉ phát khi staged
+signal finished
+var staged := false # true: dựng map từng phần, giữa các phần nhường một khung hình cho intro (scripts/intro.gd)
+var built := false
 
 
 func _ready() -> void:
@@ -124,12 +128,14 @@ func _ready() -> void:
 	moon.directional_shadow_max_distance = 600.0
 	add_child(moon)
 
+	if staged:
+		await _breath(0.09)
 	terrain = IslandTerrain.new()
 	terrain.name = "Terrain"
 	terrain.load_dem(manifest)
 	terrain.load_focus()
 	terrain.pit = XanhAxis.pit()
-	terrain.build(_make_terrain_material())
+	await terrain.build(_make_terrain_material(), _breath.bind(0.13, 0.32) if staged else Callable())
 	add_child(terrain)
 	for o in terrain.outposts:
 		o.build(terrain, _noise_tex(0.01, false, 512))
@@ -175,6 +181,8 @@ func _ready() -> void:
 	roads.own_mesh["way/494169385:0"] = true # lối cắt ngang sân nhà thi đấu: sân đã lát riêng (scripts/stadium.gd)
 	roads.build(layers.roads, road_mat)
 	add_child(roads)
+	if staged:
+		await _breath(0.39)
 
 	buildings = Buildings.new()
 	buildings.name = "Buildings"
@@ -333,6 +341,8 @@ func _ready() -> void:
 	buildings.road_dist = _road_dist
 	buildings.build(layers.buildings, wall_mat, roof_mat)
 	add_child(buildings)
+	if staged:
+		await _breath(0.42)
 
 	square = XanhSquare.new()
 	square.name = "XanhSquare"
@@ -374,6 +384,8 @@ func _ready() -> void:
 	vegetation = veg
 	veg.build(JSON.parse_string(FileAccess.get_file_as_string("res://data/vegetation.json")), trunk, leaves, focus_centre, CoastRoad.trees() + IslandRoad.island_trees() + IslandRoad.island_trees("gia_luan"))
 	add_child(veg)
+	if staged:
+		await _breath(0.55)
 
 	# Cây dừa trang trí ven đường trục và mép bãi tắm (họa tiết, không phải dữ liệu).
 	palms = Palms.new()
@@ -436,6 +448,8 @@ func _ready() -> void:
 	lights.road_dist = _road_dist
 	lights.build(layers.roads, layers.litWays, metal)
 	add_child(lights)
+	if staged:
+		await _breath(0.57)
 
 	# Cầu tàu + tàu thuyền đo trên ảnh vệ tinh Esri (data/harbour.json).
 	var harbour := Harbour.new()
@@ -473,6 +487,8 @@ func _ready() -> void:
 		town.terrain = terrain
 		town.raise_town(landmarks, leaves, car_mat)
 		add_child(town)
+		if staged:
+			await _breath(0.6)
 		lights._lights.append_array(town.lamps)
 		# Khu thể thao Cát Bà: nhà thi đấu, sân bóng, sân vận động (tools/stadium.py, scripts/stadium.gd).
 		stadium = Stadium.new()
@@ -481,6 +497,8 @@ func _ready() -> void:
 		stadium.small_palm = palms._palm_mesh(palm_trunk, fronds, true)
 		stadium.raise_stadium(landmarks, leaves, car_mat)
 		add_child(stadium)
+		if staged:
+			await _breath(0.62)
 		lights._lights.append_array(stadium.lamps)
 		# Bãi tắm Tùng Thu, đường ra bãi và khu nhà dân đầu Phố Tùng Dinh (tools/tung_thu.py, scripts/tung_thu.gd).
 		if not tung_data.is_empty():
@@ -496,6 +514,8 @@ func _ready() -> void:
 			tung_thu.palm = [palms._palm_mesh(palm_trunk, fronds, true), palms._palm_mesh(palm_trunk, fronds, false)]
 			tung_thu.raise_beach(landmarks, leaves, car_mat)
 			add_child(tung_thu)
+			if staged:
+				await _breath(0.65)
 			lights._lights.append_array(tung_thu.lamps)
 			for loc in locations: # địa danh có sẵn (phím 6): đứng trên bãi thay vì giữa polygon OSM
 				if loc.id == "tung-thu":
@@ -515,6 +535,8 @@ func _ready() -> void:
 			ben_beo.palm = [palms._palm_mesh(palm_trunk, fronds, true), palms._palm_mesh(palm_trunk, fronds, false)]
 			ben_beo.raise_harbour(leaves, noise, car_mat)
 			add_child(ben_beo)
+			if staged:
+				await _breath(0.69)
 			lights._lights.append_array(ben_beo.lamps)
 			for loc in locations: # địa danh có sẵn (phím 8): đứng ở sân trước nhà chờ
 				if loc.id == "cai-beo":
@@ -534,6 +556,8 @@ func _ready() -> void:
 			hospital.terrain = terrain
 			hospital.raise_hospital(leaves, noise, car_mat)
 			add_child(hospital)
+			if staged:
+				await _breath(0.71)
 			lights._lights.append_array(hospital.lamps)
 			locations.append_array(civic_data.places)
 		# Hai cây xăng Petrolimex: Cửa hàng 25 (Hà Sen), Cửa hàng 69 (đường ven biển) (tools/petrol.py, scripts/petrol.gd).
@@ -570,6 +594,8 @@ func _ready() -> void:
 			khe_sau.terrain = terrain
 			khe_sau.raise_town(khe_data, leaves, noise, car_mat)
 			add_child(khe_sau)
+			if staged:
+				await _breath(0.73)
 			lights._lights.append_array(khe_sau.lamps)
 			locations.append_array(khe_data.places)
 		# Đường ven biển Cát Bà (ĐT.356) tới ngã ba Cái Viềng (tools/coast_road.py, scripts/coast_road.gd).
@@ -579,6 +605,8 @@ func _ready() -> void:
 		coast.young_palm = stadium.small_palm
 		coast.raise_coast(landmarks, leaves, car_mat, noise, lights.head_material)
 		add_child(coast)
+		if staged:
+			await _breath(0.77)
 		lights._lights.append_array(coast.lamps)
 		if coast.road.has("place"):
 			locations.append(coast.road.place)
@@ -598,6 +626,8 @@ func _ready() -> void:
 			hospital_cave.terrain = terrain
 			hospital_cave.raise_cave(island.cave, leaves, noise, car_mat)
 			add_child(hospital_cave)
+			if staged:
+				await _breath(0.81)
 			lights._lights.append_array(hospital_cave.lamps)
 			locations.append_array(island.places)
 			# Đường từ Vườn quốc gia ra bến phà Gia Luận (tools/gia_luan_road.py).
@@ -648,6 +678,8 @@ func _ready() -> void:
 				loc.game = port.place.game
 				loc.look = port.place.look
 
+	if staged:
+		await _breath(0.83)
 	palm_meshes = [palms._palm_mesh(palm_trunk, fronds, true), palms._palm_mesh(palm_trunk, fronds, false)]
 	_make_bay(noise, leaves, trunk, car_mat) # vịnh Lan Hạ (tools/lan_ha/, scripts/lan_ha.gd, lan_ha_ground.gd)
 	if lan_ha != null:
@@ -660,6 +692,8 @@ func _ready() -> void:
 		water.material_override.set_shader_parameter("murk_box", Vector4(-15400.0, -11200.0, -12700.0, -8700.0))
 		terrain.material.set_shader_parameter("wet_rect", Vector4(-15000.0, 8700.0, -12300.0, 11400.0))
 	add_child(water)
+	if staged:
+		await _breath(0.86)
 	sea = water
 	# Hồ/ao trong mảnh 5 m: cùng shader nước biển, màu nước hồ xanh lục đục hơn, ít bọt (decorative tint).
 	var lake_mat := _lake_material(water.material_override)
@@ -691,6 +725,8 @@ func _ready() -> void:
 		lights._lights.append_array(gia_luan.lamps)
 		locations.append_array(north_port.places)
 		water.material_override.set_shader_parameter("jade_box2", GIA_LUAN_WATER)
+	if staged:
+		await _breath(0.94)
 	var lakes := Lakes.new()
 	lakes.name = "Lakes"
 	lakes.build(terrain, lake_mat)
@@ -765,6 +801,8 @@ func _ready() -> void:
 	add_child(day_night)
 	day_night.apply()
 
+	if staged:
+		await _breath(0.96)
 	camera = FlyCamera.new()
 	camera.name = "Camera"
 	camera.terrain = terrain
@@ -838,6 +876,14 @@ func _ready() -> void:
 	if _args.has("check-objects"):
 		_check_objects()
 	print("Trang trí phố: %d ô tô, %d xe máy, %d biển quảng cáo" % [street.car_count, street.bike_count, street.board_count])
+	built = true
+	finished.emit()
+
+
+## Báo tiến độ rồi nhường một khung hình để intro còn vẽ và cửa sổ không bị treo. `from`, `to`: chỉ dùng khi một phần tự chia nhỏ.
+func _breath(part: float, from := 0.0, to := 1.0) -> void:
+	progress.emit(lerpf(from, to, part))
+	await get_tree().process_frame
 
 
 ## Nước hồ, kênh: cùng shader nước biển, xanh lục đục, không sóng dài.
