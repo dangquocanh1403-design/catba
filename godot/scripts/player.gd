@@ -118,6 +118,7 @@ func _make_figure() -> Node3D:
 # ---------- ngã, văng, rung ----------
 
 ## Người buông theo vật lý với vận tốc `vel`. `from`: xe vừa văng ra (chưa va lại ngay).
+var fight: Fight # đánh nhau (scripts/fight.gd), main.gd gắn vào
 var padded := 1.0 # phần đau của các cú lăn sau đó; bị xe hất thì nhỏ, vì máu đã trừ theo lực đâm rồi
 
 
@@ -310,6 +311,8 @@ func _animate(delta: float) -> void:
 	elif _air > 0.0 and (_jumping or _air > 0.18):
 		if not (_jumping and _anim.current_animation == "nhay"):
 			_play("roi", 0.25)
+	elif fight and fight.acting(flat):
+		pass
 	elif grounded or _air < 0.18:
 		if _jumping and grounded:
 			_jumping = false
@@ -523,7 +526,10 @@ func _physics_process(delta: float) -> void:
 	if terrain:
 		water = maxf(water, terrain.lake_level_at(global_position.x, global_position.z))
 	swimming = global_position.y < water - 0.9
+	var way := fight.steer(dir, delta) if fight else {"dir": dir, "top": 99.0, "free": true}
+	dir = way.dir
 	var speed := SWIM if swimming else (RUN if running else (STROLL if Input.is_action_pressed("di_bo") else WALK))
+	speed = minf(speed, way.top)
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(dir.x, dir.z) * speed, (ACCEL if is_on_floor() or swimming else ACCEL * 0.4) * delta)
 	velocity.x = flat.x
 	velocity.z = flat.y
@@ -531,7 +537,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = (water - 0.9 - global_position.y) * 3.0
 	elif is_on_floor():
 		velocity.y = -0.5
-		if not busy and Input.is_action_pressed("nhay") and (vitals == null or (vitals.can_jump() and vitals.health > 0.0)):
+		if not busy and way.free and Input.is_action_pressed("nhay") and (vitals == null or (vitals.can_jump() and vitals.health > 0.0)):
 			var hold := _ledge(dir if dir.length() > 0.1 else -_body.global_basis.z)
 			if hold != Vector3.INF:
 				_start_climb(hold)
@@ -549,7 +555,10 @@ func _physics_process(delta: float) -> void:
 		_step_up(Vector3(velocity.x, 0, velocity.z) * delta)
 	var falling := -velocity.y
 	var rush := Vector2(velocity.x, velocity.z)
+	var push := fight.slide() if fight else Vector3.ZERO
+	velocity += push
 	move_and_slide()
+	velocity -= push
 	if vitals:
 		if is_on_floor() and not swimming:
 			vitals.landed(falling)
@@ -558,6 +567,9 @@ func _physics_process(delta: float) -> void:
 	if not swimming and _knocks(delta, rush, falling):
 		return
 	# Mặt quay theo hướng đi.
-	if dir.length() > 0.05:
+	var aim := fight.facing() if fight else Vector3.ZERO
+	if aim != Vector3.ZERO:
+		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-aim.x, -aim.z), minf(1.0, delta * 18.0))
+	elif dir.length() > 0.05:
 		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * 10.0))
 	_animate(delta)

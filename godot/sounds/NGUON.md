@@ -46,3 +46,4 @@ Tiếng va chạm (v63), dựng bằng `tools/make-crash-sounds.py`, đoạn ghi
 | `no` | 2-117616-A (soundmary) hạ tông, sấm 4-156993-A (chrscrwfrd18); phần trầm là tổng hợp |
 | `chay_xe` | 4-182369-A, 4-181563-A (kingsrow) |
 | `truot_banh` | tổng hợp hoàn toàn |
+| `dam_trung`, `vung_tay` (đánh nhau, v66) | gõ gỗ 1-81001-A (payattention) hạ tông; phần còn lại là tổng hợp |

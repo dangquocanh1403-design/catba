@@ -131,6 +131,12 @@ long = 0.45  # người ngã: trầm, mờ, không có tiếng kim loại
 soft = band(rng.normal(size=int(long * R)), 90, 700) * fade(int(long * R), 0.035)
 save("nga", level(at(thud(72, 0.05, long), long) + soft * 0.9 + at(tune(band(wood, None, 500), 0.7), long, 0, 0.5) + at(soft, long, 0.11, 0.4), -16), 0.1)
 
+long = 0.28  # đấm trúng người: bụp trầm, một chút da thịt, không vang
+skin = band(rng.normal(size=int(long * R)), 250, 1900) * fade(int(long * R), 0.012)
+save("dam_trung", level(at(thud(105, 0.022, long), long) + skin * 0.55 + at(tune(band(wood, None, 900), 0.8), long, 0, 0.45), -15), 0.08)
+n = int(0.24 * R)  # vung tay: luồng gió lướt nhanh
+save("vung_tay", level(band(rng.normal(size=n), 350, 2400) * np.hanning(n) ** 2, -24), 0.03)
+
 boom = esc("2-117616-A", True, 2.0)
 roll = band(esc("4-156993-A", False, 4.5), None, 900)
 long = 3.4
