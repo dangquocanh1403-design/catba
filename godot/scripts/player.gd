@@ -117,6 +117,9 @@ func _make_figure() -> Node3D:
 # ---------- ngã, văng, rung ----------
 
 ## Người buông theo vật lý với vận tốc `vel`. `from`: xe vừa văng ra (chưa va lại ngay).
+var padded := 1.0 # phần đau của các cú lăn sau đó; bị xe hất thì nhỏ, vì máu đã trừ theo lực đâm rồi
+
+
 func fall_down(vel: Vector3, from: CollisionObject3D, spin := Vector3.INF) -> void:
 	if riding != null or swimming:
 		return
@@ -132,6 +135,7 @@ func fall_down(vel: Vector3, from: CollisionObject3D, spin := Vector3.INF) -> vo
 	_blow = 0.0
 	_blow_wait = 0.0
 	_reel = 0.0
+	padded = 1.0
 
 
 func fallen() -> bool:
@@ -174,7 +178,7 @@ func _fall(delta: float) -> void:
 	_blow_wait -= delta
 	if _blow > 0.0 and _blow_wait <= 0.0:
 		if vitals and vitals._grace <= 0.0:
-			vitals.hurt(pow(_blow - Ragdoll.HARD, 1.35) * 2.0)
+			vitals.hurt(pow(_blow - Ragdoll.HARD, 1.35) * 2.0 * padded)
 		_blow = 0.0
 		_blow_wait = 0.4
 	if terrain and at.y < terrain.height_at(at.x, at.z) - 8.0 and not is_finite(_floor_under(at, 60.0)): # lọt khỏi bản đồ

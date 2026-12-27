@@ -90,7 +90,7 @@ func _ram(v: Vehicle, kmh: float, seconds := 1.2) -> void:
 func _run() -> void:
 	Keys.setup({})
 	seed(5)
-	for t: String in ["tuong", "goc", "xe_xe", "do_vat", "xe_may", "nhay", "doc", "lat", "truot", "chim", "no", "sua", "nguoi_nga", "nguoi_tuong", "nguoi_treo", "nguoi_doc"]:
+	for t: String in ["tuong", "ben", "goc", "xe_xe", "do_vat", "xe_may", "nhay", "doc", "lat", "truot", "chim", "no", "sua", "nguoi_nga", "nguoi_tuong", "nguoi_treo", "nguoi_doc"]:
 		if _only == "" or _only == t:
 			await call("_t_" + t)
 	print("%d lỗi" % _bad)
@@ -111,9 +111,28 @@ func _t_tuong() -> void:
 			var b: PackedVector3Array = d._skins[0].now[0][Mesh.ARRAY_VERTEX]
 			for i in a.size():
 				deep = maxf(deep, a[i].distance_to(b[i]))
-		var want: Vector2 = {20.0: Vector2(985, 1000), 60.0: Vector2(700, 940), 100.0: Vector2(200, 700), 170.0: Vector2(0, 90)}[kmh]
-		_ok("Ô tô đâm tường %d km/h" % kmh, d.engine >= want.x and d.engine <= want.y and v.global_position.z > -11.0 and (deep > 0.02 or kmh < 30.0),
+		var want: Vector2 = {20.0: Vector2(985, 1000), 60.0: Vector2(900, 975), 100.0: Vector2(720, 880), 170.0: Vector2(280, 600)}[kmh]
+		var blood: Vector2 = {20.0: Vector2(100, 100), 60.0: Vector2(85, 99), 100.0: Vector2(55, 88), 170.0: Vector2(0, 40)}[kmh]
+		_ok("Ô tô đâm tường %d km/h" % kmh, d.engine >= want.x and d.engine <= want.y and v.global_position.z > -11.0 and (deep > 0.02 or kmh < 30.0) and d.lost.is_empty() and d.power() > 0.0 and _p.vitals.health >= blood.x and _p.vitals.health <= blood.y,
 			"máy %.0f, thân %.0f, móp %.2f m, kính %d, máu %.0f, rụng %s, %s" % [d.engine, d.body, deep, d.glass, _p.vitals.health, d.lost.keys(), d.words()])
+
+
+## Đâm đi đâm lại 100 km/h: bao nhiêu cú thì rụng bánh, chết máy.
+func _t_ben() -> void:
+	await _fresh()
+	var v := await _car("oto_bon_cua")
+	var wheel := 0
+	var dead := 0
+	v._hurt_kit()
+	for i in range(1, 30):
+		v.damage.hit(28.0, v.to_global(Vector3(-0.6, 0.5, -1.9)), Vector3(0, 0, 1))
+		if wheel == 0 and not v.damage.lost.is_empty():
+			wheel = i
+		if dead == 0 and v.damage.engine <= VehicleDamage.DEAD:
+			dead = i
+		if v.damage.burning:
+			break
+	_ok("Đâm 100 km/h liên tiếp mới rụng bánh, chết máy", wheel >= 4 and dead >= 4, "rụng ở cú %d, chết máy ở cú %d" % [wheel, dead])
 
 
 func _t_goc() -> void:
@@ -310,14 +329,14 @@ func _t_no() -> void:
 	var near := await _car("oto_bon_cua", Vector3(3.2, 0, 0), 0.0, false)
 	var v := await _car("oto_nho")
 	v.damage.engine = 20.0
-	v.damage.hit(9.0, v.to_global(Vector3(0, 0.5, -1.8)), Vector3(0, 0, 1))
+	v.damage.hit(20.0, v.to_global(Vector3(0, 0.5, -1.8)), Vector3(0, 0, 1))
 	_ok("Đâm tiếp khi máy đã nát thì cháy", v.damage.burning, v.status().replace("\n", " | "))
 	v.leave()
 	await _wait(3.0)
 	var out := _p.riding == null
 	_p.global_position = Vector3(-5.5, 0.1, 0)
 	await _wait(9.0)
-	_ok("Chín giây sau thì nổ, hất xe kế bên và người đứng gần", out and v.ruined() and near.damage != null and near.damage.body < 900.0 and _p.vitals.health < 90.0, "máu %.0f, xe bên cạnh thân %.0f, dịch %.1f m" % [_p.vitals.health, near.damage.body if near.damage else 1000.0, near.global_position.distance_to(Vector3(3.2, 0, 0))])
+	_ok("Chín giây sau thì nổ, hất xe kế bên và người đứng gần", out and v.ruined() and near.damage != null and near.damage.body < 970.0 and _p.vitals.health < 90.0, "máu %.0f, xe bên cạnh thân %.0f, dịch %.1f m" % [_p.vitals.health, near.damage.body if near.damage else 1000.0, near.global_position.distance_to(Vector3(3.2, 0, 0))])
 	await _wait(8.0)
 	_ok("Xác xe nằm yên", v.loose == null and not v.is_physics_processing(), "lỏng %s" % v.loose)
 	v.go_home()

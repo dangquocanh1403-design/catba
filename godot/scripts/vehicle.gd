@@ -68,8 +68,10 @@ const FORD := 0.45 # m: nước ngập quá mức này thì chết máy, xe chì
 const MASS := {"xe_dien": 1100.0, "oto_nho": 950.0, "oto_bon_cua": 1350.0, "oto_gam_cao": 1550.0, "oto_taxi": 1500.0, "oto_ban_tai": 1950.0, "xe_16_cho": 2600.0, "xe_tai": 2500.0, "xe_khach": 9500.0,
 	"xe_so": 105.0, "xe_tay_ga": 115.0, "xe_ga_co": 115.0, "xe_con_tay": 125.0, "xe_cao_cao": 120.0, "xe_ga_lon": 180.0} # kg
 const THROW_BIKE := 6.2 # m/s (22 km/h) mất đột ngột: người lái xe máy văng khỏi yên
-const THROW_CAR := 28.0 # m/s (100 km/h): có thể văng qua kính lái
-const CABIN := 9.0 # m/s: ngồi trong ô tô đâm mạnh hơn mức này mới mất máu
+const THROW_CAR := 36.0 # m/s (130 km/h): có thể văng qua kính lái
+const CABIN := 7.0 # m/s: ngồi trong ô tô đâm mạnh hơn mức này mới mất máu
+const HURT_CAR := 0.05 # máu mất = (lực đâm - CABIN)^2 x số này: 60 km/h 5, 100 km/h 22, 170 km/h 80
+const HURT_BIKE := 0.07 # như trên, tính từ 4 m/s, cho người văng khỏi xe máy hoặc bị xe tông
 const BAIL := 5.0 # m/s: nhanh hơn mức này, bấm phím xe lần nữa là nhảy ra
 const DROOP := 0.12 # m: phuộc giãn thêm được chừng này trước khi bánh rời đất
 
@@ -610,7 +612,11 @@ func shove(dv: Vector3, at: Vector3) -> void:
 	var n := dv.normalized()
 	if fallen or (spec.bike and dv.length() > 3.0):
 		if state == DRIVING:
+			var who := rider
 			throw_rider(planar() + dv * 0.8 + Vector3.UP * 2.0)
+			who.padded = 0.35
+			if who.vitals:
+				who.vitals.hurt(body_blow(dv.length()))
 		elif rider:
 			release()
 		let_go(planar() + dv + Vector3.UP * minf(dv.length() * 0.12, 2.0), (at - global_position).cross(dv) * 0.5 + Vector3.UP.cross(n) * dv.length() * 0.3)
@@ -657,9 +663,14 @@ func crash(dv: float, at: Vector3, n: Vector3) -> void:
 		break_glass(2)
 		throw_rider(v)
 		if p.vitals:
-			p.vitals.hurt(25.0)
+			p.vitals.hurt(pow(dv - CABIN, 2.0) * HURT_CAR)
 	elif dv > CABIN and p.vitals:
-		p.vitals.hurt((dv - CABIN) * 1.7)
+		p.vitals.hurt(pow(dv - CABIN, 2.0) * HURT_CAR)
+
+
+## Máu mất khi thân người chịu thẳng cú va `dv` m/s: nhẹ thì xước, mạnh thì nặng dần theo bình phương lực đâm.
+static func body_blow(dv: float) -> float:
+	return 1.0 + pow(maxf(dv - 4.0, 0.0), 2.0) * HURT_BIKE
 
 
 ## Đà của người lái lúc đâm = đà xe trước khi mất `dv`, nên người bay tiếp về phía vật cản, vượt qua đầu xe.
@@ -669,7 +680,8 @@ func _throw_from_bike(dv: float, n: Vector3) -> void:
 	var who := rider
 	throw_rider(on.limit_length(45.0) * 0.8 + Vector3.UP * clampf(dv * 0.22, 1.6, 5.5))
 	if who.vitals: # va vào ghi đông, đầu xe trước khi bay đi
-		who.vitals.hurt((dv - THROW_BIKE) * 1.2 + 2.0)
+		who.vitals.hurt(body_blow(dv))
+	who.padded = 0.35
 	var side := 1.0 if randf() < 0.5 else -1.0
 	if loose == null:
 		let_go(planar() * 0.7 + n * dv * 0.15 + Vector3.UP * clampf(dv * 0.10, 0.5, 2.6), global_basis.x * -clampf(dv * 0.16, 0.6, 4.0) + global_basis.z * side * 2.2 + Vector3.UP * twist)

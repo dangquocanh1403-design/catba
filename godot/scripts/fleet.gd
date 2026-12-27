@@ -70,8 +70,9 @@ func _run_over() -> void:
 		if way.dot(v) < 0.0:
 			continue
 		if player.vitals:
-			player.vitals.hurt(v.length() * 3.0)
+			player.vitals.hurt(Vehicle.body_blow(v.length()) * 1.5)
 		player.fall_down(v * 0.8 + way.normalized() * 1.5 + Vector3.UP * minf(1.0 + v.length() * 0.15, 4.0), c)
+		player.padded = 0.35
 		return
 
 

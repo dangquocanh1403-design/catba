@@ -5,13 +5,14 @@ extends Node3D
 ## Các mốc điểm là luật chơi tự đặt, chỉnh ở các hằng bên dưới.
 
 const FULL := 1000.0
-const SOFT := 3.0 # m/s: đâm nhẹ hơn mức này chỉ trầy, không tính hỏng
+const SOFT := 4.0 # m/s: đâm nhẹ hơn mức này chỉ trầy, không tính hỏng
 const STEAM := 550.0 # máy còn dưới mức này: hơi trắng
 const SMOKE := 280.0 # khói đen, xe yếu hẳn
 const DEAD := 90.0 # chết máy, không nổ lại được
 const FUSE := 9.0 # giây từ lúc cháy tới lúc nổ
-const MAX_PUSH := 0.42 # m: vỏ xe lún sâu nhất so với lúc mới
-const STALL := 13.0 # m/s: cú đâm mạnh thế này thì tắt máy một lúc
+const MAX_PUSH := 0.32 # m: vỏ xe lún sâu nhất so với lúc mới
+const WEAR := 0.30 # điểm hỏng = (lực đâm - SOFT)^2 x số này: 60 km/h mất khoảng 5 %, 100 km/h 17 %, 170 km/h 55 %; tăng lên thì xe dễ hỏng hơn
+const STALL := 22.0 # m/s: cú đâm mạnh thế này thì tắt máy một lúc
 
 var car: Vehicle
 var engine := FULL
@@ -22,6 +23,7 @@ var fuse := 0.0
 var stalled := 0.0 # giây còn tắt máy
 var pull := 0.0 # tay lái tự kéo về một bên (-1..1) vì cong bánh
 var lost := {} # tên bộ phận đã rụng -> true
+var _wheel := {} # tên bánh -> độ mòn 0..1 vì bị đâm trúng, đủ 1 mới rụng
 var sag := Vector2.ZERO # thân xệ (dọc, ngang) vì mất bánh
 var glass := 0 # 0 lành, 1 rạn, 2 vỡ
 var _skins := [] # {node, base, now: mảng mỗi bề mặt, task}
@@ -89,7 +91,7 @@ func hit(dv: float, at: Vector3, n: Vector3) -> void:
 	var d := (inv.basis * n).normalized()
 	var h: Vector3 = car.spec.half
 	var front := smoothstep(-0.1 * h.z, -0.75 * h.z, p.z) # máy nằm phía đầu xe
-	var hurt := pow(dv - SOFT, 2.0) * 0.72
+	var hurt := pow(dv - SOFT, 2.0) * WEAR
 	body = maxf(body - hurt * 0.9, 0.0)
 	var before := engine
 	engine -= hurt * lerpf(0.42, 1.0, front if not car.spec.bike else 0.7)
@@ -106,9 +108,9 @@ func hit(dv: float, at: Vector3, n: Vector3) -> void:
 
 func _break(p: Vector3, dv: float) -> void:
 	var h: Vector3 = car.spec.half
-	if dv > 5.0 and absf(p.z) > h.z * 0.6: # vỡ đèn bên bị đâm
-		car.break_lamps(p, dv > 14.0)
-	var want := 2 if dv > 17.0 else (1 if dv > 9.0 else 0)
+	if dv > 7.0 and absf(p.z) > h.z * 0.6: # vỡ đèn bên bị đâm
+		car.break_lamps(p, dv > 20.0)
+	var want := 2 if dv > 27.0 or (dv > 14.0 and body < 450.0) else (1 if dv > 14.0 else 0)
 	if want > glass:
 		glass = want
 		car.break_glass(glass)
@@ -117,17 +119,20 @@ func _break(p: Vector3, dv: float) -> void:
 			Sounds.play("vo_kinh_%d" % randi_range(1, 2), "DongCo", 0.9, randf_range(0.9, 1.1))
 	if car.spec.bike:
 		return
-	if car._parts.has("cua") and not lost.has("cua") and dv > 14.0 and p.x < -h.x * 0.45 and absf(p.z) < h.z * 0.6:
+	if car._parts.has("cua") and not lost.has("cua") and dv > 12.0 and body < 500.0 and p.x < -h.x * 0.45 and absf(p.z) < h.z * 0.6:
 		drop("cua", Vector3(-1.5, 1.5, 0))
-	if dv > 11.0:
+	if dv > 14.0:
 		for n: String in ["banh_truoc_t", "banh_truoc_p", "banh_sau_t", "banh_sau_p"]:
 			if not car._parts.has(n) or lost.has(n):
 				continue
 			var o: Vector3 = (car._rest[n] as Transform3D).origin
 			var gap := Vector2(o.x - p.x, o.z - p.z).length()
 			if gap < 1.15:
-				pull = clampf(pull + signf(o.x) * 0.10 * minf(dv / 15.0, 1.5) * (1.0 if o.z < 0.0 else 0.3), -0.3, 0.3)
-			if gap < 1.35 and dv > 21.0 and _wheels_gone() < 2:
+				pull = clampf(pull + signf(o.x) * 0.05 * minf(dv / 25.0, 1.5) * (1.0 if o.z < 0.0 else 0.3), -0.2, 0.2)
+			if gap > 1.35:
+				continue
+			_wheel[n] = float(_wheel.get(n, 0.0)) + minf(pow((dv - 12.0) / 35.0, 2.0), 0.45) # một cú không bao giờ đủ làm rụng bánh
+			if _wheel[n] >= 1.0 and body < 300.0 and _wheels_gone() < 2:
 				drop(n, Vector3(signf(o.x) * 3.0, 2.0, 0))
 				sag += Vector2(0.035 * signf(o.z), 0.045 * signf(o.x))
 				break
@@ -169,6 +174,7 @@ func repair() -> void:
 	stalled = 0.0
 	pull = 0.0
 	sag = Vector2.ZERO
+	_wheel.clear()
 	glass = 0
 	for n: String in lost:
 		(car._parts[n] as Node3D).visible = true
@@ -228,7 +234,7 @@ func ready_mesh() -> void:
 func _dent(p: Vector3, d: Vector3, dv: float) -> void:
 	ready_mesh()
 	var size := 0.75 if not car.spec.bike else 0.35
-	var depth := clampf((dv - SOFT) * 0.016, 0.025, MAX_PUSH) * (1.0 if not car.spec.bike else 0.45)
+	var depth := clampf((dv - SOFT) * 0.011, 0.02, MAX_PUSH) * (1.0 if not car.spec.bike else 0.45)
 	_jobs.append([p, d, depth, size * (0.8 + depth * 1.6)])
 
 
