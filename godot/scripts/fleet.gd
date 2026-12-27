@@ -5,10 +5,15 @@ extends Node3D
 
 const LOST := 900.0 # m: cách người chơi hơn mức này
 const LOST_TIME := 60.0 # giây
+const WRECK_TIME := 60.0 # giây: xe cháy, chìm, chết máy thì sau chừng này (và khuất mắt) có xe mới ở chỗ đậu cũ
+const GARAGE := 16.0 # m quanh cây xăng: dừng xe ở đây thì được sửa
+const REPAIR := 3.0 # giây đứng yên
 
 var cars: Array[Vehicle] = []
 var main: Node
 var player: Player
+var garages: Array[Vector3] = [] # hai cây xăng nhận sửa xe, main.gd điền
+var _fixing := 0.0
 var _wait := 0.0
 var _hand := 0 # đèn: 0 tự động theo trời tối, 1 luôn bật, -1 luôn tắt
 
@@ -24,10 +29,50 @@ func build(root: Node, list: Array) -> void:
 		var v := Vehicle.new()
 		v.name = "Xe_%d_%s" % [cars.size(), e[0]]
 		v.terrain = terrain
+		v.road_dist = root._road_dist
 		v.sea_level = player.sea_level
 		v.launch(e[0], Color(str(e[1])) if str(e[1]).begins_with("#") else e[1], Transform3D(Basis(Vector3.UP, -deg_to_rad(float(e[4]))), Vector3(x, y, z)))
 		add_child(v)
 		cars.append(v)
+
+
+## Dừng xe hỏng ở cây xăng vài giây thì xe được sửa như mới.
+func _service(v: Vehicle, delta: float) -> void:
+	var near := garages.any(func(g: Vector3) -> bool: return Vector2(g.x - v.global_position.x, g.z - v.global_position.z).length() < GARAGE)
+	if not near or v.damage == null or v.damage.burning or v.ruined() or v.damage.body >= 999.0 and v.damage.engine >= 999.0:
+		_fixing = 0.0
+		return
+	if absf(v.speed) > 0.6:
+		_fixing = 0.0
+		v.say("Dừng xe ở đây để sửa", 0.6)
+		return
+	_fixing += delta
+	v.say("Đang sửa xe… %d%%" % int(minf(_fixing / REPAIR, 1.0) * 100.0), 0.6)
+	if _fixing >= REPAIR:
+		_fixing = 0.0
+		v.repair()
+		v.say("Xe đã sửa như mới", 3.0)
+		Sounds.play("cua_xe_dong", "DongCo", 0.8)
+
+
+## Xe không người lái đang trôi, lăn trúng người đi bộ thì hất ngã.
+func _run_over() -> void:
+	if not main.walking or player.riding != null or player.fallen():
+		return
+	for c in cars:
+		if not c.is_physics_processing():
+			continue
+		var v := c.planar()
+		if v.length() < 3.0 or c.gap(player.global_position) > 0.45:
+			continue
+		var way := player.global_position - c.global_position
+		way.y = 0.0
+		if way.dot(v) < 0.0:
+			continue
+		if player.vitals:
+			player.vitals.hurt(v.length() * 3.0)
+		player.fall_down(v * 0.8 + way.normalized() * 1.5 + Vector3.UP * minf(1.0 + v.length() * 0.15, 4.0), c)
+		return
 
 
 static func read() -> Array:
@@ -47,6 +92,8 @@ func nearest() -> Vehicle:
 		return null
 	for v in cars:
 		if v.global_position.distance_squared_to(player.global_position) > 60.0:
+			continue
+		if v.sunk or v.loose or v.ruined():
 			continue
 		var g := v.gap(player.global_position)
 		if g < far:
@@ -82,7 +129,7 @@ func switch_lights() -> void:
 
 func prompt() -> String:
 	var v := nearest()
-	return "" if v == null else "%s: LÊN %s" % [Keys.text("xe"), v.title().to_upper()]
+	return "" if v == null else "%s: %s %s" % [Keys.text("xe"), "DỰNG VÀ LÊN" if v.fallen else "LÊN", v.title().to_upper()]
 
 
 ## Chỗ các xe đang đậu, cho bản đồ nhỏ.
@@ -101,6 +148,9 @@ func _process(delta: float) -> void:
 		v.set_lights(v.state in [Vehicle.DRIVING, Vehicle.LEAVING] and (_hand > 0 or (_hand == 0 and dark)))
 	else:
 		_hand = 0
+	if v and v.state == Vehicle.DRIVING:
+		_service(v, delta)
+	_run_over()
 	_wait -= delta
 	if _wait > 0.0:
 		return
@@ -110,6 +160,11 @@ func _process(delta: float) -> void:
 		if c.rider:
 			continue
 		var far := c.global_position.distance_to(at)
+		if c.ruined() or c.sunk or c.damage != null and c.damage.engine <= VehicleDamage.DEAD and not c.damage.burning:
+			c.wrecked += 0.4
+			if c.wrecked > WRECK_TIME and far > 60.0 and c.home.origin.distance_to(at) > 60.0:
+				c.go_home()
+			continue
 		if far < 280.0 and not c.settled:
 			c.settle()
 		if c.global_position.distance_to(c.home.origin) > 25.0 and far > LOST and c.home.origin.distance_to(at) > 60.0:

@@ -802,10 +802,16 @@ func _ready() -> void:
 	set_walking(_args.has("walk") or not _args.has("at"))
 
 	_make_hud(layers)
+	var smash := Smash.new(self) # đồ ngoài phố đổ được, tia lửa, vệt lốp, vụ nổ (scripts/smash.gd)
+	smash.name = "Smash"
+	add_child(smash)
 	fleet = Fleet.new() # xe lái được (scripts/fleet.gd)
 	fleet.name = "Fleet"
 	add_child(fleet)
 	fleet.build(self, Fleet.read())
+	for loc: Dictionary in locations:
+		if str(loc.get("id", "")).begins_with("cay-xang"):
+			fleet.garages.append(Geo.game_to_godot(Vector2(loc.game[0], loc.game[1])))
 	bag_world = BagWorld.new() # balo, đồ dưới đất, quầy phát đồ (scripts/bag_world.gd)
 	bag_world.name = "BagWorld"
 	add_child(bag_world)
@@ -1004,6 +1010,7 @@ func _place_camera() -> void:
 func set_walking(on: bool) -> void:
 	if player.riding != null: # đang lái thuyền, lái xe: thả tay lái trước khi bay hoặc nhảy tới nơi khác
 		player.riding.release()
+	player.stand_now()
 	walking = on
 	if on:
 		var p := camera.global_position
@@ -1185,6 +1192,8 @@ func toggle_map() -> void:
 func _faint() -> void:
 	bag_world.look(false)
 	hud.close_modal()
+	if walking and player.riding == null and not player.fallen(): # kiệt sức: gục xuống tại chỗ
+		player.fall_down(player.velocity, null)
 	hud.black_out(func() -> void:
 		vitals.revive()
 		if walking:

@@ -9,6 +9,8 @@ var _st: SurfaceTool
 var road_mat: ShaderMaterial
 static var _gap := PackedVector2Array()
 static var _gap_loaded := false
+static var _lane: Array = []
+static var _lane_loaded := false
 
 
 ## Mặt đường lấp giữa hai chiều Phố Cát Bà cạnh quảng trường (tọa độ Godot x, z): cây/cột đèn không đặt vào đây.
@@ -21,6 +23,22 @@ static func in_road_gap(x: float, z: float) -> bool:
 				for q in f.road_gap.ring:
 					_gap.append(Vector2(float(q[0]), -float(q[1])))
 	return _gap.size() > 2 and Geometry2D.is_point_in_polygon(Vector2(x, z), _gap)
+
+
+## Trong dải vạch xe buýt cạnh quảng trường (rộng 7,5 m tính từ mép đường): không dựng cột đèn.
+static func in_bus_lane(x: float, z: float) -> bool:
+	if not _lane_loaded:
+		_lane_loaded = true
+		if FileAccess.file_exists("res://data/xanh_features.json"):
+			var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/xanh_features.json"))
+			_lane = f.get("marks", {}).get("hatch", [])
+	for h: Array in _lane:
+		var off := Vector2(x - float(h[0]), -z - float(h[1]))
+		var n := Vector2(h[3], h[4])
+		var out := off.dot(n)
+		if out > -0.5 and out < 7.5 and absf(off.cross(n)) < 1.5:
+			return true
+	return false
 
 
 ## Mặt sân quảng trường và khoảng quanh cổng vòm: không trồng dừa (video cho thấy sân trống, chữ cổng không bị che).

@@ -18,7 +18,7 @@ const LIST := [
 	["move_right", "Sang phải", "Di chuyển", KEY_D, ALL],
 	["chay_nhanh", "Chạy nhanh / ga mạnh (giữ)", "Di chuyển", KEY_SHIFT, ALL],
 	["di_bo", "Đi thong thả (giữ)", "Di chuyển", KEY_CTRL, WALK],
-	["nhay", "Nhảy / phanh xe", "Di chuyển", KEY_SPACE, WALK | DRIVE],
+	["nhay", "Nhảy, leo / phanh xe", "Di chuyển", KEY_SPACE, WALK | DRIVE],
 	["xoay_chuot", "Bật/tắt xoay bằng chuột", "Di chuyển", KEY_Z, ALL],
 	["bay", "Đổi đi bộ / bay", "Di chuyển", KEY_F2, ALL],
 	["move_up", "Bay lên", "Di chuyển", KEY_E, FLY],

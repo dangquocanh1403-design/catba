@@ -328,8 +328,9 @@ func _others() -> void:
 		await physics_frame
 		deepest = minf(deepest, v.global_position.y)
 	_hold(0, 0)
-	_ok("Không lội ra biển", deepest > -0.25 - Vehicle.FORD - 0.35, "thấp nhất %.2f m" % deepest)
-	v.release()
+	_ok("Lao ra biển thì xe chết máy, chìm; người bơi ra", v.sunk and _p.riding == null and _p.swimming, "thấp nhất %.2f m" % deepest)
+	if _p.riding:
+		v.release()
 	_m.teleport("xanh-square")
 	await _wait(1.0)
 	for i in int(Fleet.LOST_TIME / 0.4) + 5:
