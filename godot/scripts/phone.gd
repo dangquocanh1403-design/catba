@@ -209,6 +209,11 @@ func _place() -> void:
 	position = Vector2(area.x - size.x - 22.0 * _u, area.y - (size.y + 20.0 * _u) * ease_).round()
 
 
+## Máy đã trượt lên tới đâu, 0 là cất hẳn, 1 là lên hết.
+func shown() -> float:
+	return 1.0 - pow(1.0 - _slide, 3.0)
+
+
 func _process(delta: float) -> void:
 	var p: Player = main.player
 	if up and (not main.walking or main.hud.modal != null or p.swimming or p.fallen() or main.vitals.health <= 0.0):
