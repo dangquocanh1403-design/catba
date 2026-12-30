@@ -47,11 +47,14 @@ func _run() -> void:
 		var top := float(v.spec.top)
 		var t := 0.0
 		var to60 := 0.0
-		while v.speed * 3.6 < top - 0.5 and t < 60.0:
+		var first := 0.0 # km/h sau 1 giây giữ ga
+		while v.speed * 3.6 < top - 0.5 and t < 70.0:
 			v.drive(DT, 1.0, 0.0)
 			t += DT
 			if to60 == 0.0 and v.speed * 3.6 >= minf(60.0, top * 0.9):
 				to60 = t
+			if absf(t - 1.0) < DT * 0.6:
+				first = v.speed * 3.6
 		var fastest := v.speed * 3.6
 		var ran := -v.global_position.z
 		# Qua dốc và gờ ở tốc độ tối đa: không được khựng.
@@ -80,8 +83,8 @@ func _run() -> void:
 		for i in 600:
 			v.drive(DT, 1.0, 0.0)
 		var wall := v.global_position.z - (v.spec.half as Vector3).z
-		_ok(k, absf(fastest - top) < 1.0 and low > top * 0.7 and wall > -2900.2 and high < 14.0,
-			"tối đa %.0f km/h sau %.1f s (%.0f m), 0-60 trong %.1f s, qua dốc chậm nhất %.0f, bay cao %.1f m, 1 s rẽ được %.0f độ, phanh %.0f m, dừng trước tường %.2f m" % [fastest, t, ran, to60, low, high, turned, stop, wall + 2899.0])
+		_ok(k, absf(fastest - top) < 1.0 and first < 16.0 and (to60 > 5.0 or top < 60.0) and top <= 140.0 and low > top * 0.7 and wall > -2900.2 and high < 14.0,
+			"tối đa %.0f km/h sau %.1f s (%.0f m), 1 s đầu được %.0f km/h, 0-60 trong %.1f s, qua dốc chậm nhất %.0f, bay cao %.1f m, 1 s rẽ được %.0f độ, phanh %.0f m, dừng trước tường %.2f m" % [fastest, t, ran, first, to60, low, high, turned, stop, wall + 2899.0])
 		v.free()
 	await _smooth()
 	print("%d lỗi" % _bad)
@@ -121,6 +124,17 @@ func _smooth() -> void:
 		var late := 0.0 # giây tới lúc xe xoay được 63 % mức cua
 		while curve[int(late * 60.0)] < full * 0.63:
 			late += DT
+		# Đánh trái, đánh phải liên tục ở 60 km/h: gia tốc xoay không được nhảy bậc.
+		var snap := 0.0
+		var bend := 0.0
+		spin = v._spin
+		for i in 180:
+			v.drive(DT, 0.2, -1.0 if (i / 45) % 2 == 0 else 1.0)
+			v.speed = 60.0 / 3.6
+			var now := (v._spin - spin) / DT
+			snap = maxf(snap, absf(now - bend) / DT if i > 0 else 0.0)
+			bend = now
+			spin = v._spin
 		for i in 90:
 			v.drive(DT, 0.2, 0.0)
 		v.global_transform = Transform3D(Basis.IDENTITY, Vector3(150, 0, 0))
@@ -128,5 +142,5 @@ func _smooth() -> void:
 		for i in 60: # nhấp phím rẽ 0,15 giây ở 100 km/h
 			v.drive(DT, 0.5, 1.0 if i < 9 else 0.0)
 		var tap := rad_to_deg(Vector3.FORWARD.angle_to(v.forward()))
-		_ok("Êm tay " + k, rate < 3.8 and late < (0.4 if k == "xe_khach" else 0.32) and jerk < 1.2 and tap < 4.5 and tap > 0.3 and full > 0.25, "xoay thân tăng tối đa %.1f rad/s², cua ổn định %.2f rad/s, ga giật %.1f m/s² mỗi nhịp, nhấp phím lệch %.1f độ, bắt lái sau %.2f s" % [rate, full, jerk, tap, late])
+		_ok("Êm tay " + k, rate < 2.6 and late < (0.46 if k == "xe_khach" else 0.42) and jerk < 0.4 and snap < 24.0 and tap < 3.0 and tap > 0.15 and full > 0.25, "xoay thân tăng tối đa %.1f rad/s², cua ổn định %.2f rad/s, ga giật %.1f m/s² mỗi nhịp, nhấp phím lệch %.1f độ, bắt lái sau %.2f s, đảo lái gắt nhất %.0f rad/s³" % [rate, full, jerk, tap, late, snap])
 		v.free()
