@@ -13,6 +13,7 @@ var fleet := Garage.new()
 
 class Garage extends RefCounted:
 	var cars: Array[Vehicle] = []
+	var extra: Array[Vehicle] = [] # như Fleet.extra
 
 
 func _initialize() -> void:

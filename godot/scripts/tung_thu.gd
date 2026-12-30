@@ -953,7 +953,8 @@ func _east_shore() -> void:
 		var h := _gh(c)
 		_tube("plain", _v(c, h), _v(c, h + 0.6), [[0.0, 0.05], [0.1, 0.24], [0.3, 0.31], [0.5, 0.24], [0.6, 0.0]], [Color("e8762c"), Color("3e6fb0"), Color("d9d6cc")][k % 3], 10)
 	_heap(_g([-734.0, 162.0]), 1.5, 0.6, Color("3a6b52"))
-	_excavator()
+	if StreetDetails.MODELS:
+		_excavator()
 	var sea := -0.25
 	for e: Array in [[[-757.0, 214.0], 0.4, Color("33506b")], [[-764.0, 204.0], 0.9, Color("6b4a38")], [[-780.0, 193.0], 2.2, Color("3f6b5a")], [[-752.5, 176.0], 0.1, Color("7b3b30")], [[-755.0, 165.0], -0.2, Color("33506b")], [[-750.5, 155.0], 0.15, Color("4a4038")], [[-776.0, 128.0], 1.4, Color("6b4a38")], [[-757.0, 138.0], 0.6, Color("3f6b5a")]]:
 		var p := _g(e[0])
@@ -1401,7 +1402,8 @@ func _vehicles(car_mat: Material) -> void:
 	for c in get_children():
 		if str(c.name).begins_with("MarketBikes"):
 			c.name = "TungBikes"
-	_truck(_at_road(452.0, -2.6, 0.04), _road_p(451.0, 0.0) - _road_p(452.0, 0.0))
+	if StreetDetails.MODELS:
+		_truck(_at_road(452.0, -2.6, 0.04), _road_p(451.0, 0.0) - _road_p(452.0, 0.0))
 
 
 ## Xe tải ben đậm màu trên phố (ảnh: xe tải chạy ngang bãi).

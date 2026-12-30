@@ -1458,6 +1458,8 @@ func _slope_basis(s: float, d: Vector2) -> Basis:
 
 
 func _coaches(list: Array) -> void:
+	if not StreetDetails.MODELS:
+		return
 	var body := StaticBody3D.new()
 	body.name = "CoachBody"
 	add_child(body)

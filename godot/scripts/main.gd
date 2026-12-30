@@ -36,6 +36,7 @@ var tung_thu: TungThu
 var tung_town: Neighbourhood
 var ben_beo: BenBeo
 var fleet: Fleet
+var traffic: Traffic # xe NPC chạy trong thành phố (scripts/traffic.gd)
 var beo_town: Neighbourhood
 var cai_vieng: CaiVieng
 var lan_ha: LanHa
@@ -857,6 +858,11 @@ func _ready() -> void:
 	for loc: Dictionary in locations:
 		if str(loc.get("id", "")).begins_with("cay-xang"):
 			fleet.garages.append(Geo.game_to_godot(Vector2(loc.game[0], loc.game[1])))
+	if not _args.has("no-traffic"):
+		traffic = Traffic.new()
+		traffic.name = "Traffic"
+		add_child(traffic)
+		traffic.build(self, crowd)
 	bag_world = BagWorld.new() # balo, đồ dưới đất, quầy phát đồ (scripts/bag_world.gd)
 	bag_world.name = "BagWorld"
 	add_child(bag_world)

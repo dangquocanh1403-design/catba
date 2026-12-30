@@ -916,10 +916,14 @@ func _vehicles() -> void:
 		var shape := CollisionShape3D.new()
 		shape.shape = box
 		shape.transform = t.translated_local(Vector3(0, box.size.y * 0.5, 0))
-		body.add_child(shape)
-	var coach := HeavyModels.heavy(HeavyModels.COACH)
-	coach.surface_set_material(0, park.car_mat)
-	_multi("PCoach", coach, at, 60.0, 0.0, 700.0, true, PackedColorArray(), paint)
+		if StreetDetails.MODELS:
+			body.add_child(shape)
+		else:
+			shape.free()
+	if StreetDetails.MODELS:
+		var coach := HeavyModels.heavy(HeavyModels.COACH)
+		coach.surface_set_material(0, park.car_mat)
+		_multi("PCoach", coach, at, 60.0, 0.0, 700.0, true, PackedColorArray(), paint)
 	# xe máy dưới mái che và trước quán
 	var bikes := []
 	var h: Dictionary = site.houses.xe_may

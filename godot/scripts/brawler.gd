@@ -168,6 +168,19 @@ func _figure() -> void:
 	sk.add_child(_doll)
 
 
+## Đội mũ bảo hiểm cho người vừa rời xe máy.
+func wear(paint: Color) -> void:
+	var sk := _doll.get_parent() as Skeleton3D
+	var on := BoneAttachment3D.new()
+	on.bone_name = "head"
+	sk.add_child(on)
+	var hat := MeshInstance3D.new()
+	hat.mesh = Rider._helmet()
+	hat.material_override = Rider._paint(paint)
+	hat.transform = (_shapes[who.kind].rests.head as Transform3D).affine_inverse() * Transform3D(Basis.from_scale(Vector3(-1, 1, -1)), Vector3.ZERO) * Rider.hat_on(who.kind)
+	on.add_child(hat)
+
+
 func standing() -> bool:
 	return mood != DOWN and not _doll.falling
 
@@ -263,9 +276,12 @@ func _physics_process(delta: float) -> void:
 		HOME:
 			var back: Vector3 = who.pos - global_position
 			back.y = 0.0
-			go = back.normalized() * 1.5 if back.length() > 0.35 else Vector3.ZERO
+			var driver := who.has("car") # tài xế xe NPC bị văng: đi nhanh về xe, xe hỏng thì đứng cạnh chờ
+			go = back.normalized() * (2.6 if driver else 1.5) if back.length() > (1.5 if driver else 0.35) else Vector3.ZERO
 			_calm += delta
-			if (back.length() < 0.4 and _calm > 1.5) or far > 45.0 or _calm > 40.0:
+			if driver and far < 60.0 and (back.length() > 1.7 or not (who.car as TrafficCar).takes_back()):
+				pass
+			elif (back.length() < (1.7 if driver else 0.4) and _calm > 1.5) or far > 45.0 or _calm > 40.0:
 				crowd.rejoin(self)
 				return
 	if _strike >= 0.0:
@@ -347,6 +363,8 @@ func _lie(delta: float) -> void:
 		if health <= 0.0:
 			health = FULL * 0.5
 			mood = HOME if global_position.distance_to(player.global_position) > 8.0 else FLEE
+		elif who.has("car"):
+			mood = FIGHT if randf() < float(BRAVE.get(who.kind, 0.0)) * 0.4 and player.riding == null and global_position.distance_to(player.global_position) < 6.0 else HOME
 		else:
 			mood = FIGHT if randf() < float(BRAVE.get(who.kind, 0.0)) and health > 25.0 else FLEE
 		return

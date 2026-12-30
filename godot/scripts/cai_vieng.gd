@@ -985,6 +985,8 @@ func _heap(c: Vector2, r: float, h: float, col: Color) -> void:
 
 ## Xe khách, xe tải chờ phà và đỗ quanh sân (HeavyModels). Mỗi xe: [chỗ đỗ, hướng, loại, màu].
 func _heavies(mat: Material) -> void:
+	if not StreetDetails.MODELS:
+		return
 	var out := (LANE1 - LANE0).normalized()
 	var list := [
 		[_lane(72.0, 6.7), out, HeavyModels.COACH, Color("e9e8e2")],
@@ -1624,7 +1626,10 @@ func _copies_all(leaf_mat: Material, car_mat: Material) -> void:
 
 
 ## Ô tô đỗ: bản kỹ của CarModels khi tới gần, bản gọn của thị trấn khi ở xa. Mỗi xe: [khung, màu, kiểu 0–4].
-func _cars_fine(cars: Array, mat: Material) -> void:
+## `keep`: xe thuộc về công trình (xe trên phà, xe công an, xe cấp cứu), không phải xe mô hình đỗ ngoài đường.
+func _cars_fine(cars: Array, mat: Material, keep := false) -> void:
+	if not keep and not StreetDetails.MODELS:
+		return
 	var maker := StreetDetails.new()
 	var body := StaticBody3D.new()
 	body.name = "CarBody"
@@ -1655,11 +1660,14 @@ func _cars_fine(cars: Array, mat: Material) -> void:
 	maker.free()
 
 
-func _bikes_fine(list: Array, mat: Material, name_: String) -> void:
+func _bikes_fine(list: Array, mat: Material, name_: String, keep := false) -> void:
 	var maker := StreetDetails.new()
 	var paint := PackedColorArray()
 	for i in list.size():
 		paint.append(maker._bike_color(_rng))
+	if not keep and not StreetDetails.MODELS:
+		maker.free()
+		return
 	var fine := CarModels.scooter()
 	fine.surface_set_material(0, mat)
 	var far := maker._bike_mesh()

@@ -11,6 +11,7 @@ const REPAIR := 3.0 # giây đứng yên
 const FILL := 14.0 # % bình mỗi giây khi đổ xăng
 
 var cars: Array[Vehicle] = []
+var extra: Array[Vehicle] = [] # xe NPC đang ở ngoài đường (scripts/traffic.gd)
 var main: Node
 var player: Player
 var garages: Array[Vector3] = [] # hai cây xăng nhận sửa xe, main.gd điền
@@ -77,7 +78,7 @@ func _service(v: Vehicle, delta: float) -> void:
 func _run_over() -> void:
 	if not main.walking or player.riding != null or player.fallen():
 		return
-	for c in cars:
+	for c: Vehicle in cars + extra:
 		if not c.is_physics_processing():
 			continue
 		var v := c.planar()
@@ -109,8 +110,10 @@ func nearest() -> Vehicle:
 	var far := Vehicle.REACH
 	if player.riding != null or player.swimming:
 		return null
-	for v in cars:
+	for v: Vehicle in cars + extra:
 		if v.global_position.distance_squared_to(player.global_position) > 60.0:
+			continue
+		if v is TrafficCar and not (v as TrafficCar).open(): # đang có người lái
 			continue
 		if v.sunk or v.loose or v.ruined():
 			continue

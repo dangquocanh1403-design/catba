@@ -2605,6 +2605,8 @@ func _scooters(list: Array, mat: Material, rng: RandomNumberGenerator) -> void:
 		mm.set_instance_transform(i, list[i])
 		mm.set_instance_custom_data(i, maker._bike_color(rng))
 	maker.free()
+	if not StreetDetails.MODELS:
+		return
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "MarketBikes"
 	mmi.multimesh = mm

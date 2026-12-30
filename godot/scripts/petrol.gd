@@ -721,10 +721,14 @@ func _vehicles() -> void:
 		box.size = HeavyModels.BULK[HeavyModels.COACH]
 		shape.shape = box
 		shape.transform = t.translated_local(Vector3(0, box.size.y * 0.5, 0))
-		body.add_child(shape)
-	var coach := HeavyModels.heavy(HeavyModels.COACH)
-	coach.surface_set_material(0, car_mat)
-	_multi("PetrolCoach", coach, at, 90.0, 0.0, 900.0, true, PackedColorArray(), PackedColorArray([Color("e4dcc0"), Color("c22f2a"), Color("eceeec")]))
+		if StreetDetails.MODELS:
+			body.add_child(shape)
+		else:
+			shape.free()
+	if StreetDetails.MODELS:
+		var coach := HeavyModels.heavy(HeavyModels.COACH)
+		coach.surface_set_material(0, car_mat)
+		_multi("PetrolCoach", coach, at, 90.0, 0.0, 900.0, true, PackedColorArray(), PackedColorArray([Color("e4dcc0"), Color("c22f2a"), Color("eceeec")]))
 	var bikes := []
 	for q: Array in [["s69", 0.2, -0.9, 1.3], ["s69", 4.0, -0.6, -1.4], ["s69", -14.0, -3.2, 2.6], ["s69", -13.9, -8.9, 2.9], ["s69", 8.9, -13.8, -2.6], ["s69", 9.6, -13.9, -2.8], ["s69", 10.3, -13.9, -2.5],
 			["s25", 0.9, -0.1, 1.75], ["s25", 2.9, 3.4, -0.7], ["s25", -5.6, -5.6, 0.4]]:

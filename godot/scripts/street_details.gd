@@ -8,6 +8,9 @@ extends Node3D
 ## Dựa vào tim đường + cao độ mặt đường (road_profiles.json) và trường khoảng cách đường (roads.png).
 
 const SIDEWALK_ROADS := ["primary", "secondary", "tertiary", "secondary_link", "residential", "unclassified", "living_street"]
+## Người chơi yêu cầu (30/12/2026) bỏ hết xe mô hình đỗ ngoài đường. Xe trên phố giờ là xe lái được (scripts/fleet.gd) và xe chạy (scripts/traffic.gd).
+## Danh sách chỗ đỗ vẫn tính như cũ để cây cối, đồ đạc rải theo cùng bộ số ngẫu nhiên không đổi chỗ; đặt true để xem lại.
+const MODELS := false
 const CAR_SLOT := 6.5 # m mỗi chỗ đỗ
 const BOARD_SPACING := 150.0 # m giữa hai biển quảng cáo dọc một đường trục
 
@@ -470,7 +473,7 @@ func _board_mesh(board_mat: Material, metal_mat: Material) -> ArrayMesh:
 
 
 func _build_cars(cars: Array, mat: Material) -> void:
-	car_count = cars.size()
+	car_count = cars.size() if MODELS else 0
 	if car_count == 0:
 		return
 	var body := StaticBody3D.new()
@@ -516,7 +519,7 @@ func _build_cars(cars: Array, mat: Material) -> void:
 
 
 func _build_bikes(bikes: Array, mat: Material) -> void:
-	bike_count = bikes.size()
+	bike_count = bikes.size() if MODELS else 0
 	if bike_count == 0:
 		return
 	var mesh := _bike_mesh()

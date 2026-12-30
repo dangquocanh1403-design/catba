@@ -323,12 +323,12 @@ func _loads(p: Vector2, d: Vector2, car_mat: Material) -> void:
 	var cars := []
 	for q: Array in [[4.0, -3.5, 0], [10.4, -3.5, 1], [16.4, -3.4, 2], [5.0, 3.6, 1], [11.4, 3.5, 0], [-2.6, 3.6, 2]]:
 		cars.append([t * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(q[0], DECK + 0.01, q[1])), maker._car_color(_rng), q[2]])
-	_cars_fine(cars, car_mat)
+	_cars_fine(cars, car_mat, true)
 	maker.free()
 	var bikes: Array = []
 	for k in 7:
 		bikes.append(t * Transform3D(Basis(Vector3.UP, PI * 0.5 + _rng.randf_range(-0.1, 0.1)), Vector3(-9.0 + 0.95 * k, DECK, -4.5 + 0.5 * (k % 2))))
-	_bikes_fine(bikes, car_mat, "FerryBikes")
+	_bikes_fine(bikes, car_mat, "FerryBikes", true)
 	Crowd.add_group(t * Vector3(12.6, UPPER + 0.2, 6.3), 3, _rng)
 	Crowd.add_group(t * Vector3(-13.6, UPPER + 0.2, -3.4), 2, _rng)
 	Crowd.add("nam_so_mi", PackedVector3Array([t * Vector3(9.6, UPPER + 0.2, -3.4)]), 0.6, false, Color("2b5fa8")) # người bán quầy

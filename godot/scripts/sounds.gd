@@ -235,7 +235,7 @@ func _burning() -> float:
 		return 0.0
 	var ear: Vector3 = player.global_position if main.walking else main.camera.global_position
 	var loud := 0.0
-	for v: Vehicle in main.fleet.cars:
+	for v: Vehicle in main.fleet.cars + main.fleet.extra:
 		if v.damage != null and (v.damage.burning or v.damage.burnt):
 			loud = maxf(loud, (1.0 if v.damage.burning else 0.45) * clampf(1.0 - v.global_position.distance_to(ear) / 45.0, 0.0, 1.0) ** 1.5)
 	return loud
