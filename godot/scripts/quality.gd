@@ -1,10 +1,17 @@
 class_name Quality
 extends RefCounted
-## Ba mức đồ họa, đổi bằng phím F3 trong game (lưu vào user://quality.cfg).
-## Thấp: dựng 50–80 %, bóng 130 m, không glow, không cỏ. Cân bằng (mặc định): dựng 55–100 % tự chỉnh theo máy để giữ
-## 60 FPS, bóng 220 m. Cao: độ phân giải gốc, MSAA 2x, SSAO + SSIL, bóng 1500 m, ảnh lọc dị hướng (cần card rời).
+## Ba mức đồ họa, đổi bằng phím F3 hoặc bảng Cài đặt (lưu vào user://quality.cfg). Đổi mức giữa lúc chơi không được làm khựng:
+## - `prepare()` chạy một lần khi mở game, chọn theo card đồ họa những thứ mà hễ đổi là Godot xóa và dịch lại mọi shader
+##   (kiểu lọc bóng đổ, MSAA, mã shader bản nét). `apply()` tuyệt đối không đụng tới chúng.
+## - `apply()` chỉ đổi thứ rẻ: độ phân giải, cỡ và tầm bóng, tầm cây, glow, khử răng cưa màn hình.
+## Máy có card rời: mức Cao thêm SSAO, SSIL, bóng nửa tối, bóng 1500 m. Card tích hợp: mức Cao là bản nhẹ hơn, tự chỉnh độ
+## phân giải, và tự rút bớt tầm bóng, tầm cây (`relief`) khi card vẫn không kham nổi.
 
 const NAMES := ["Thấp", "Cân bằng", "Cao"]
+
+static var strong := false # có card đồ họa rời
+static var relief := 0 # số nấc đã rút bớt ở mức Cao trên card tích hợp (0..RELIEF_MAX)
+const RELIEF_MAX := 2
 
 static func load_level() -> int:
 	var cfg := ConfigFile.new()
@@ -27,58 +34,96 @@ static func save_level(level: int) -> void:
 	cfg.save("user://quality.cfg")
 
 
+## Gọi một lần, trước khi dựng map. `card`: "strong" hoặc "weak" để ép (thử nghiệm: --card=strong), để trống là tự nhận.
+static func prepare(viewport: Viewport, card := "") -> void:
+	strong = card == "strong" or (card == "" and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU)
+	Pbr.set_sharp(strong)
+	# Đổi kiểu lọc này là Godot xóa hết pipeline của mọi vật liệu (set_default_specialization): game đứng hình cho tới khi dịch xong.
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if strong else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50, 300)
+	viewport.msaa_3d = Viewport.MSAA_DISABLED # đổi số mẫu cũng dịch lại hết; răng cưa để FXAA, SMAA lo
+	viewport.use_taa = false
+
+
 ## Tỉ lệ dựng ảnh 3D: [thấp nhất, lúc đầu, cao nhất]. scripts/main.gd tự chỉnh trong khoảng này theo thời gian GPU đo được.
-const SCALES := [[0.5, 0.6, 0.8], [0.55, 0.7, 1.0], [1.0, 1.0, 1.0]]
+const SCALES := [[0.5, 0.6, 0.8], [0.55, 0.7, 1.0], [0.6, 0.8, 1.0]]
 
 
 static func apply(level: int, viewport: Viewport, env: Environment, sun: DirectionalLight3D, moon: DirectionalLight3D, veg: Node) -> void:
+	relief = 0
 	var low := level == 0
-	var high := level == 2
-	Pbr.set_sharp(high)
+	var full := level == 2 and strong
 	# Độ phân giải dựng 3D và khử răng cưa. FSR 2 đẹp hơn nhưng riêng nó đã ngốn vài ms trên card tích hợp.
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if high else Viewport.SCALING_3D_MODE_FSR
-	viewport.scaling_3d_scale = SCALES[level][1]
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if full else Viewport.SCALING_3D_MODE_FSR
+	viewport.scaling_3d_scale = 1.0 if full else SCALES[level][1]
 	viewport.fsr_sharpness = 0.3
-	viewport.msaa_3d = Viewport.MSAA_2X if high else Viewport.MSAA_DISABLED
-	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if high else Viewport.SCREEN_SPACE_AA_FXAA
-	viewport.use_taa = false
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if level == 2 else Viewport.SCREEN_SPACE_AA_FXAA
 	# Bóng đổ mặt trời và trăng.
-	RenderingServer.directional_shadow_atlas_set_size(8192 if high else (1536 if low else 2048), true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if high else (RenderingServer.SHADOW_QUALITY_HARD if low else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW))
+	RenderingServer.directional_shadow_atlas_set_size(8192 if full else [1536, 2048, 3072][level], true)
 	for light: DirectionalLight3D in [sun, moon]:
-		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		light.directional_shadow_max_distance = 1500.0 if high else (130.0 if low else 220.0)
-		light.directional_shadow_split_1 = 0.03 if high else 0.2
+		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if full else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		light.directional_shadow_split_1 = 0.03 if full else 0.2
 		light.directional_shadow_split_2 = 0.12
 		light.directional_shadow_split_3 = 0.4
-		light.directional_shadow_blend_splits = high
-		# Góc đĩa mặt trời > 0 bật bóng nửa tối (PCSS): tốn GPU và lấm tấm hạt khi ít mẫu, chỉ dùng ở mức Cao.
-		light.light_angular_distance = 0.5 if high else 0.0
+		light.directional_shadow_blend_splits = full
+		# Góc đĩa mặt trời > 0 bật bóng nửa tối (PCSS): tốn GPU và lấm tấm hạt khi ít mẫu, chỉ dùng ở mức Cao có card rời.
+		light.light_angular_distance = 0.5 if full else 0.0
 		light.directional_shadow_fade_start = 0.8
 	# Hiệu ứng màn hình.
-	env.ssao_enabled = high
-	env.ssil_enabled = high
+	env.ssao_enabled = full
+	env.ssil_enabled = full
 	env.sdfgi_enabled = false
 	env.glow_enabled = not low
-	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50, 300)
-	# Cây: tầm nhìn bản chi tiết và bóng cây.
+	_reach(level, sun, moon, veg)
+	# Cây: bóng cây, bụi cỏ (tắt ở mức Thấp, xa hơn ở mức Cao).
 	if veg and veg.has_method("set_quality"):
-		veg.set_quality(level)
-		# Bụi cỏ: tắt ở mức Thấp, xa hơn ở mức Cao.
-		for g in veg.get_tree().get_nodes_in_group("far_shadow"): # cây ở xa: bóng chỉ thấy rõ ở mức Cao
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if high else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for g in veg.get_tree().get_nodes_in_group("far_shadow"): # cây ở xa: bóng chỉ thấy rõ ở mức Cao có card rời
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if full else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for g in veg.get_tree().get_nodes_in_group("tree_shadow"):
 			g.visible = not low
 		for g in veg.get_tree().get_nodes_in_group("grass"):
 			g.visible = not low
-			g.visibility_range_end = 110.0 if high else 35.0
+			g.visibility_range_end = 110.0 if full else (60.0 if level == 2 else 35.0)
 
 
-## Chỉnh tỉ lệ dựng ảnh để khung hình GPU về gần `TARGET_MS`; trả về tỉ lệ mới (không đổi nếu đang ổn).
-const TARGET_MS := 14.5
+## Tầm bóng đổ và tầm cây chi tiết, tính cả số nấc đã rút bớt.
+static func _reach(level: int, sun: DirectionalLight3D, moon: DirectionalLight3D, veg: Node) -> void:
+	var far: float = [130.0, 220.0, [400.0, 300.0, 220.0][relief]][level]
+	if level == 2 and strong:
+		far = 1500.0
+	for light: DirectionalLight3D in [sun, moon]:
+		light.directional_shadow_max_distance = far
+		if level == 2 and not strong:
+			light.directional_shadow_split_1 = 44.0 / far # lớp bóng gần luôn phủ 44 m, kéo xa tầm bóng không làm bóng dưới chân thô đi
+	if veg and veg.has_method("set_quality"):
+		veg.set_quality(level if level < 2 else (4 if strong else (2 if relief == 0 else (3 if relief == 1 else 1))))
 
+
+## Thời gian GPU nhắm tới cho một khung hình (ms): Thấp, Cân bằng 60 FPS; Cao đổi chút tốc độ lấy hình nét (khoảng 45 FPS).
+const TARGET_MS := [14.5, 14.5, 21.0]
+const STEP := 0.05 # mỗi lần đổi độ phân giải là cấp lại mọi bộ đệm hình: đi từng nấc rõ, đừng nhích liên tục
+
+
+## Card rời ở mức Cao: giữ độ phân giải gốc, không tự chỉnh.
+static func tunes(level: int) -> bool:
+	return level < 2 or not strong
+
+
+## Chỉnh tỉ lệ dựng ảnh để khung hình GPU về gần mức nhắm tới; trả về tỉ lệ mới (không đổi nếu đang ổn).
 static func tune(level: int, scale: float, gpu_ms: float) -> float:
-	if gpu_ms <= 0.0 or (gpu_ms > TARGET_MS * 0.78 and gpu_ms < TARGET_MS * 1.08):
+	var goal: float = TARGET_MS[level]
+	if gpu_ms <= 0.0 or (gpu_ms > goal * 0.75 and gpu_ms < goal * 1.08):
 		return scale
-	var want := scale * clampf(sqrt(TARGET_MS * 0.93 / gpu_ms), 0.8, 1.1)
-	return clampf(snappedf(want, 0.01), SCALES[level][0], SCALES[level][2])
+	var want := scale * clampf(sqrt(goal * 0.93 / gpu_ms), 0.8, 1.1)
+	# Làm tròn xuống khi tăng để không vọt quá rồi lại phải lùi.
+	want = floorf(want / STEP + 0.001) * STEP
+	return clampf(want, SCALES[level][0], SCALES[level][2])
+
+
+## Đã ở độ phân giải thấp nhất mà card vẫn chậm: rút bớt một nấc tầm bóng và tầm cây ở mức Cao. Trả về true nếu có rút.
+static func ease_off(level: int, gpu_ms: float, sun: DirectionalLight3D, moon: DirectionalLight3D, veg: Node) -> bool:
+	if level != 2 or strong or relief >= RELIEF_MAX or gpu_ms < TARGET_MS[level] * 1.15:
+		return false
+	relief += 1
+	_reach(level, sun, moon, veg)
+	return true

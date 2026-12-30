@@ -105,6 +105,7 @@ func _ready() -> void:
 	locations = manifest.locations
 
 	Pbr.setup()
+	Quality.prepare(get_viewport(), str(_args.get("card", ""))) # trước khi dựng map: --card=strong|weak để ép
 	var env := _make_environment()
 	environment = env
 	var sun := DirectionalLight3D.new()
@@ -872,6 +873,7 @@ func _ready() -> void:
 	moon_light = moon
 	_apply_quality()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	add_child(Meter.new(self))
 	print("Bản đồ: %d nhà hiển thị, %d đường, %d cột đèn (lit=yes), %d cây rừng thêm, %d cây dừa trang trí" % [layers.buildings.size(), layers.roads.size(), lights.count, veg.dense_count, palms.count])
 	if _args.has("check-objects"):
 		_check_objects()
@@ -1389,9 +1391,12 @@ func _apply_quality() -> void:
 	if terrain.bay != null:
 		terrain.bay.tree_scale = BAY_TREES[quality_level]
 	animals.reach = ANIMAL_REACH[quality_level]
-	day_night.live_sky = quality_level == 2
-	environment.sky.radiance_size = Sky.RADIANCE_SIZE_256 if quality_level == 2 else Sky.RADIANCE_SIZE_64
-	_tune_wait = 3.0
+	var full := quality_level == 2 and Quality.strong
+	day_night.live_sky = full
+	environment.sky.radiance_size = Sky.RADIANCE_SIZE_256 if full else Sky.RADIANCE_SIZE_64
+	_tune_wait = 1.5
+	_tune_last = 0
+	_gpu_ms = 0.0
 
 
 var _bench_t := 0
@@ -1400,22 +1405,40 @@ var _gpu_ms := 0.0
 var _cpu_ms := 0.0
 var _hud_wait := 0.0
 var _tune_wait := 3.0
+var _tune_last := 0 # chiều muốn đổi ở lần xét trước (-1, 0, 1)
 
 
-## Đo thời gian dựng hình thật trên máy và tự chỉnh độ phân giải 3D (mức Thấp, Cân bằng).
+## Đồng hồ riêng cho _measure: bảng Cài đặt dừng cả game, nhưng chính lúc đó mới cần tự chỉnh theo mức đồ họa vừa chọn.
+class Meter extends Node:
+	var main: Node
+
+	func _init(of: Node) -> void:
+		main = of
+		name = "Meter"
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _process(delta: float) -> void:
+		main._measure(delta)
+
+
+## Đo thời gian dựng hình thật trên máy và tự chỉnh độ phân giải 3D (scripts/quality.gd).
 func _measure(delta: float) -> void:
 	var rid := get_viewport().get_viewport_rid()
-	var k := 1.0 - exp(-delta * 3.0)
+	var k := 1.0 - exp(-delta * 3.0) if _gpu_ms > 0.0 else 1.0
 	_gpu_ms = lerpf(_gpu_ms, RenderingServer.viewport_get_measured_render_time_gpu(rid), k)
 	_cpu_ms = lerpf(_cpu_ms, RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu(), k)
 	_tune_wait -= delta
-	if _tune_wait > 0.0 or _args.has("screenshot") or _args.has("shots") or quality_level == 2:
+	if _tune_wait > 0.0 or _args.has("screenshot") or _args.has("shots") or not Quality.tunes(quality_level):
 		return
 	_tune_wait = 1.5
 	var vp := get_viewport()
 	var s := Quality.tune(quality_level, vp.scaling_3d_scale, _gpu_ms)
-	if absf(s - vp.scaling_3d_scale) > 0.015:
+	var way := signi(roundi((s - vp.scaling_3d_scale) * 100.0))
+	if way < 0 or way > 0 and _tune_last > 0: # chậm thì hạ ngay; dư sức thì phải dư hai lần liền mới tăng
 		vp.scaling_3d_scale = s
+	elif way == 0:
+		Quality.ease_off(quality_level, _gpu_ms, sun_light, moon_light, vegetation)
+	_tune_last = way
 
 
 ## Lúc chơi thì ẩn con trỏ, rê chuột là xoay camera. Con trỏ chỉ hiện khi có thứ cần bấm: bảng (cài đặt, balo, bản đồ), điện thoại, hoặc đang ở cửa sổ khác.
@@ -1438,7 +1461,6 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
-	_measure(delta)
 	player.busy = hud.modal != null or bag_world.looking or phone.selfie # đang mở bảng thì nhân vật, thuyền, camera bay không nhận phím
 	camera.busy = player.busy
 	_rule_mouse()
