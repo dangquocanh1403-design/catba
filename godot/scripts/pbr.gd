@@ -33,7 +33,7 @@ static func setup() -> void:
 		_keep.append(s)
 
 
-## Mức Cao: ảnh lọc dị hướng + khúc xạ nước; mức khác: bản nhẹ cho card tích hợp.
+## Card rời: ảnh lọc dị hướng + khúc xạ nước; card tích hợp: bản nhẹ. Chỉ gọi lúc mở game (Quality.prepare): đổi mã shader giữa chừng là dịch lại hết.
 static func set_sharp(on: bool) -> void:
 	for n in SURFACES + ["water"]:
 		var s := shader(n)
