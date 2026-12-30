@@ -470,6 +470,8 @@ func gather(layers: Dictionary, main: Node) -> void:
 	for r: Dictionary in layers.get("map_lines", []): # đường của khu dựng riêng, không nằm trong layers.roads: {"points": [[x, z], ...], "width": m}
 		add_line(plan(r.points), float(r.width), ROAD, 4)
 	for r: Dictionary in layers.roads:
+		if layers.get("gone_roads", []).has(r.id):
+			continue
 		var kind := str(r.get("kind", "street"))
 		var foot := kind == "path"
 		add_line(plan(r.points), maxf(float(r.get("width", 3.0)), 1.6), PATH if foot else (ROAD if kind == "street" else MAIN), 2 if foot else (4 if kind == "street" else 5), "" if r.get("name") == null else str(r.name))

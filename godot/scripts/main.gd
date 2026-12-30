@@ -165,6 +165,7 @@ func _ready() -> void:
 	var fort_data := Fort.load_fort()
 	for id in fort_data.get("replaced", []):
 		roads.own_mesh[id] = true
+	layers.gone_roads = fort_data.get("replaced", []) # bản đồ và chỉ đường không dẫn vào hố pháo, hầm
 	layers.roads.append_array(fort_data.get("roads", []))
 	# Phố Tùng Thu và các ngõ khu nhà dân đo lại trên ảnh vệ tinh 08/01/2026 (tools/tung_thu.py) thay cho tim đường OSM.
 	var tung_data := terrain.tung

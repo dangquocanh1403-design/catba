@@ -968,9 +968,9 @@ func _east_shore() -> void:
 		_strut(t * Vector3(0, 2.4, -2.6), t * Vector3(0, 4.4, -2.6), 0.06, Color("8d9296"))
 
 
-## Máy xúc cũ màu vàng đỗ trên đường đất (ảnh 12/2026).
+## Máy xúc cũ màu vàng đỗ cạnh đường đất (ảnh 12/2026); nép vào lề tây để chừa lòng đường.
 func _excavator() -> void:
-	var c := _g([-725.6, 236.0])
+	var c := _g([-729.6, 235.0])
 	var t := Transform3D(Basis(Vector3.UP, PI + 0.15), _v(c, _gh(c)))
 	var yellow := Color("c79a2b")
 	for s: float in [-1.0, 1.0]:

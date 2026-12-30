@@ -73,6 +73,63 @@ func _solid(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	_hit.append_array([a, b, c, a, c, d])
 
 
+## Bốn góc với màu và pháp tuyến riêng từng góc: mặt cong mượt, chuyển màu không thấy vệt.
+func _quad4(mat: String, p: Array, n: Array, c: Array) -> void:
+	var st: SurfaceTool = _st[mat]
+	var face := (Vector3(p[1]) - Vector3(p[0])).cross(Vector3(p[2]) - Vector3(p[0]))
+	if face.length_squared() < 1e-10:
+		face = (Vector3(p[2]) - Vector3(p[0])).cross(Vector3(p[3]) - Vector3(p[0]))
+	for i: int in ([0, 2, 1, 0, 3, 2] if face.dot(n[0]) > 0.0 else [0, 1, 2, 0, 2, 3]):
+		st.set_color(c[i])
+		st.set_normal(n[i])
+		st.add_vertex(p[i])
+
+
+## Máng trượt nước liền một dải: lòng máng, mặt ngoài và hai mép đều có hình (nhìn từ phía nào cũng thấy), có va chạm.
+## `line`: đáy máng, đã đủ mịn (khoảng 0,3–0,8 m một điểm); r: bán kính lòng máng.
+func _chute(line: PackedVector3Array, r: float, col: Color, mat := "steel") -> void:
+	const SIDES := 10
+	const THICK := 0.07
+	var inner: Array = []
+	var outer: Array = []
+	var norms: Array = []
+	for i in line.size():
+		var d := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized()
+		var side := Vector3(-d.z, 0, d.x).normalized()
+		var up := side.cross(d).normalized()
+		if up.y < 0.0:
+			up = -up
+		var a: Array[Vector3] = []
+		var b: Array[Vector3] = []
+		var m: Array[Vector3] = []
+		for k in SIDES + 1:
+			var g := PI * k / SIDES # 0..PI: từ mép này xuống đáy sang mép kia
+			var out := side * cos(g) - up * sin(g)
+			a.append(line[i] + up * r + out * r)
+			b.append(line[i] + up * r + out * (r + THICK))
+			m.append(out)
+		inner.append(a)
+		outer.append(b)
+		norms.append(m)
+		if i == 0:
+			continue
+		var tone := [col, col, col, col]
+		var dark := col.darkened(0.12)
+		var shade := [dark, dark, dark, dark]
+		for k in SIDES:
+			var p: Array = [inner[i - 1][k], inner[i - 1][k + 1], a[k + 1], a[k]]
+			_quad4(mat, p, [-norms[i - 1][k], -norms[i - 1][k + 1], -m[k + 1], -m[k]], tone)
+			_quad4(mat, [outer[i - 1][k], outer[i - 1][k + 1], b[k + 1], b[k]], [norms[i - 1][k], norms[i - 1][k + 1], m[k + 1], m[k]], shade)
+			if k % 2 == 0:
+				_solid(inner[i - 1][k], inner[i - 1][k + 2], a[k + 2], a[k])
+		for k: int in [0, SIDES]: # mép máng
+			_quad(mat, inner[i - 1][k], outer[i - 1][k], b[k], a[k], up, col.lightened(0.18))
+	for i: int in [0, line.size() - 1]: # bịt bề dày ở hai đầu
+		var d := (line[1] - line[0] if i == 0 else line[i - 1] - line[i]).normalized()
+		for k in SIDES:
+			_quad(mat, inner[i][k], inner[i][k + 1], outer[i][k + 1], outer[i][k], -d, col.lightened(0.1))
+
+
 ## Thanh hộp dọc đoạn a-b (tâm đáy), rộng w, cao h.
 func _bar(mat: String, a: Vector3, b: Vector3, w: float, h: float, col: Color) -> void:
 	var d := b - a

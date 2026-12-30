@@ -45,6 +45,14 @@ func _build() -> void:
 	_runs = [["sân quay xe Cát Cò 1 -> Cát Cò 3", main_way], ["Cát Cò 3 -> sân quay xe Cát Cò 1", back], ["sân quay xe -> kè -> bãi Cát Cò 1", top], ["bãi Cát Cò 1 -> kè -> sân quay xe", down]]
 	for ids in [["cc1-small"], ["-cc1-small"], ["627332735"], ["-627332735"], ["627332736"], ["-627332736"]]:
 		_runs.append([" + ".join(PackedStringArray(ids)), chain.call(ids)])
+	for w in _main.cat_co_walk.walk_paths: # đi bộ xuôi máng trượt; Cầu Mây qua các chỗ rẽ
+		if str(w[0]).begins_with("cầu trượt"):
+			_runs.append([w[0], _dense(w[1])])
+		elif str(w[0]).begins_with("Cầu Mây"):
+			_runs.append([w[0], _dense(w[1])])
+			var rev: PackedVector3Array = _dense(w[1])
+			rev.reverse()
+			_runs.append([str(w[0]) + " (ngược)", rev])
 	var part := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--part="):
@@ -120,6 +128,7 @@ func _build() -> void:
 			extra.append(w)
 	for a in OS.get_cmdline_user_args(): # --only=chữ: chỉ chạy lại lối có chữ này trong tên
 		if a.begins_with("--only="):
+			_runs = _runs.filter(func(w: Array) -> bool: return str(w[0]).contains(a.get_slice("=", 1)))
 			extra = extra.filter(func(w: Array) -> bool: return str(w[0]).contains(a.get_slice("=", 1)))
 	for a in OS.get_cmdline_user_args(): # --share=k/n: chỉ chạy phần k trong n phần, để chia nhiều tiến trình song song
 		if a.begins_with("--share="):

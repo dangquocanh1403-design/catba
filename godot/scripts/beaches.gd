@@ -391,17 +391,30 @@ func _playground() -> void:
 	for d: Vector2 in [Vector2(-1.5, -1.5), Vector2(1.5, -1.5), Vector2(1.5, 1.5), Vector2(-1.5, 1.5)]:
 		_post(c + d, y - 0.3, y + 5.2, 0.2, Color("3c8fc4"), "steel")
 	_block("plain", c, Vector2.RIGHT, 3.4, 3.4, y + 2.6, y + 2.75, yel, true)
-	for d: Array in [[Vector2(-1.5, -1.5), Vector2(1.5, -1.5)], [Vector2(-1.5, 1.5), Vector2(-1.5, -1.5)]]:
+	# Lan can chừa đầu bậc lên (tây) và hai miệng máng (đông, nam).
+	for d: Array in [[Vector2(-1.5, -1.5), Vector2(1.5, -1.5)], [Vector2(-1.5, 1.5), Vector2(-1.5, 0.65)], [Vector2(-1.5, -0.65), Vector2(-1.5, -1.5)], [Vector2(1.5, -1.5), Vector2(1.5, -0.1)], [Vector2(-1.5, 1.5), Vector2(-0.35, 1.5)], [Vector2(1.15, 1.5), Vector2(1.5, 1.5)]]:
 		_railing(c + d[0], c + d[1], y + 2.75, Color("d8443a"), "steel")
 	_hip("plain", c, Vector2.RIGHT, 4.2, 4.2, y + 5.2, 1.6, Color("d8443a"))
-	for k in 9:
-		_block("plain", c + Vector2(-1.9 - 0.3 * (8 - k), 0), Vector2.RIGHT, 0.32, 1.1, y + 0.29 * (k + 1) - 0.08, y + 0.29 * (k + 1), Color("e9e6de"))
+	var low := c + Vector2(-5.45, 0) # cầu thang 16 bậc có má bậc, tay vịn; đi lên được
+	var high := c + Vector2(-1.65, 0)
+	for k in 16:
+		_block("plain", low.lerp(high, (k + 0.5) / 16.0), Vector2.RIGHT, 0.27, 1.1, y + 2.75 * (k + 1) / 16.0 - 0.06, y + 2.75 * (k + 1) / 16.0, Color("e9e6de"))
+	for s: float in [-0.58, 0.58]:
+		var o := Vector2(0, s)
+		_strut(_v(low + o, y + 0.02), _v(high + o, y + 2.62), 0.16, Color("3c8fc4"))
+		_strut(_v(low + o, y + 1.0), _v(high + o, y + 3.7), 0.06, Color("d8443a"))
+		for k in 4:
+			var q := low.lerp(high, k / 3.0) + o
+			_strut(_v(q, y + 2.75 * k / 3.0), _v(q, y + 1.0 + 2.7 * k / 3.0), 0.06, Color("d8443a"))
+		_solid(_v(low + o, y), _v(high + o, y + 2.75), _v(high + o, y + 3.8), _v(low + o, y + 1.05))
+	_solid(_v(low + Vector2(-0.12, -0.58), y), _v(high + Vector2(0.2, -0.58), y + 2.75), _v(high + Vector2(0.2, 0.58), y + 2.75), _v(low + Vector2(-0.12, 0.58), y))
 	for s: Array in [[Vector2(1.6, 0.6), Vector2(838.0, 811.5), Vector2(842.0, 813.4), Vector2(845.5, 817.6), Vector2(848.6, 820.4)], [Vector2(0.4, 1.7), Vector2(832.6, 813.0), Vector2(836.6, 817.0), Vector2(841.6, 819.0), Vector2(846.0, 821.8)]]:
 		var line := PackedVector3Array()
 		for k in s.size():
 			var p: Vector2 = c + s[k] if k == 0 else s[k]
 			line.append(_v(p, lerpf(y + 2.75, y - 0.15, pow(k / float(s.size() - 1), 0.85))))
 		_slide(line, 0.55, yel if s[1].x > 835 else Color("f39a2c"))
+	walk_paths.append(["Cát Cò 2 thang cầu trượt trẻ em", PackedVector3Array([_v(low + Vector2(-1.2, 0), y), _v(low, y + 0.1), _v(low.lerp(high, 0.5), y + 1.4), _v(high, y + 2.75), _v(c, y + 2.75)])])
 	# Nấm phun nước.
 	for p: Vector2 in [Vector2(815.5, 802.5), Vector2(838.5, 796.5), Vector2(807.5, 798.0)]:
 		_post(p, y - 0.35, y + 2.0, 0.16, WHITE, "steel")
@@ -411,28 +424,17 @@ func _playground() -> void:
 			_tri("plain", _v(p + u, y + 1.95), _v(p + v, y + 1.95), _v(p, y + 2.5), Vector3(u.x + v.x, 1.6, u.y + v.y).normalized(), Color("e0503f") if k % 2 else WHITE)
 
 
-## Máng trượt hở nửa trên.
+## Máng trượt hở nửa trên, cột đỡ cách đều.
 func _slide(line: PackedVector3Array, r: float, col: Color) -> void:
 	var pts := PackedVector3Array()
 	for i in range(1, line.size()):
-		for k in 4:
-			pts.append(line[i - 1].cubic_interpolate(line[i], line[maxi(i - 2, 0)], line[mini(i + 1, line.size() - 1)], k / 4.0))
+		var n := maxi(2, ceili(line[i - 1].distance_to(line[i]) / 0.5))
+		for k in n:
+			pts.append(line[i - 1].cubic_interpolate(line[i], line[maxi(i - 2, 0)], line[mini(i + 1, line.size() - 1)], float(k) / n))
 	pts.append(line[-1])
-	var prev: Array[Vector3] = []
-	for i in pts.size():
-		var d := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
-		var n := d.cross(Vector3.UP).normalized()
-		var up := n.cross(d)
-		var ring: Array[Vector3] = []
-		for k in 8:
-			var a := PI + PI * k / 7.0
-			ring.append(pts[i] + n * cos(a) * r + up * (sin(a) * r + r))
-		if i > 0:
-			for k in range(1, 8):
-				_quad("steel", prev[k - 1], prev[k], ring[k], ring[k - 1], (pts[i] + up * r * 1.2 - (ring[k] + ring[k - 1]) * 0.5).normalized(), col)
-		if i % 6 == 3:
-			_post(Vector2(pts[i].x, pts[i].z), float(data.deck2) - 0.3, pts[i].y, 0.13, WHITE, "steel")
-		prev = ring
+	_chute(pts, r, col)
+	for i in range(7, pts.size() - 4, 8):
+		_strut(Vector3(pts[i].x, float(data.deck2) - 0.3, pts[i].z), pts[i] + Vector3.DOWN * 0.06, 0.13, WHITE)
 
 
 ## Nhà chòi gỗ trên đảo cỏ giữa ao (Esri).
@@ -833,8 +835,20 @@ func _hedges(leaf_mat: Material) -> void:
 	var list: Array[Transform3D] = []
 	for p: Vector2 in spots:
 		var s := rng.randf_range(0.8, 1.35)
+		if _on_path(p): # không mọc trên lối đi, bậc thang
+			continue
 		list.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), _v(p, maxf(terrain.surface_at(p.x, p.y), terrain.height_at(p.x, p.y)) - 0.05)))
 	_instances("Shrubs", _shrub_mesh(), list, leaf_mat, Color.WHITE, 260.0)
+
+
+## Điểm có nằm trên (hoặc sát mép) lối đi ven biển, bậc thang (data/cat_co_walk.json) không.
+func _on_path(p: Vector2) -> bool:
+	for g: Dictionary in terrain.fine.segments:
+		var reach := float(g.width) * 0.5 + 0.6
+		for q: Array in g.pts:
+			if absf(float(q[0]) - p.x) < reach and Vector2(float(q[0]), -float(q[1])).distance_to(p) < reach:
+				return true
+	return false
 
 
 func _shore_gap(p: Vector2) -> float:

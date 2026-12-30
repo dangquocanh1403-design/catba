@@ -25,6 +25,8 @@ var _lane := -1
 var _posts_red: Array[Transform3D] = []
 var _rails_red: Array[Transform3D] = []
 var _balusters: Array[Transform3D] = []
+# Chỗ chừa lối trên lan can: [điểm, bán kính]. Sàn lên cầu trượt nối vào cầu thang 86 bậc.
+const RAIL_OPEN := [[Vector3(490.0, 11.6, 1162.7), 1.5]]
 
 
 static func load_data() -> Dictionary:
@@ -142,6 +144,9 @@ func _segment(s: Dictionary) -> void:
 
 ## Đoạn lan can a-b có chắn ngang một lối đi khác cùng cao độ không.
 func _blocks(a: Vector3, b: Vector3) -> bool:
+	for o: Array in RAIL_OPEN:
+		if Geometry3D.get_closest_point_to_segment(o[0], a, b).distance_to(o[0]) < float(o[1]):
+			return true
 	for k in _lanes.size():
 		if k == _lane:
 			continue
@@ -270,11 +275,14 @@ func _beam(a: Vector3, b: Vector3, list: Array[Transform3D]) -> void:
 ## Lan can trắng con tiện trên kè đá quanh sân hồ bơi.
 func _white_rail(line: PackedVector3Array, off: Variant, side: float, gate: Array) -> void:
 	var p := _along(line, off, side, 2.4)
+	var open: Array[bool] = [] # open[i]: đoạn từ trụ i - 1 tới trụ i để trống
 	for i in p.size():
-		_bar("plain", p[i] + Vector3(-0.14, 0, 0), p[i] + Vector3(0.14, 0, 0), 0.28, 0.95, WHITE)
-		if i == 0 or (gate.size() == 2 and Vector2(gate[0], -float(gate[1])).distance_to(Vector2(p[i].x + p[i - 1].x, p[i].z + p[i - 1].z) * 0.5) < 2.4):
+		open.append(i == 0 or (gate.size() == 2 and Vector2(gate[0], -float(gate[1])).distance_to(Vector2(p[i].x + p[i - 1].x, p[i].z + p[i - 1].z) * 0.5) < 2.4) or _blocks(p[i - 1], p[i]))
+	for i in p.size():
+		if open[i] and (i == p.size() - 1 or open[i + 1]): # trụ không đỡ đoạn nào: đứng trơ giữa lối xuống bãi
 			continue
-		if _blocks(p[i - 1], p[i]):
+		_bar("plain", p[i] + Vector3(-0.14, 0, 0), p[i] + Vector3(0.14, 0, 0), 0.28, 0.95, WHITE)
+		if open[i]:
 			continue
 		_bar("plain", p[i - 1], p[i], 0.2, 0.08, WHITE)
 		_bar("plain", p[i - 1] + Vector3.UP * 0.72, p[i] + Vector3.UP * 0.72, 0.2, 0.1, WHITE)
@@ -358,7 +366,8 @@ func _path_gap(p: Vector2) -> float:
 
 # ---------- kè, tường biển, bệ thấp đầu bãi Cát Cò 1 (vị trí: Esri; hình dáng: hai video; cao độ ESTIMATED) ----------
 
-## Kè bê tông nghiêng dưới lối đi: mặt dốc, bờ thấp dưới chân rồi tường đứng xuống nước/cát.
+## Kè bê tông nghiêng dưới lối đi: vai kè nối liền mép lối đi, mặt dốc một màu có khe co giãn, bờ thấp dưới chân rồi tường đứng
+## xuống nước/cát; hai đầu là tường cánh che mép đất.
 func _revetment() -> void:
 	var o: Dictionary = data.revet
 	var y := float(o.y)
@@ -367,39 +376,76 @@ func _revetment() -> void:
 		rows[0].append(Vector3(o.top[i][0], o.top[i][2], -float(o.top[i][1])))
 		rows[1].append(Vector3(o.toe[i][0], y, -float(o.toe[i][1])))
 		rows[2].append(Vector3(o.ledge[i][0], y, -float(o.ledge[i][1])))
-	var n := 14 # chia nhỏ để vệt loang và khe tấm bê tông rõ
 	var at := func(row: Array, t: float) -> Vector3:
-		var f := t * (row.size() - 1)
+		var f := clampf(t, 0.0, 1.0) * (row.size() - 1)
 		var i := mini(int(f), row.size() - 2)
 		return row[i].lerp(row[i + 1], f - i)
+	# Mép phía biển của lối đi, để vai kè bám đúng theo đường cong của nó.
+	var brim := PackedVector3Array()
+	for s in data.segments:
+		if str(s.id).begins_with("way/627332737"):
+			var path := PackedVector3Array()
+			for p in s.pts:
+				path.append(Vector3(p[0], p[2], -float(p[1])))
+			brim = _edges(path, float(s.width) * 0.5)[0 if float(s.sea) > 0.0 else 1]
+	var side_of := func(p: Vector3) -> Vector3: # điểm gần nhất trên mép lối đi
+		var best := brim[0]
+		for i in range(1, brim.size()):
+			var q := Geometry3D.get_closest_point_to_segment(Vector3(p.x, brim[i].y, p.z), brim[i - 1], brim[i])
+			if Vector2(q.x - p.x, q.z - p.z).length() < Vector2(best.x - p.x, best.z - p.z).length():
+				best = q
+		return best
+	var n := 28
+	var dry := CONCRETE.darkened(0.10)
+	var damp := CONCRETE.darkened(0.30)
+	var cols: Array = []
+	for k in n + 1:
+		var t := float(k) / n
+		var a: Vector3 = at.call(rows[0], t)
+		var e: Vector3 = side_of.call(a)
+		a.y = e.y - 0.02
+		cols.append([e + Vector3.DOWN * 0.02, a, at.call(rows[1], t), at.call(rows[2], t)])
 	for k in n:
-		var t0 := float(k) / n
-		var t1 := float(k + 1) / n
-		var a: Vector3 = at.call(rows[0], t0)
-		var b: Vector3 = at.call(rows[0], t1)
-		var c: Vector3 = at.call(rows[1], t1)
-		var d: Vector3 = at.call(rows[1], t0)
-		var e: Vector3 = at.call(rows[2], t1)
-		var f: Vector3 = at.call(rows[2], t0)
-		var nrm := (b - a).cross(d - a).normalized()
+		var p: Array = cols[k]
+		var q: Array = cols[k + 1]
+		var nrm: Vector3 = (Vector3(q[1]) - Vector3(p[1])).cross(Vector3(p[2]) - Vector3(p[1])).normalized()
 		nrm = nrm if nrm.y > 0.0 else -nrm
-		var shade := CONCRETE.darkened(0.20 + 0.10 * fposmod(sin(k * 12.9) * 43.7, 1.0))
-		var m0 := a.lerp(d, 0.55)
-		var m1 := b.lerp(c, 0.55)
-		_quad("concrete", a, b, m1, m0, nrm, shade)
-		_quad("concrete", m0, m1, c, d, nrm, shade.darkened(0.14)) # nửa dưới ẩm sẫm
-		_quad("concrete", d, c, e, f, Vector3.UP, CONCRETE.darkened(0.25))
-		var o2 := (f - d).normalized()
-		_quad("stone", f, e, _y(e, -1.6), _y(f, -1.6), Vector3(o2.x, 0, o2.z), WET)
-		_solid(a, b, c, d)
-		_solid(d, c, e, f)
-		_solid(f, e, _y(e, -1.6), _y(f, -1.6))
-	for s in [[rows[0][0], rows[1][0], rows[2][0]], [rows[0][-1], rows[1][-1], rows[2][-1]]]: # hai đầu hồi
-		var side: Vector3 = (rows[0][0] - rows[0][-1]).normalized() * (1.0 if s[0] == rows[0][0] else -1.0)
-		side = Vector3(side.x, 0, side.z).normalized()
-		_quad("concrete", s[0], s[1], _y(s[1], -1.6), _y(s[0], -1.6), side, CONCRETE.darkened(0.25))
-		_quad("concrete", s[1], s[2], _y(s[2], -1.6), _y(s[1], -1.6), side, CONCRETE.darkened(0.25))
-		_solid(s[0], s[1], _y(s[1], -1.6), _y(s[0], -1.6))
+		_quad("concrete", p[0], q[0], q[1], p[1], Vector3.UP, CONCRETE.darkened(0.05))
+		_solid(p[0], q[0], q[1], p[1])
+		for r in 6: # khô ở trên, ẩm dần xuống chân: chuyển màu đều, không thành ô
+			var f0 := r / 6.0
+			var f1 := (r + 1) / 6.0
+			var c0 := dry.lerp(damp, f0 * f0)
+			var c1 := dry.lerp(damp, f1 * f1)
+			_quad4("concrete", [Vector3(p[1]).lerp(p[2], f0), Vector3(q[1]).lerp(q[2], f0), Vector3(q[1]).lerp(q[2], f1), Vector3(p[1]).lerp(p[2], f1)], [nrm, nrm, nrm, nrm], [c0, c0, c1, c1])
+		_quad("concrete", p[2], q[2], q[3], p[3], Vector3.UP, damp)
+		var o2: Vector3 = (Vector3(p[3]) - Vector3(p[2])).normalized()
+		_quad("stone", p[3], q[3], _y(q[3], -1.6), _y(p[3], -1.6), Vector3(o2.x, 0, o2.z), WET)
+		_solid(p[1], q[1], q[2], p[2])
+		_solid(p[2], q[2], q[3], p[3])
+		_solid(p[3], q[3], _y(q[3], -1.6), _y(p[3], -1.6))
+		if k % 4 == 0 and k > 0: # khe co giãn giữa các tấm đổ bê tông
+			var u: Vector3 = (Vector3(q[1]) - Vector3(p[1])).normalized() * 0.02
+			var lift := nrm * 0.012
+			_quad("concrete", Vector3(p[1]) - u + lift, Vector3(p[1]) + u + lift, Vector3(p[2]) + u + lift, Vector3(p[2]) - u + lift, nrm, damp.darkened(0.35))
+	# Tường cánh hai đầu: mặt trên rộng 1,3 m theo dốc kè, cao hơn mặt kè một gờ, chân cắm xuống dưới đất.
+	for s in [0, n]:
+		var c: Array = cols[s]
+		var away: Vector3 = Vector3(c[1]) - Vector3(cols[1 if s == 0 else n - 1][1])
+		away = Vector3(away.x, 0, away.z).normalized() * 1.3
+		var up := Vector3.UP * 0.16
+		for i in 3:
+			var a: Vector3 = Vector3(c[i]) + up
+			var b: Vector3 = Vector3(c[i + 1]) + up
+			_quad("concrete", a, b, b + away, a + away, Vector3.UP, CAP.darkened(0.1))
+			_quad("concrete", a, b, b - up * 1.5, a - up * 1.5, -away.normalized(), CAP.darkened(0.2))
+			_quad("stone", a + away, b + away, _y(b + away, -1.6), _y(a + away, -1.6), away.normalized(), STONE)
+			_solid(a, b, b + away, a + away)
+			_solid(a + away, b + away, _y(b + away, -1.6), _y(a + away, -1.6))
+		var tip: Vector3 = Vector3(c[3]) + up
+		var front: Vector3 = (Vector3(c[3]) - Vector3(c[2])).normalized()
+		_quad("stone", tip, tip + away, _y(tip + away, -1.6), _y(tip, -1.6), front, WET)
+		_solid(tip, tip + away, _y(tip + away, -1.6), _y(tip, -1.6))
 
 
 ## Tường biển thấp trước bãi nhỏ và bệ phía nam, có bậc xuống biển; gờ đá chạy giữa chân tường sân hồ bơi.
@@ -542,45 +588,104 @@ func _pool() -> void:
 		var b := isle[(i + 1) % isle.size()]
 		var n := _outward(isle, a, b)
 		_quad("stone", Vector3(a.x, y + 0.3, a.y), Vector3(b.x, y + 0.3, b.y), Vector3(b.x, y - 1.3, b.y), Vector3(a.x, y - 1.3, a.y), Vector3(n.x, 0, n.y), STONE)
-	# Ống trượt xoắn vàng ở góc nam hồ (Esri + ảnh): dáng gần đúng.
-	var tube := PackedVector3Array()
-	var top := y + 5.6 # điểm xuất phát tựa sườn núi phía nam
-	tube.append(Vector3(485, top + 1.0, 1155))
-	for k in 23:
-		var t := k / 22.0
-		var o := Vector2(478.5, 1146.5) if k < 12 else Vector2(470.8, 1141.5)
-		var ang := (1.1 + (k % 12) * TAU / 11.0) if k < 12 else (0.4 + (k - 12) * TAU / 11.0)
-		tube.append(Vector3(o.x + cos(ang) * 4.2, lerpf(top, y + 1.6, t), o.y + sin(ang) * 4.2))
-	tube.append(Vector3(470.0, y + 0.5, 1132.5))
-	_tube(tube, 0.75, Color("f2c21a"))
-	for k in [1, 5, 9, 15, 20]:
-		var p := tube[k]
-		_bar("steel", Vector3(p.x - 0.1, y - 0.4, p.z), Vector3(p.x + 0.1, y - 0.4, p.z), 0.2, p.y - y - 0.2, WHITE)
+	_water_slide(y)
 	# Chòi lá quanh hồ (trang trí theo ảnh).
 	for p in [Vector2(451, -1097), Vector2(486, -1112), Vector2(487, -1127), Vector2(446, -1139.5), Vector2(492, -1089)]:
 		_hut(Vector3(p.x, y, -p.y))
 
 
-func _tube(line: PackedVector3Array, r: float, col: Color) -> void:
-	var fine_line := PackedVector3Array()
-	for i in range(1, line.size()):
-		for k in 3:
-			fine_line.append(line[i - 1].cubic_interpolate(line[i], line[maxi(i - 2, 0)], line[mini(i + 1, line.size() - 1)], k / 3.0))
-	fine_line.append(line[line.size() - 1])
-	var prev: Array[Vector3] = []
-	for i in fine_line.size():
-		var d := (fine_line[mini(i + 1, fine_line.size() - 1)] - fine_line[maxi(i - 1, 0)]).normalized()
-		var n := d.cross(Vector3.UP).normalized()
-		var up := n.cross(d)
-		var ring: Array[Vector3] = []
-		for k in 9: # nửa ống hở phía trên
-			var a := PI * (0.9 + 1.2 * k / 8.0)
-			ring.append(fine_line[i] + n * cos(a) * r + up * (sin(a) * r + r))
-		for k in range(1, 9):
-			if i > 0:
-				var mid := (ring[k] + ring[k - 1]) * 0.5 - fine_line[i] - up * r
-				_quad("steel", prev[k - 1], prev[k], ring[k], ring[k - 1], mid.normalized(), col)
-		prev = ring
+## Máng trượt nước vàng ở góc nam hồ. ĐO TRÊN ẢNH ESRI z18: đầu trên sát sườn núi, vòng xoắn 1 tâm (478.4, -1146.8), vòng xoắn 2
+## tâm (470.4, -1142.6), bán kính 4 m, miệng máng ở mép nam hồ. ESTIMATED: cao độ, cột đỡ, sàn xuất phát nối vào cầu thang 86 bậc.
+func _water_slide(y: float) -> void:
+	const R := 4.0
+	const YELLOW := Color("f2bd1c")
+	var c1 := Vector2(478.4, 1146.8)
+	var c2 := Vector2(470.4, 1142.6)
+	var ctrl := PackedVector2Array([Vector2(486.9, 1160.3), Vector2(485.7, 1157.9), Vector2(483.4, 1155.0), Vector2(480.2, 1152.4)])
+	# Góc tính từ hướng bắc, đi theo chiều kim đồng hồ; hai vòng cùng chiều nối nhau bằng tiếp tuyến ngoài phía nam.
+	var ring := func(c: Vector2, a: float) -> Vector2: return c + Vector2(sin(a), -cos(a)) * R
+	var tangent := atan2(c2.x - c1.x, -(c2.y - c1.y)) - PI * 0.5
+	var from := deg_to_rad(215.0)
+	var to := tangent + TAU * 2.0
+	while to - from > TAU:
+		to -= TAU
+	var loop1 := ctrl.size()
+	for k in 41:
+		ctrl.append(ring.call(c1, lerpf(from, to, k / 40.0)))
+	var loop2 := ctrl.size()
+	var last := atan2(0.35, 1.0) - PI * 0.5
+	while last - tangent < TAU:
+		last += TAU
+	for k in 49:
+		ctrl.append(ring.call(c2, lerpf(tangent, last, k / 48.0)))
+	var done := ctrl.size()
+	ctrl.append(Vector2(467.6, 1136.0))
+	ctrl.append(Vector2(468.4, 1133.6))
+	ctrl.append(Vector2(468.8, 1131.7))
+	var run := PackedFloat32Array([0.0])
+	for i in range(1, ctrl.size()):
+		run.append(run[i - 1] + ctrl[i].distance_to(ctrl[i - 1]))
+	var total := run[run.size() - 1]
+	var top := 11.55
+	# Chỗ máng đi trên chính nó phải cách nhau hơn 1,9 m để người lọt qua: hai vòng dốc 8–9 %, đoạn nối thoải.
+	var knots := PackedVector2Array([Vector2(0, top), Vector2(15, top - 0.5), Vector2(38, top - 2.6), Vector2(52, top - 3.05), Vector2(83, y + 1.75), Vector2(total - 1.5, y + 0.52), Vector2(total, y + 0.42)])
+	var on_knots := func(t: float) -> float:
+		for i in range(1, knots.size()):
+			if t <= knots[i].x:
+				return lerpf(knots[i - 1].y, knots[i].y, inverse_lerp(knots[i - 1].x, knots[i].x, t))
+		return knots[-1].y
+	var height := func(t: float) -> float: # trung bình trượt 3 m để chỗ đổi dốc không gãy
+		var w := minf(1.5, minf(t, total - t))
+		var sum := 0.0
+		for k in 7:
+			sum += on_knots.call(t + w * (k - 3) / 3.0)
+		return sum / 7.0
+	var line := PackedVector3Array()
+	var spot := PackedInt32Array() # điểm điều khiển -> chỉ số trong line
+	for i in ctrl.size():
+		spot.append(line.size())
+		line.append(_v(ctrl[i], height.call(run[i])))
+		if i < ctrl.size() - 1 and (i < loop1 or i >= done - 1 or i == loop2 - 1): # đoạn nối giữa các vòng: chia mịn, cong đều
+			var n := ceili(ctrl[i].distance_to(ctrl[i + 1]) / 0.6)
+			for k in range(1, n):
+				var f := float(k) / n
+				var q := ctrl[i].cubic_interpolate(ctrl[i + 1], ctrl[maxi(i - 1, 0)], ctrl[mini(i + 2, ctrl.size() - 1)], f) if i != loop2 - 1 else ctrl[i].lerp(ctrl[i + 1], f)
+				line.append(_v(q, height.call(lerpf(run[i], run[i + 1], f))))
+	_chute(line, 0.72, YELLOW)
+	walk_paths.append(["cầu trượt hồ bơi", line.slice(2, line.size() - 1)])
+	# Mỗi vòng xoắn một cột giữa, tay đỡ tỏa ra đáy máng.
+	for w: Array in [[c1, loop1, loop2, height.call(run[loop1])], [c2, loop2, done, height.call(run[loop2])]]:
+		var c: Vector2 = w[0]
+		var foot := terrain.height_at(c.x, c.y) - 0.4
+		_strut(_v(c, foot), _v(c, float(w[3]) + 0.3), 0.34, WHITE)
+		_bar("concrete", _v(c - Vector2(0.55, 0), foot), _v(c + Vector2(0.55, 0), foot), 1.1, 0.65, CAP)
+		for i in range(int(w[1]) + 3, int(w[2]), 8):
+			var p := line[spot[i]] + Vector3.DOWN * 0.09
+			var h := maxf(p.y - 0.75, foot + 0.6)
+			_strut(_v(c, h), p, 0.13, WHITE)
+	for i: int in [spot[2] + 3, spot[loop2 - 1] + 7]: # cột đứng dưới đoạn nối
+		_strut(_y(line[i], _ground(line[i]) - 0.4), line[i] + Vector3.DOWN * 0.08, 0.16, WHITE)
+	# Sàn xuất phát: từ cầu thang bước sang, ba phía có lan can.
+	var deck := PackedVector2Array([Vector2(485.4, 1160.2), Vector2(488.3, 1160.2), Vector2(489.55, 1161.9), Vector2(490.55, 1163.4), Vector2(489.6, 1164.1), Vector2(485.4, 1164.1)])
+	_flat("concrete", deck, top, CONCRETE)
+	for i in deck.size():
+		var a := deck[i]
+		var b := deck[(i + 1) % deck.size()]
+		var n := _outward(deck, a, b)
+		var low := minf(terrain.height_at(a.x, a.y), terrain.height_at(b.x, b.y)) - 0.5
+		_quad("stone", _v(a, top), _v(b, top), _v(b, minf(low, top - 0.3)), _v(a, minf(low, top - 0.3)), Vector3(n.x, 0, n.y), STONE)
+	for e: Array in [[Vector2(485.5, 1160.3), Vector2(485.95, 1160.3)], [Vector2(487.85, 1160.3), Vector2(488.25, 1160.3)], [Vector2(488.25, 1160.3), Vector2(489.35, 1161.75)], [Vector2(485.5, 1160.3), Vector2(485.5, 1164.0)], [Vector2(485.5, 1164.0), Vector2(489.5, 1164.0)]]:
+		_white_bars(e[0], e[1], top)
+
+
+## Lan can ống thép trắng ngắn quanh sàn cầu trượt.
+func _white_bars(a: Vector2, b: Vector2, y: float) -> void:
+	var n := maxi(1, roundi(a.distance_to(b) / 1.3))
+	for k in n + 1:
+		_strut(_v(a.lerp(b, float(k) / n), y), _v(a.lerp(b, float(k) / n), y + 1.05), 0.06, WHITE)
+	for h: float in [0.55, 1.02]:
+		_strut(_v(a, y + h), _v(b, y + h), 0.055, WHITE)
+	_wall_hit(_v(a, y), _v(b, y), 1.1)
 
 
 func _hut(p: Vector3) -> void:
@@ -599,6 +704,7 @@ func _hut(p: Vector3) -> void:
 ## mặt cầu nhạt hơi vồng, thành trắng dày, giàn thép đỏ cam bên dưới. Cao độ ESTIMATED theo tầng nhà (3,1 m/tầng).
 func _sky_bridge(roads: Array) -> void:
 	var h := {"way/1460512340:0": [36.6, 34.8], "way/1460512343:0": [36.6, 37.0], "way/1460512341:0": [36.8, 36.8], "way/1460512342:0": [36.8, 36.8]}
+	var spans := {} # id -> [tim cầu, nửa bề rộng]: dựng tim trước để lan can chừa chỗ các nhánh gặp nhau
 	for r in roads:
 		if not h.has(r.id):
 			continue
@@ -628,7 +734,22 @@ func _sky_bridge(roads: Array) -> void:
 				line[i].y += 1.4 * sin(PI * i / (line.size() - 1.0))
 		for i in line.size(): # sườn núi cao hơn dự kiến: cầu nằm sát trên mặt đất
 			line[i].y = maxf(line[i].y, _ground(line[i]) + 0.6)
-		var half := 1.3 if r.id in ["way/1460512341:0", "way/1460512342:0"] else 2.3
+		spans[r.id] = [line, 1.3 if r.id in ["way/1460512341:0", "way/1460512342:0"] else 2.3]
+	if spans.size() == 4: # đi thử qua các chỗ rẽ: vòng tròn -> nhánh nối -> cầu chính, cả hai phía
+		var ring: PackedVector3Array = spans["way/1460512342:0"][0]
+		var link: PackedVector3Array = spans["way/1460512341:0"][0]
+		var trunk: PackedVector3Array = spans["way/1460512343:0"][0]
+		var node := 0
+		for i in trunk.size():
+			if trunk[i].distance_to(link[-1]) < trunk[node].distance_to(link[-1]):
+				node = i
+		var back := trunk.slice(1, node + 1)
+		back.reverse()
+		walk_paths.append(["Cầu Mây: vòng tròn ra cầu phía đông", ring.slice(2, 10) + link + trunk.slice(node + 1, node + 6)])
+		walk_paths.append(["Cầu Mây: vòng tròn ra cầu phía tây", ring.slice(2, 10) + link + back])
+	for id: String in spans:
+		var line: PackedVector3Array = spans[id][0]
+		var half: float = spans[id][1]
 		var e := _edges(line, half)
 		var white := Color("e9e4da")
 		var orange := Color("a94a2d")
@@ -646,10 +767,16 @@ func _sky_bridge(roads: Array) -> void:
 				var b: Vector3 = e[s][i]
 				var n := (a - line[i - 1]).normalized()
 				_quad("steel", a, b, b + dn, a + dn, n, white)
-				_bar("steel", a + Vector3.UP * 1.05, b + Vector3.UP * 1.05, 0.08, 0.06, white)
-				_bar("steel", a + Vector3.UP * 0.55, b + Vector3.UP * 0.55, 0.04, 0.04, white)
-				_bar("steel", a - n * 0.03, a + n * 0.03, 0.06, 1.05, white)
-				_wall_hit(a, b, 1.1)
+				for q in 4: # từng mét một, bỏ đoạn cắt ngang mặt cầu của nhánh khác
+					var u := a.lerp(b, q / 4.0)
+					var v := a.lerp(b, (q + 1) / 4.0)
+					if _on_span(spans, id, u) or _on_span(spans, id, v) or _on_span(spans, id, (u + v) * 0.5):
+						continue
+					_bar("steel", u + Vector3.UP * 1.05, v + Vector3.UP * 1.05, 0.08, 0.06, white)
+					_bar("steel", u + Vector3.UP * 0.55, v + Vector3.UP * 0.55, 0.04, 0.04, white)
+					if q == 0:
+						_bar("steel", a - n * 0.03, a + n * 0.03, 0.06, 1.05, white)
+					_wall_hit(u, v, 1.1)
 				var c := line[i - 1] + Vector3.DOWN * 1.7
 				var d := line[i] + Vector3.DOWN * 1.7
 				if i % 2 == 0:
@@ -657,13 +784,26 @@ func _sky_bridge(roads: Array) -> void:
 				else:
 					_strut(b + dn, c, 0.12, orange)
 			_strut(line[i - 1] + Vector3.DOWN * 1.7, line[i] + Vector3.DOWN * 1.7, 0.16, orange)
-			if i % 8 == 4 and r.id != "way/1460512340:0":
+			if i % 8 == 4 and id != "way/1460512340:0":
 				var foot := _ground(line[i]) - 1.0
 				if line[i].y - foot > 3.0 and line[i].y - foot < 60.0:
 					var t := line[i] + Vector3.DOWN * 1.7
 					for k in 4:
 						var o := Vector3(1.6 if k < 2 else -1.6, 0, 1.6 if k % 2 == 0 else -1.6)
 						_strut(t + o * 0.3, Vector3(t.x + o.x, foot, t.z + o.z), 0.22, Color("8d8f92"))
+
+
+## Điểm p có nằm trên mặt cầu của nhánh khác (cùng cao độ) không.
+func _on_span(spans: Dictionary, own: String, p: Vector3) -> bool:
+	for id: String in spans:
+		if id == own:
+			continue
+		var line: PackedVector3Array = spans[id][0]
+		for i in range(1, line.size()):
+			var q := Geometry3D.get_closest_point_to_segment(p, line[i - 1], line[i])
+			if Vector2(q.x - p.x, q.z - p.z).length() < float(spans[id][1]) - 0.05 and absf(q.y - p.y) < 1.6:
+				return true
+	return false
 
 
 # ---------- bản sao ----------
