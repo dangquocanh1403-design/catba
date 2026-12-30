@@ -13,8 +13,8 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import ConvexHull
 
 GODOT_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-# Thuyền, phà, tượng (có va chạm riêng), vách hang và đá vách, lan can lối mòn.
-SKIP = re.compile(r"Bay/(mui|kayak|ca_no|thuyen)|GiaLuan/(ca_no|@|Roro)|^Ferries/|^LanHa/Tau|/PRail|Paving_|Quay|Statue|PCaveRock|_rock$|/@")
+# Thuyền, phà, tượng, khu Cái Giá (v83) (có va chạm riêng), vách hang và đá vách, lan can lối mòn.
+SKIP = re.compile(r"^Amatina/|Bay/(mui|kayak|ca_no|thuyen)|GiaLuan/(ca_no|@|Roro)|^Ferries/|^LanHa/Tau|/PRail|Paving_|Quay|Statue|PCaveRock|_rock$|/@")
 
 
 def footprint(p):
