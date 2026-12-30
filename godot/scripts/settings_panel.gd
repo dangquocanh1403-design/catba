@@ -26,6 +26,7 @@ var _note: Label
 var _scroll: ScrollContainer
 var _tabs := {}
 var _key_buttons := {}
+var _dragging := false
 var _catching := "" # hành động đang chờ phím mới
 
 
@@ -53,6 +54,7 @@ func opened() -> void:
 
 ## GameHud.close_modal() gọi khi bảng đóng.
 func closed() -> void:
+	_dragging = false
 	_catching = ""
 	Settings.save()
 	Sounds.play("ui_dong", "GiaoDien")
@@ -276,6 +278,10 @@ func _slider(text: String, key: String, low: float, high: float, step: float, ma
 	n.custom_minimum_size.x = _u(62)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	n.text = "%d%s" % [int(s.value), mark]
+	s.drag_started.connect(func() -> void: _dragging = true)
+	s.drag_ended.connect(func(_moved: bool) -> void:
+		_dragging = false
+		Settings.save())
 	s.value_changed.connect(func(v: float) -> void:
 		n.text = "%d%s" % [int(v), mark]
 		_set_value(key, int(v))
@@ -329,7 +335,8 @@ func _set_value(key: String, value: Variant) -> void:
 		Settings.apply_sound()
 	elif key in ["toan_man_hinh", "vsync", "gioi_han_fps"]:
 		Settings.apply_window()
-	Settings.save()
+	if not _dragging: # đang kéo thanh trượt thì chờ thả tay mới ghi ra đĩa
+		Settings.save()
 	changed.emit(key)
 
 

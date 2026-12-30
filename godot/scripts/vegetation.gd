@@ -4,9 +4,9 @@ extends Node3D
 ## (provenance: "not a verified forest inventory"), không phải từng cây thật. Chia khối 250 m, 4 mức chi tiết (gần, vừa, xa, rất xa: thưa một nửa).
 
 const CHUNK := 250.0
-## Tầm (m) của bản gần và bản vừa theo mức đồ họa Thấp / Cân bằng / Cao.
-const NEAR_ENDS := [60.0, 80.0, 420.0]
-const MID_ENDS := [200.0, 300.0, 1300.0]
+## Tầm (m) của bản gần và bản vừa theo bậc: Thấp / Cân bằng / Cao trên card tích hợp / như trên đã rút một nấc / Cao trên card rời.
+const NEAR_ENDS := [60.0, 80.0, 120.0, 100.0, 420.0]
+const MID_ENDS := [200.0, 300.0, 450.0, 360.0, 1300.0]
 ## Mỗi điểm cây gốc sinh thêm EXTRA cây quanh nó (trong SPREAD m) để tán rừng dày hơn. Vẫn là minh họa.
 const EXTRA := 3
 const SPREAD := 28.0
@@ -34,17 +34,17 @@ var lc_rect := Vector4.ZERO # mép tây, mép bắc (game), rộng, cao (m)
 var blocked := {} # ô 8 m (Vector2i, tọa độ Godot) có nhà hoặc đường
 var dense_count := 0
 var _lods: Array = [[], [], [], []] # các MultiMeshInstance3D theo mức gần, vừa, xa, rất xa
-const THIN_BEGIN := [700.0, 1000.0, 3000.0] # m: từ đây chỉ vẽ nửa số cây, mỗi cây to hơn một chút
+const THIN_BEGIN := [700.0, 1000.0, 1500.0, 1200.0, 3000.0] # m: từ đây chỉ vẽ nửa số cây, mỗi cây to hơn một chút
 
 
-## Mức đồ họa (Quality): tầm của từng mức chi tiết; bóng cây chỉ từ bản gần và vừa, mức Thấp tắt bóng cây.
+## Bậc cây (Quality._reach): tầm của từng mức chi tiết; bóng cây chỉ từ bản gần và vừa, mức Thấp tắt bóng cây.
 func set_quality(level: int) -> void:
-	var ends := [NEAR_ENDS[level], MID_ENDS[level], THIN_BEGIN[level], [3000.0, 4500.0, FAR_END][level]]
+	var ends := [NEAR_ENDS[level], MID_ENDS[level], THIN_BEGIN[level], [3000.0, 4500.0, 6000.0, 5000.0, FAR_END][level]]
 	for lod in 4:
 		for m: MultiMeshInstance3D in _lods[lod]:
 			m.visibility_range_begin = 0.0 if lod == 0 else ends[lod - 1]
 			m.visibility_range_end = ends[lod]
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if lod >= 2 or (level < 2 and lod == 0) or level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if lod >= 2 or (level < 4 and lod == 0) or level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## Đánh dấu ô bị chiếm bởi nhà (polygon) và đường (dải theo bề rộng).

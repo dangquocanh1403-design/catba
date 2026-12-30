@@ -76,7 +76,9 @@ static func apply_window() -> void:
 	Engine.max_fps = int(values.gioi_han_fps)
 	if DisplayServer.get_name() == "headless":
 		return
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if on("vsync") else DisplayServer.VSYNC_DISABLED)
+	var sync := DisplayServer.VSYNC_ENABLED if on("vsync") else DisplayServer.VSYNC_DISABLED
+	if DisplayServer.window_get_vsync_mode() != sync: # đặt lại là tạo lại khung cửa sổ, chỉ làm khi thật sự đổi
+		DisplayServer.window_set_vsync_mode(sync)
 	if Engine.is_embedded_in_editor():
 		return
 	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]

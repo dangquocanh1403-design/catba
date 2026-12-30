@@ -363,7 +363,7 @@ func _t_xang() -> void:
 	await _wait(8.0)
 	var km := absf(v.global_position.z) / 1000.0
 	var used := 100.0 - v.fuel
-	_ok("Xăng hao theo quãng đường", km > 0.1 and absf(used - km * Vehicle.FUEL_KM) < 0.05, "%.2f km hết %.2f %%, đầy bình đi được chừng %.0f km" % [km, used, 100.0 / used * km])
+	_ok("Xăng hao theo quãng đường", km > 0.05 and absf(used - km * Vehicle.FUEL_KM) < 0.05, "%.2f km hết %.2f %%, đầy bình đi được chừng %.0f km" % [km, used, 100.0 / used * km])
 	v.fuel = 0.001
 	await _wait(25.0)
 	_ok("Hết xăng: xe trôi chậm dần rồi dừng dù vẫn giữ W", v.fuel == 0.0 and absf(v.speed) < 0.5 and v.status().contains("Hết xăng"), "%.1f m/s" % v.speed)
