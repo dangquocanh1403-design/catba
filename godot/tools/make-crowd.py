@@ -387,13 +387,14 @@ def build(name, c):
     atlas(c).save(OUT + "characters/crowd_%s.webp" % name, quality=88, method=4, exact=True)
     info["people"][name] = {"height": round(high - low, 2), "speed": round(speed, 2), "pupil": bool(c.get("bag")), "clips": clips, "lods": lods}
 
-names = [n for n in CAST if n in ARG.get("only", n).split(",")]
-for name in names:
-    build(name, CAST[name])
-W = len(info["bones"]) * 3
-M = np.array(rows, np.float32).reshape(-1, W, 4)
-info["matrix"] = {"width": W, "height": len(M), "data": keep(M)}
-os.makedirs(OUT + "data", exist_ok=True)
-open(OUT + "data/crowd.u8", "wb").write(bin_)
-json.dump(info, open(OUT + "data/crowd.json", "w"), separators=(",", ":"))
-print("WROTE", len(bin_), M.shape, json.dumps({k: [v["speed"], v["height"], [l["tris"] for l in v["lods"]]] for k, v in info["people"].items()}))
+if __name__ == "__main__":  # tools/make-bathers.py dùng lại các hàm ở trên
+    names = [n for n in CAST if n in ARG.get("only", n).split(",")]
+    for name in names:
+        build(name, CAST[name])
+    W = len(info["bones"]) * 3
+    M = np.array(rows, np.float32).reshape(-1, W, 4)
+    info["matrix"] = {"width": W, "height": len(M), "data": keep(M)}
+    os.makedirs(OUT + "data", exist_ok=True)
+    open(OUT + "data/crowd.u8", "wb").write(bin_)
+    json.dump(info, open(OUT + "data/crowd.json", "w"), separators=(",", ":"))
+    print("WROTE", len(bin_), M.shape, json.dumps({k: [v["speed"], v["height"], [l["tris"] for l in v["lods"]]] for k, v in info["people"].items()}))

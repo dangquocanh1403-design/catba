@@ -832,6 +832,13 @@ func _ready() -> void:
 	if park != null:
 		park.light_people([crowd, player])
 	print("Đám đông (trang trí): %d người" % crowd.count())
+	var bathers := Bathers.new() # người tắm ở các bãi biển, bãi nào gọi Bathers.fill() thì có
+	bathers.name = "Bathers"
+	bathers.player = player
+	add_child(bathers)
+	if not _args.has("no-bathers"): # để so độ nặng
+		bathers.build()
+	print("Người tắm biển (trang trí): %d người %s" % [bathers.count(), Bathers.beach_count])
 	animals = Animals.new()
 	animals.name = "Animals"
 	animals.player = player
