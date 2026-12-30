@@ -1,7 +1,7 @@
 extends SceneTree
 ## Đi bộ hết đường nối Cát Cò 1 – Cát Cò 3 bằng nhân vật thật (va chạm thật), cả hai chiều, và các nhánh xuống bãi.
 ## Thêm: ba bãi tắm và trục trung tâm Xanh Island (đài phun, vườn tròn, bậc kênh, các phố lát đá, lối dạo gạch).
-## Chạy: godot --headless --fixed-fps 60 --path . -s res://tests/check_catco.gd [-- --part=path|beach|axis|mark|town|stadium|fort|port|tung|coast|park|lanha|island|beo|gialuan|civic|petrol|khesau|bar|cafe]
+## Chạy: godot --headless --fixed-fps 60 --path . -s res://tests/check_catco.gd [-- --part=amatina|path|beach|axis|mark|town|stadium|fort|port|tung|coast|park|lanha|island|beo|gialuan|civic|petrol|khesau|bar|cafe]
 ## mark: Chợ Cát Bà và ba trường (cổng, sân, bậc, hành lang). town: mọi ngõ của tổ dân phố 3. stadium: khu thể thao. fort: Pháo đài Thần công. tung: bãi Tùng Thu. coast: đường ven biển. park: Vườn quốc gia Cát Bà. civic: trụ sở công an và bệnh viện. petrol: hai cây xăng.
 ## --only=chữ: chỉ lối có chữ đó trong tên. --share=k/n: chỉ phần k (đếm từ 0) trong n phần, để chạy song song.
 ## Lỗi khi: chân lệch khỏi mặt lối đi quá 0,6 m (rơi, bị nâng), hoặc đứng khựng quá 1,5 giây.
@@ -49,7 +49,7 @@ func _build() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--part="):
 			part = a.get_slice("=", 1)
-	if part in ["beach", "axis", "mark", "town", "stadium", "fort", "port", "tung", "coast", "park", "lanha", "island", "beo", "gialuan", "civic", "petrol", "khesau", "bar", "cafe"]:
+	if part in ["beach", "axis", "mark", "town", "stadium", "fort", "port", "tung", "coast", "park", "lanha", "island", "beo", "gialuan", "civic", "petrol", "khesau", "bar", "cafe", "amatina"]:
 		_runs = []
 	var extra: Array = []
 	if part in ["", "beach"]:
@@ -78,6 +78,9 @@ func _build() -> void:
 			extra.append([w[0], _dense(w[1])])
 		for w in _main.tung_town.walk_paths:
 			extra.append(w)
+	if part in ["", "amatina"]: # khu đô thị Cái Giá: mọi đường, cầu, lối trước nhà
+		for w in _main.amatina.walk_paths:
+			extra.append([w[0], _dense(w[1])])
 	if part in ["", "coast"]: # đường ven biển: các đoạn đường và ba chòi vọng cảnh
 		for w in _main.coast.walk_paths:
 			extra.append([w[0], _dense(w[1])])

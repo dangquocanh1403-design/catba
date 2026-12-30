@@ -46,7 +46,7 @@ const LIST := [
 	["den_truong_thpt", "Trường THPT, Mixue, Kati, Ăn Vặt", "Đến nhanh", KEY_N, ALL],
 	["den_san", "Sân vận động", "Đến nhanh", KEY_L, ALL],
 	["den_phao_dai", "Pháo đài Thần công", "Đến nhanh", KEY_P, ALL],
-	["den_tung_thu", "Bãi Tùng Thu", "Đến nhanh", KEY_T, ALL],
+	["den_tung_thu", "Bãi Tùng Thu, khu Cái Giá", "Đến nhanh", KEY_T, ALL],
 	["den_ven_bien", "Đường ven biển", "Đến nhanh", KEY_K, ALL],
 	["den_ben_beo", "Bến Bèo", "Đến nhanh", KEY_J, ALL],
 	["den_vuon", "Vườn quốc gia, Hang Quân Y", "Đến nhanh", KEY_I, ALL],

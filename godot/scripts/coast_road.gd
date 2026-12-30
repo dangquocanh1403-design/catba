@@ -28,7 +28,17 @@ var _rng := RandomNumberGenerator.new()
 static func load_road() -> Dictionary:
 	if not FileAccess.file_exists("res://data/coast_road.json"):
 		return {}
-	return JSON.parse_string(FileAccess.get_file_as_string("res://data/coast_road.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/coast_road.json"))
+	if FileAccess.file_exists("res://data/amatina.json"): # đường nhánh vào khu đô thị Cái Giá: chỉ giữ phần ngoài khu (tools/amatina.py)
+		var cut: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/amatina.json")).sides
+		var side := []
+		for r: Dictionary in d.side:
+			for p: Array in cut.get(r.id, [r.p]):
+				var q := r.duplicate()
+				q.p = p
+				side.append(q)
+		d.side = side
+	return d
 
 
 ## Nhà ven đường (footprint OSM/Overture) và cây rừng sát đường, để main.gd đưa vào lớp nhà và lớp cây chung.
@@ -385,6 +395,8 @@ func _things(leaf_mat: Material, lamp_head: Material) -> void:
 		lists[k] = []
 	for i in range(0, raw.size(), 7):
 		var s := raw[i + 5]
+		if terrain.estate != null and terrain.estate.kind(raw[i + 1], -raw[i + 3]) > 0: # đồ ven đường rơi vào khu đô thị Cái Giá
+			continue
 		lists[KINDS[int(raw[i])]].append([Transform3D(Basis(Vector3.UP, raw[i + 4]).scaled(Vector3(s, s, s)), Vector3(raw[i + 1], raw[i + 2], -raw[i + 3])), raw[i + 6]])
 	_put("CoastBarrier", _proto(_barrier), lists.barrier, _mats.concrete, 0.0, 900.0)
 	_put("CoastPlanter", _proto(_planter_box), lists.planter, _mats.wall, 0.0, 700.0)

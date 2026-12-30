@@ -48,7 +48,7 @@ float ph(vec2 p) {
 // slope: 0 phẳng .. 1 đứng. R = lát theo ảnh vệ tinh (bê tông tấm 4 m), G = sân/phố quanh nhà (lát đá 0,6 m, mọi độ dốc).
 float paved_paint(vec2 game, inout vec3 col, inout float rough, float slope, float keep, float keep_hard, inout vec3 surf) {
 	vec2 puv = vec2((game.x - paved_rect.x) / paved_rect.z, (paved_rect.y - game.y) / paved_rect.w);
-	vec3 pv = paved_rect.z > 0.0 ? textureLod(paved_tex, puv, 0.0).rgb : vec3(0.0); // B = xóm trong ngõ (tổ dân phố 3): xi măng láng, không lát đá
+	vec3 pv = paved_rect.z > 0.0 && max(abs(puv.x - 0.5), abs(puv.y - 0.5)) < 0.4995 ? textureLod(paved_tex, puv, 0.0).rgb : vec3(0.0); // B = xóm trong ngõ (tổ dân phố 3): xi măng láng, không lát đá
 	if (max(pv.r, pv.g) < 0.1) return 0.0; // rừng, núi: khỏi tính phần dưới
 	float n1 = rn(game * 0.03);
 	float n2 = rn(game * 0.21);

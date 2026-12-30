@@ -40,6 +40,7 @@ var quay_tris := PackedVector3Array() # tam giác mặt kè, cắt từ chính l
 var fine := {} # x0, zTop, step, nx, nz, sub, i0, j0, ni, nj
 var fine_m := PackedByteArray() # 3 byte mỗi đỉnh: đá, cát, chỗ trống (lối đi, sân, bãi: không trồng cây)
 var _skip := Rect2i() # ô 30 m bị mảnh 5 m thay thế (cột, hàng)
+var estate: Estate # nền khu đô thị Cái Giá ở Tùng Thu (tools/amatina.py)
 var outposts: Array[Outpost] = [] # mảnh đất chi tiết nằm rời (bến Cái Viềng)
 # Ô 30 m dọc đường ven biển và đường xuyên đảo vẽ bằng lưới 3,75 m (tools/coast_road.py, tools/island_road.py): mép ngoài trùng lưới 30 m nên không hở.
 const COAST_SUB := 8
@@ -89,6 +90,7 @@ func load_dem(manifest: Dictionary) -> void:
 	var park := ParkGround.open_park() # Vườn quốc gia Cát Bà (tools/national_park.py)
 	if park != null:
 		outposts.append(park)
+	estate = Estate.open()
 	_load_coast()
 
 
@@ -112,7 +114,7 @@ func outpost_at(x: float, z: float) -> Outpost:
 func _load_coast() -> void:
 	_coast_at.resize(width * height)
 	_coast_at.fill(-1)
-	for set_name: String in ["coast", "island", "gia_luan", "khe_sau"]: # đường ven biển, đường xuyên đảo (tools/island_road.py), đường ra bến Gia Luận (tools/gia_luan_road.py), khu tập thể Khe Sâu (tools/khe_sau.py); bộ sau đè lên ô trùng ở chỗ nối
+	for set_name: String in ["coast", "island", "gia_luan", "khe_sau", "amatina"]: # đường ven biển, đường xuyên đảo (tools/island_road.py), đường ra bến Gia Luận (tools/gia_luan_road.py), khu tập thể Khe Sâu (tools/khe_sau.py), khu đô thị Cái Giá (tools/amatina.py); bộ sau đè lên ô trùng ở chỗ nối
 		var path := "res://data/%s_" % set_name
 		if not FileAccess.file_exists(path + "cells.i16"):
 			continue
@@ -334,6 +336,8 @@ func load_focus() -> void:
 	_load_fine(raw)
 	_carve_lakes()
 	_press_coast()
+	if estate != null:
+		estate.press(self)
 
 
 ## Đầu đường ven biển nằm trong mảnh 5 m: hạ đất dưới lòng đường (và mép mảnh) để không nhô qua mặt nhựa (scripts/coast_road.gd).
@@ -717,6 +721,8 @@ func _sink_at(k: int, tx: float, tz: float) -> float:
 ## Cao độ mặt nền trơn dùng chung cho đường, vỉa hè, vạch sơn, sân, bồn cỏ (data/ground_surface.f32,
 ## tools/grade-ground.py). Lưới đất đang vẽ nằm ở đúng mặt này, riêng dưới mặt đường thấp hơn 0,15 m.
 func surface_at(x: float, z: float) -> float:
+	if estate != null and estate.has(x, z):
+		return estate.height(x, z)
 	if ground_s.is_empty():
 		return height_at(x, z)
 	var step := float(focus.step)
@@ -1197,6 +1203,8 @@ func _normal(i: int, j: int) -> Vector3:
 
 ## Độ cao mặt lưới đang vẽ tại vị trí Godot (x, z), nội suy đúng theo 2 tam giác của ô.
 func height_at(x: float, z: float) -> float:
+	if estate != null and estate.has(x, z):
+		return estate.height(x, z)
 	if not focus.is_empty():
 		var step := float(focus.step)
 		var fi := (x - float(focus.x0)) / step
