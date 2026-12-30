@@ -1013,6 +1013,7 @@ func _pavilion_things(p: Dictionary, leaf_mat: Material, car_mat: Material) -> v
 			var s := _rng.randf_range(0.5, 0.7)
 			palms.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s, s)), _v(g, _ground(_v(g, 0)) - 0.05)))
 	if young_palm and not palms.is_empty():
+		Solids.trunks(palms, 0.22, 8.0)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = young_palm

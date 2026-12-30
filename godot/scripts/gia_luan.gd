@@ -831,6 +831,7 @@ func _green(leaf_mat: Material) -> void:
 	for q: Array in site.mangroves:
 		var p := _g(q)
 		trees.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * float(q[2])), _v(p, maxf(terrain.height_at(p.x, p.y), -0.7))))
+	Solids.trunks(trees, 0.1, 2.5)
 	for lod in 3:
 		_multi("GiaLuanMangrove%d" % lod, _mangrove(lod, bark, mang_leaf), trees, 60.0, [0.0, 55.0, 190.0][lod], [55.0, 190.0, 3500.0][lod], lod < 2)
 	if palm.size() == 2:

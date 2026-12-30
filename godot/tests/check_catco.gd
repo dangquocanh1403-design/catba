@@ -126,6 +126,7 @@ func _build() -> void:
 			var kn := a.get_slice("=", 1).split("/")
 			extra = extra.filter(func(w: Array) -> bool: return extra.find(w) % int(kn[1]) == int(kn[0]))
 	for w in extra:
+		w = [w[0], Solids.dodge(w[1], 0.42)] # vòng qua cột, biển nhỏ đứng trên lối (scripts/solids.gd)
 		var r: PackedVector3Array = w[1].duplicate()
 		r.reverse()
 		_runs.append(w)

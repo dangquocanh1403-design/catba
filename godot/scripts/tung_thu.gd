@@ -1282,6 +1282,7 @@ func _plants_all() -> void:
 		pines.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * float(e[2])), _v(p, _gh(p) - 0.1)))
 	var pine_mat: ShaderMaterial = _leaf_mat.duplicate()
 	pine_mat.set_shader_parameter("tint", Vector3(0.62, 0.74, 0.62))
+	Solids.trunks(pines, 0.1, 4.0)
 	_instances("TungPines", pine, pines, pine_mat, Color.WHITE, 400.0)
 	# Cỏ cao, cây bụi, thầu dầu: taluy dưới đường, dải đất phía đông, chân vách, quanh vườn.
 	var shrubs: Array[Transform3D] = []

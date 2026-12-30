@@ -64,6 +64,7 @@ var _cafe_stops := {} # phím trường -> lần bấm gần nhất
 var small_man_bar: SmallManBar # quán Small Man Bar đối diện cổng Sun Cát Bà (tools/small_man_bar.py, scripts/small_man_bar.gd)
 var khe_sau: KheSau # khu tập thể 54 căn ở Khe Sâu (tools/khe_sau.py, scripts/khe_sau.gd)
 var port_details: PortDetails
+var solids: Solids # va chạm cho thân cây, cột, biển báo (scripts/solids.gd)
 var park: NationalPark
 var lights: StreetLights
 var player: Player
@@ -96,6 +97,7 @@ var built := false
 
 
 func _ready() -> void:
+	Solids.reset()
 	Settings.setup() # phím, âm lượng, chuột đã lưu (scripts/settings.gd, keys.gd)
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
@@ -754,6 +756,12 @@ func _ready() -> void:
 	var prof: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/road_profiles.json"))
 	features.build(layers, prof, roof_mat, pool, paving)
 	add_child(lakes)
+	# Thân cây, cột, biển báo, khối nhà vẽ gộp: chắn đường thật (scripts/solids.gd, tools/solids.py). Sau mọi phần trồng cây.
+	solids = Solids.new()
+	solids.name = "Solids"
+	add_child(solids)
+	solids.build(self, not _args.has("no-solids")) # --no-solids: để tools/solids.py dò lại từ đầu
+	print("Va chạm thêm: %d thân cây, %d khối, cột, biển báo" % [solids.trunk_count, solids.part_count])
 
 	day_night = DayNight.new()
 	day_night.sun = sun

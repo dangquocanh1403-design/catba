@@ -653,8 +653,16 @@ func _show(c: Chunk) -> void:
 		var col := CollisionShape3D.new()
 		col.shape = made.shape
 		body.add_child(col)
+		_stems(body, made.trees)
 		add_child(body)
 		c.body = body
+
+
+## Thân cây trên đảo: gốc mẫu chôn sâu 3,3 (cỡ 1) dưới mặt đất nên chỉ phần nhô lên chắn đường.
+func _stems(body: StaticBody3D, buf: PackedFloat32Array) -> void:
+	for k in range(0, buf.size(), 12):
+		var tall := buf[k + 5]
+		Solids.add_trunk(body, Vector3(buf[k + 3], buf[k + 7] + 3.1 * tall, buf[k + 11]), 0.22 * Vector2(buf[k], buf[k + 8]).length(), 2.6 * tall)
 
 
 func _exit_tree() -> void:

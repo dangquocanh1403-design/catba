@@ -2537,6 +2537,7 @@ func _big_trees(leaf_mat: Material) -> void:
 				list.append(Transform3D(Basis(Vector3.UP, float(t[5])).scaled(Vector3(float(t[3]) / R, float(t[4]) / H, float(t[3]) / R)), Vector3(t[0], y, -float(t[1]))))
 		if list.is_empty():
 			continue
+		Solids.trunks(list, 0.36, 4.0)
 		var leaf: ShaderMaterial = leaf_mat.duplicate()
 		leaf.set_shader_parameter("tint", [Vector3(1.12, 1.06, 0.95), Vector3(1.42, 1.30, 0.80), Vector3(2.7, 1.12, 0.5), Vector3(1.22, 1.16, 0.85), Vector3(1.0, 1.05, 0.85)][kind])
 		for lod in 2:

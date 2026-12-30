@@ -1247,6 +1247,7 @@ func _things(leaf_mat: Material, car_mat: Material) -> void:
 			t.basis = Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.72, 1.12))
 			t.origin.y -= 0.15
 			list.append(t)
+		Solids.trunks(list, 0.22, 8.0)
 		_multi("DuaBai", palm[0], list, 480.0, 0.0, 170.0)
 		_multi("DuaBaiXa", palm[1], list, 960.0, 170.0, 2200.0, false)
 	# bụi dứa dại, cây bụi quanh nhà

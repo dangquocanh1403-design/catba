@@ -1378,6 +1378,7 @@ func _tier_tree(lod: int, bark: Material) -> ArrayMesh:
 func _greens() -> void:
 	var bark := Pbr.surface(Pbr.L_BARK, 0.9, 0.6, 0.85)
 	var tiers := _tiers.map(func(q: Array) -> Transform3D: return Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * float(q[1])), q[0]))
+	Solids.trunks(tiers, 0.09, 5.0)
 	for lod in 2:
 		_multi("TierTrees%d" % lod, _tier_tree(lod, bark), tiers, 90.0, [0.0, 70.0][lod], [70.0, 900.0][lod])
 	_grow("Beo", _shade, _shrub)
@@ -1390,6 +1391,7 @@ func _grow(prefix: String, shade: Array, shrub: Array) -> void:
 		var k := float(q[1])
 		return Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(k, k * _rng.randf_range(0.9, 1.15), k)), q[0]))
 	if not trees.is_empty():
+		Solids.trunks(trees, 0.26)
 		for lod in 3:
 			_multi("%sShade%d" % [prefix, lod], Vegetation._tree_mesh(lod, trunk, _leaf_mat, 0), trees, 80.0, [0.0, 70.0, 260.0][lod], [70.0, 260.0, 1800.0][lod])
 	if not shrub.is_empty():

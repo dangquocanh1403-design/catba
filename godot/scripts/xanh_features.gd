@@ -961,6 +961,7 @@ func _park(pk: Dictionary, paving_mat: ShaderMaterial, street_trees: Array = [])
 			groups[key] = []
 		groups[key].append(Transform3D(Basis(Vector3.UP, float(t[3])).scaled(Vector3(sc, sc, sc)), Vector3(x, terrain.surface_at(x, z), z)))
 	for key in groups:
+		Solids.trunks(groups[key], 0.21, 3.6)
 		for lod in 2:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D

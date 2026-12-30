@@ -1,0 +1,209 @@
+class_name Solids
+extends Node3D
+## Va chạm cho những thứ nhìn thấy mà trước v82 còn đi xuyên qua được: thân cây trồng bằng MultiMesh, cột, biển báo, tường, khối nhà vẽ gộp.
+## Cây: nơi trồng gọi Solids.trunks(...) ngay lúc dựng map. Phần vẽ gộp: data/solids.json do tools/solids.py dò trên map thật.
+## Mỗi mục trong solids.json gắn với một lưới (đường dẫn node, mặt, số đỉnh); lưới đã sửa hay đã xóa thì mục đó tự bỏ qua, không để lại khối vô hình.
+
+const CELL := 48.0 # m, mỗi ô một thân tĩnh
+const TALL := 3.4 # m: thân cây chắn tới đây, tán lá phía trên vẫn chui qua được
+
+const REACH := 80.0 # m quanh người chơi có thân cây thật; ngoài tầm thì chỉ nhớ vị trí (cả đảo có hơn 370.000 cây)
+const KEEP := 140.0 # m: xa hơn thì gỡ
+
+static var _wood := {} # ô -> PackedFloat32Array [x, y, z gốc, bán kính, cao] từng cây
+static var _posts := {} # ô -> PackedFloat32Array [x, z, bán kính, cao độ gốc] cột, bảng nhỏ trong solids.json
+static var _live := {} # ô -> StaticBody3D đang có va chạm
+static var _sticks := {} # (bán kính, cao) đã làm tròn -> CylinderShape3D
+
+var main: Node
+var trunk_count := 0
+var part_count := 0
+var stale := PackedStringArray() # lưới đã đổi so với solids.json: chạy lại tools/solids.py
+var _at := Vector2i(1 << 20, 0)
+
+
+## Gọi một lần ở đầu main._ready: các danh sách là static nên phải dọn khi dựng lại cảnh.
+static func reset() -> void:
+	_wood.clear()
+	_posts.clear()
+	_live.clear()
+
+
+## Đăng ký thân cây. `radius`: bán kính thân ở tầm ngực, `height`: chiều cao thân, đều ở cỡ 1 (nhân theo cỡ từng cây).
+static func trunks(list: Array, radius: float, height := 5.0) -> void:
+	for t: Transform3D in list:
+		var o := t.origin
+		var key := Vector2i(floori(o.x / CELL), floori(o.z / CELL))
+		if not _wood.has(key):
+			_wood[key] = PackedFloat32Array()
+		_wood[key].append_array([o.x, o.y, o.z, radius * t.basis.x.length(), minf(height * t.basis.y.length(), TALL)])
+
+
+## Gắn một thân cây vào `body`. `foot`: gốc cây theo hệ của body.
+static func add_trunk(body: StaticBody3D, foot: Vector3, radius: float, height: float) -> void:
+	var key := Vector2i(clampi(roundi(radius / 0.04), 2, 30), clampi(roundi(height / 0.4), 3, 9))
+	if not _sticks.has(key):
+		var c := CylinderShape3D.new()
+		c.radius = key.x * 0.04
+		c.height = key.y * 0.4
+		_sticks[key] = c
+	var id := body.create_shape_owner(body)
+	body.shape_owner_set_transform(id, Transform3D(Basis.IDENTITY, foot + Vector3.UP * (key.y * 0.2 - 0.1)))
+	body.shape_owner_add_shape(id, _sticks[key])
+
+
+## Thân cây quanh một điểm: camera của người chơi bỏ qua để không giật mỗi khi có cái cây lọt vào giữa.
+static func near(p: Vector3) -> Array[RID]:
+	var out: Array[RID] = []
+	for x in range(floori((p.x - 9.0) / CELL), floori((p.x + 9.0) / CELL) + 1):
+		for z in range(floori((p.z - 9.0) / CELL), floori((p.z + 9.0) / CELL) + 1):
+			if _live.has(Vector2i(x, z)):
+				out.append((_live[Vector2i(x, z)] as StaticBody3D).get_rid())
+	return out
+
+
+## Nắn tuyến người đi bộ (crowd.gd) vòng qua gốc cây, chân cột; người đứng yên thì nhích ra. `wide`: nửa bề ngang người.
+static func dodge(path: PackedVector3Array, wide := 0.3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in path.size():
+		var a := path[i]
+		var b := path[mini(i + 1, path.size() - 1)]
+		var stops := [] # [vị trí dọc đoạn, điểm vòng]
+		for list: PackedFloat32Array in _around(a, b):
+			for k in range(0, list.size(), 4):
+				var c := Vector2(list[k], list[k + 1])
+				if absf(list[k + 3] - a.y) > 2.5 and absf(list[k + 3] - b.y) > 2.5:
+					continue
+				var pa := Vector2(a.x, a.z)
+				var pb := Vector2(b.x, b.z)
+				var q := Geometry2D.get_closest_point_to_segment(c, pa, pb)
+				var room := list[k + 2] + wide
+				if q.distance_to(c) >= room:
+					continue
+				var away := (q - c).normalized() if q.distance_to(c) > 0.02 else ((pb - pa).normalized().orthogonal() if pa != pb else Vector2.RIGHT)
+				var p := c + away * (room + 0.08)
+				for n in 8: # vật đứng sát nhau: lùi thêm tới khi thoát cả cụm
+					if not _tight(p, list, wide):
+						break
+					p += away * 0.12
+				if q == pa:
+					a = Vector3(p.x, a.y, p.y)
+				elif q != pb: # điểm cuối đoạn: lượt sau xử lý như điểm đầu
+					var t := pa.distance_to(q) / pa.distance_to(pb)
+					stops.append([t, Vector3(p.x, lerpf(a.y, b.y, t), p.y)])
+		stops.sort_custom(func(m: Array, n: Array) -> bool: return m[0] < n[0])
+		out.append(a)
+		for s: Array in stops:
+			out.append(s[1])
+	return out
+
+
+static func _tight(p: Vector2, list: PackedFloat32Array, wide: float) -> bool:
+	for k in range(0, list.size(), 4):
+		if Vector2(list[k], list[k + 1]).distance_to(p) < list[k + 2] + wide:
+			return true
+	return false
+
+
+## Các danh sách [x, z, bán kính, cao độ gốc] ở những ô mà đoạn a-b đi qua.
+static func _around(a: Vector3, b: Vector3) -> Array:
+	var out := []
+	for x in range(floori((minf(a.x, b.x) - 1.5) / CELL), floori((maxf(a.x, b.x) + 1.5) / CELL) + 1):
+		for z in range(floori((minf(a.z, b.z) - 1.5) / CELL), floori((maxf(a.z, b.z) + 1.5) / CELL) + 1):
+			var key := Vector2i(x, z)
+			if _posts.has(key):
+				out.append(_posts[key])
+			if _wood.has(key):
+				var w: PackedFloat32Array = _wood[key]
+				var l := PackedFloat32Array()
+				for i in range(0, w.size(), 5):
+					l.append_array([w[i], w[i + 2], w[i + 3], w[i + 1]])
+				out.append(l)
+	return out
+
+
+## `root`: main, để tìm lưới theo đường dẫn trong solids.json và biết người chơi ở đâu.
+func build(root: Node, parts := true) -> void:
+	main = root
+	process_physics_priority = -100 # trước nhân vật và xe: nhảy tới chỗ mới là có cây chắn ngay
+	for key: Vector2i in _wood:
+		trunk_count += _wood[key].size() / 5
+	if parts and FileAccess.file_exists("res://data/solids.json"):
+		_parts(root, JSON.parse_string(FileAccess.get_file_as_string("res://data/solids.json")).meshes)
+
+
+func _physics_process(_delta: float) -> void:
+	if main.player == null:
+		return
+	follow(main.player.global_position)
+
+
+## Dựng thân cây quanh `p`, gỡ ở nơi đã xa. Chỉ làm việc khi sang ô khác.
+func follow(p: Vector3) -> void:
+	var step := Vector2i(floori(p.x / 12.0), floori(p.z / 12.0))
+	if step == _at:
+		return
+	_at = step
+	var n := ceili(REACH / CELL)
+	var c := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+	for x in range(c.x - n, c.x + n + 1):
+		for z in range(c.y - n, c.y + n + 1):
+			var key := Vector2i(x, z)
+			if _wood.has(key) and not _live.has(key) and _gap(key, p) < REACH:
+				grow(key)
+	for key: Vector2i in _live.keys():
+		if _gap(key, p) > KEEP:
+			_live[key].queue_free()
+			_live.erase(key)
+
+
+static func _gap(key: Vector2i, p: Vector3) -> float:
+	var lo := Vector2(key) * CELL
+	return Vector2(p.x, p.z).distance_to(Vector2(p.x, p.z).clamp(lo, lo + Vector2(CELL, CELL)))
+
+
+func grow(key: Vector2i) -> void:
+	var body := StaticBody3D.new()
+	body.name = "Trunks_%d_%d" % [key.x, key.y]
+	var w: PackedFloat32Array = _wood[key]
+	for i in range(0, w.size(), 5):
+		add_trunk(body, Vector3(w[i], w[i + 1], w[i + 2]), w[i + 3], w[i + 4])
+	_live[key] = body
+	add_child(body)
+
+
+func _parts(root: Node, list: Array) -> void:
+	for m: Dictionary in list:
+		var mi := root.get_node_or_null(NodePath(str(m.path))) as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.mesh.get_surface_count() <= int(m.surface) or not mi.is_visible_in_tree() \
+				or (mi.mesh as ArrayMesh).surface_get_array_len(int(m.surface)) != int(m.verts):
+			stale.append(str(m.path))
+			continue
+		var body := StaticBody3D.new()
+		body.name = "Solid_" + str(mi.name).validate_node_name()
+		for b: Array in m.get("boxes", []): # x, z, góc, nửa dài, nửa rộng, đáy, đỉnh
+			var box := BoxShape3D.new()
+			box.size = Vector3(float(b[3]) * 2.0, float(b[6]) - float(b[5]), float(b[4]) * 2.0)
+			var id := body.create_shape_owner(body)
+			body.shape_owner_set_transform(id, Transform3D(Basis(Vector3.UP, float(b[2])), Vector3(b[0], (float(b[5]) + float(b[6])) * 0.5, b[1])))
+			body.shape_owner_add_shape(id, box)
+			if float(b[3]) < 0.5:
+				var key := Vector2i(floori(float(b[0]) / CELL), floori(float(b[1]) / CELL))
+				if not _posts.has(key):
+					_posts[key] = PackedFloat32Array()
+				_posts[key].append_array([b[0], b[1], Vector2(b[3], b[4]).length(), b[5]])
+			part_count += 1
+		if m.has("tris"): # khối lõm (cổng vòm, chòi, tượng): dùng đúng tam giác nhìn thấy
+			var faces := PackedVector3Array()
+			var v: Array = m.tris
+			for i in range(0, v.size(), 3):
+				faces.append(Vector3(v[i], v[i + 1], v[i + 2]))
+			var shape := ConcavePolygonShape3D.new()
+			shape.backface_collision = true
+			shape.set_faces(faces)
+			var id := body.create_shape_owner(body)
+			body.shape_owner_add_shape(id, shape)
+			part_count += 1
+		add_child(body)
+	if not stale.is_empty():
+		print("Va chạm: %d lưới đã đổi, chạy lại tools/solids.py: %s" % [stale.size(), ", ".join(stale.slice(0, 4))])

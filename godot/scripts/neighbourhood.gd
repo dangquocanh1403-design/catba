@@ -964,6 +964,7 @@ func _plants(leaf_mat: Material) -> void:
 		var list: Array = chunks[key]
 		if list.is_empty():
 			continue
+		Solids.trunks(list, 0.26)
 		for lod in 4: # 3 = bóng đổ của cây gần, dùng mẫu nhẹ nhất
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
