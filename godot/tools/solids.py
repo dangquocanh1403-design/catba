@@ -42,7 +42,7 @@ def split(tmp):
     index = json.load(open(tmp + "/tris.json"))
     raw = np.memmap(tmp + "/tris.bin", dtype="u1", mode="r")
     rows, tris = [], []
-    for mi, (path, surface, shader, off, nv, ni) in enumerate(index):
+    for mi, (path, surface, shader, off, nv, ni, _) in enumerate(index):
         if SKIP.search(path):
             continue
         v = np.frombuffer(raw[off:off + nv * 12], "f4").reshape(-1, 3).astype("f8")
@@ -138,8 +138,8 @@ def main():
     dropped = []
     for i in np.where(np.logical_or.reduce(list(kinds.values())))[0]:
         mi, x, z, ux, uz, ha, hb, lo, hi, fill, nt = rows[i]
-        path, surface, _, _, nv, _ = index[int(mi)]
-        m = out.setdefault((path, surface), {"path": path, "surface": surface, "verts": nv})
+        path, surface, _, _, nv, _, box = index[int(mi)]
+        m = out.setdefault((path, surface), {"path": path, "surface": surface, "verts": nv, "box": [round(q, 2) for q in box]})
         floor = float(probe[i, 0])
         # Khối lõm, dốc nghiêng hoặc rất rộng: hộp bao sẽ bịt cả chỗ trống, nên dùng đúng tam giác (phần dưới 3 m).
         exact = (fill < 0.6 and nt > 2 and ha > 0.5) or (fill < 0.85 and ha > 0.9 and hi - lo > 0.6) or ha > 9

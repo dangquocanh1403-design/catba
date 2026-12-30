@@ -43,6 +43,7 @@ func _walk(n: Node) -> void:
 	if n is Node3D and not n.visible:
 		return
 	if n is MeshInstance3D and n.mesh != null and n.visibility_range_begin <= 0.0:
+		var b: AABB = n.global_transform * n.mesh.get_aabb()
 		for s in n.mesh.get_surface_count():
 			var mat: Material = n.material_override if n.material_override else n.mesh.surface_get_material(s)
 			var shader := "-"
@@ -57,7 +58,7 @@ func _walk(n: Node) -> void:
 				ix = a[Mesh.ARRAY_INDEX]
 			if ix.is_empty():
 				ix = PackedInt32Array(range(v.size()))
-			_index.append([str(_main.get_path_to(n)), s, shader, _bin.get_position(), v.size(), ix.size()])
+			_index.append([str(_main.get_path_to(n)), s, shader, _bin.get_position(), v.size(), ix.size(), [b.position.x, b.position.y, b.position.z, b.end.x, b.end.y, b.end.z]])
 			_bin.store_buffer(v.to_byte_array())
 			_bin.store_buffer(ix.to_byte_array())
 	for c in n.get_children():

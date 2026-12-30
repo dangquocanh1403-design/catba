@@ -130,7 +130,7 @@ func _say(what: String, list: Array) -> void:
 func _clear() -> void:
 	var list := []
 	for c: Node in _main.get_children():
-		if not c is Crowd:
+		if not c is Crowd or c.name == &"Bathers": # người tắm biển không có va chạm, nằm cạnh gốc dừa cũng được
 			continue
 		for p: Dictionary in c._people:
 			var path: PackedVector3Array = p.path
