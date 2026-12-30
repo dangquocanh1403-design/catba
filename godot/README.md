@@ -110,3 +110,8 @@ Balo (v56): Tab mở, đóng; đựng tối đa 20 món tính tổng (`Bag.CAPAC
 - **Mũi tên lên** (đổi được trong Cài đặt): mở, cất điện thoại ở góc dưới bên phải; nhân vật cầm máy trên tay, vẫn đi và lái xe được. Bấm bằng chuột hoặc mũi tên + Enter, Backspace quay lại, Esc cất máy.
 - Có: Điện thoại, Bản đồ (chỉ đường, đi taxi), Gọi xe, Máy ảnh (có tự chụp), Ảnh, Sức khỏe, Đèn pin, Cài đặt. Ảnh lưu ở `user://anh/`.
 - Mã: `scripts/phone.gd`. Thử: `godot --headless --path . --fixed-fps 60 -s res://tests/check_phone.gd -- --new-bag` (xem hình: thêm `--part=hinh --pics=thư_mục`, chạy có màn hình).
+
+## Di chuyển của nhân vật (v75)
+
+- `scripts/player.gd`: `_move` gỡ dính (bộ va chạm của Godot đôi khi khóa cứng người nằm sát rạt tường, sàn), `_narrow` nghiêng người lách khe hẹp giữa hai nhà và đưa về chỗ thoáng nếu khe kín, `_step_up` bước lên bậc; quãng được đẩy tới khi bước bậc (`_ahead`) trừ lại vào các khung hình sau nên lên dốc, lên bậc không nhanh hơn 4,2 m/s (chạy bộ), 8,5 m/s (chạy nhanh).
+- Thử: `tests/check_jump.gd` (nhảy loạn xạ ở mọi địa danh, tìm chỗ dính) và `tests/check_pace.gd` (đo tốc độ), cách chạy ghi ở đầu tệp.

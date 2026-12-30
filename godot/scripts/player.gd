@@ -15,6 +15,12 @@ const SWIM := 2.4
 const GRAVITY := 9.8
 const TOPPLE := 13.0 # m/s: rơi chừng 8,5 m trở lên mới ngã lăn, thấp hơn thì khuỵu gối rồi đi tiếp
 const HEAVY := 7.7 # m/s: tiếp đất mạnh hơn mức này (rơi chừng 3 m) thì khuỵu gối, khựng lại
+const SKIN := 0.004 # m: khe hở giữ với tường, đất. Mức gốc 0,001 m nhỏ hơn sai số tọa độ ở xa thị trấn (Cái Viềng x = -14000), chạm tường là dính
+const WEDGED := 0.2 # giây kẹt giữa hai vách dốc, không rơi được nữa thì coi như có chỗ đứng: nhảy ra được
+const GIRTH := 0.32 # m: nửa bề ngang người
+const TALL := 1.735 # m: đúng bằng người (1,73 m), để lọt cửa thấp như cửa kho đạn pháo đài
+const SLIM := 0.15 # m: nghiêng người lách qua khe hẹp giữa hai nhà, hai vách đá
+const RESCUE := 2.5 # giây nghiêng người mà vẫn không nhích được thì trở về chỗ đứng thoáng gần nhất
 const CLIMB := Vector2(0.5, 2.05) # m: bậc, tường thấp trong khoảng này thì bám lên được (Space)
 const WALL := 7.0 # m/s: chạy hết tốc lực đâm thẳng vào tường thì khựng một nhịp, không ngã
 
@@ -45,6 +51,13 @@ var vitals: Vitals # máu, thể lực, độ no, độ khát (scripts/vitals.gd
 var riding: Node3D # thuyền (scripts/boat.gd) hoặc xe (scripts/vehicle.gd) đang lái: thuyền, xe đặt vị trí người, ở đây chỉ còn lo camera
 var ragdoll: Ragdoll # thân buông theo vật lý lúc bị văng, ngã (scripts/ragdoll.gd)
 var _col: CollisionShape3D
+var _wedge := 0.0 # giây đang rơi mà không xuống được nữa
+var _held := 0 # số khung hình liền nhau đi không được nửa quãng đáng ra phải đi
+var _ahead := 0.0 # m đã được đẩy tới trước khi bước lên bậc, trừ dần vào các khung hình sau để không chạy nhanh hơn mức thật
+var _slim := false # đang nghiêng người lách khe
+var _slim_time := 0.0
+var _slim_at := Vector3.ZERO
+var _open: Array[Vector3] = [] # vài chỗ đứng thoáng vừa đi qua, mới nhất ở cuối
 var _reel := 0.0 # giây còn khựng sau cú tiếp đất nặng, đâm tường
 var _tumble := 0.0 # giây đang trôi xuống sườn dốc đứng
 var _blow := 0.0 # cú va mạnh nhất vừa rồi khi đang ngã
@@ -58,15 +71,16 @@ var look_age := 99.0 # giây từ lần cuối xoay camera bằng chuột
 
 func _ready() -> void:
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.32
-	shape.height = 1.75
+	shape.radius = GIRTH
+	shape.height = TALL
 	var col := CollisionShape3D.new()
 	col.shape = shape
-	col.position.y = 0.875
+	col.position.y = TALL * 0.5
 	add_child(col)
 	_col = col
 	floor_max_angle = deg_to_rad(50)
 	floor_snap_length = 0.6
+	safe_margin = SKIN
 
 	_body = _make_figure()
 	add_child(_body)
@@ -305,7 +319,7 @@ func _stop_climb() -> void:
 ## Chọn động tác theo tốc độ thật, nhịp chân khớp quãng đường để bàn chân không trượt trên mặt đất.
 func _animate(delta: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).length()
-	var grounded := is_on_floor()
+	var grounded := is_on_floor() or _wedge > WEDGED
 	_air = 0.0 if grounded or swimming else _air + delta
 	var sink := 0.0
 	if swimming:
@@ -472,30 +486,140 @@ func _knocks(delta: float, rush: Vector2, falling: float) -> bool:
 func _step_up(motion: Vector3) -> void:
 	if motion.length() < 0.001:
 		return
+	if _ahead > 0.25: # đã đi trước nhiều quá (sườn dốc sát mức leo được), trả bớt rồi mới bước tiếp
+		return
 	var dir := motion.normalized()
 	var from := global_transform
-	if not test_move(from, dir * maxf(motion.length(), 0.12)):
+	var bump := KinematicCollision3D.new()
+	if not test_move(from, dir * maxf(motion.length(), 0.12), bump, 0.001, false, 6):
 		return
-	var up := Vector3.UP * STEP_UP
+	var steep := false
+	for i in bump.get_collision_count():
+		steep = steep or bump.get_normal(i).y < cos(floor_max_angle)
+	if not steep and _held < 1: # dốc đi lên được mà không bị khựng, move_and_slide tự lo; bước ở đây thì mỗi khung hình được đẩy thêm 12 cm, chạy nhanh gấp đôi
+		return
+	for lift: float in [STEP_UP, STEP_UP * 0.8, STEP_UP * 0.65]: # cửa thấp mà có bậc: nhấc cao quá thì cộc đầu, thử nhấc thấp hơn
+		if _step_onto(dir, motion.length(), lift):
+			return
+
+
+## Thử nhấc chân cao `lift` rồi đặt xuống phía trước. false: vướng, nên thử mức thấp hơn.
+func _step_onto(dir: Vector3, length: float, lift: float) -> bool:
+	var from := global_transform
+	var up := Vector3.UP * lift
 	if test_move(from, up):
-		return
+		return false
 	# Thử đặt chân xa dần: bước chéo vào góc bậc thì 12 cm chưa đủ để tới mặt bậc phẳng (từng kẹt ở hành lang trường).
 	for far: float in [0.12, 0.24, 0.36]:
-		var ahead := dir * maxf(motion.length(), far)
+		var ahead := dir * maxf(length, far)
 		if test_move(from.translated(up), ahead):
-			return
+			return false
 		var hit := KinematicCollision3D.new()
-		if not test_move(from.translated(up + ahead), -up, hit) or hit.get_normal().y < 0.7:
+		if not test_move(from.translated(up + ahead), -up, hit) or hit.get_normal().y < cos(floor_max_angle):
 			continue
-		var rise := STEP_UP - hit.get_travel().length()
+		var rise := lift - hit.get_travel().length()
 		# Phía sau chỗ đặt chân phải còn lối đi tiếp; không thì đừng đẩy tới, kẻo nhân vật leo lên bệ cột rồi đứng chôn chân (cổng vòm).
 		var clear := not test_move(from.translated(up + ahead + Vector3.UP * rise), dir * (0.3 if far < 0.2 else 0.6))
 		if far > 0.12 and not clear:
-			return
+			return true
 		if rise > 0.005:
 			global_position += Vector3.UP * (rise + 0.005) + (dir * 0.12 if clear else Vector3.ZERO)
+			if clear:
+				_ahead += 0.12
 			_lift = maxf(_lift - rise, -STEP_UP) # người nhìn thấy nhấc lên dần, không giật
+			return true
+	return true
+
+
+## Di chuyển có gỡ dính. Bộ va chạm của Godot thỉnh thoảng khóa cứng một vật nằm sát rạt mặt đất, tường: mọi hướng đều báo vướng,
+## kể cả hướng rời khỏi mặt đang chạm, nên nhân vật nhảy lên là treo giữa không trung. Gặp cảnh đó thì tách người ra vài milimét rồi đi lại ngay trong khung hình này.
+func _move(delta: float) -> void:
+	var want := velocity
+	var from := global_position
+	move_and_slide()
+	if want.length() < 0.3 or global_position.distance_to(from) > want.length() * delta * 0.1:
+		return
+	var away: Array[Vector3] = []
+	var sum := Vector3.ZERO
+	for i in get_slide_collision_count():
+		var n := get_slide_collision(i).get_normal()
+		if not away.any(func(a: Vector3) -> bool: return a.dot(n) > 0.99):
+			away.append(n)
+			sum += n
+	if away.size() > 1 and sum.length() > 0.1:
+		away.push_front(sum.normalized())
+	if away.is_empty():
+		away.append(Vector3.UP)
+	# Các mặt đang chạm không mặt nào chắn hướng đi (đứng trên sàn phẳng mà bị khóa): đi thẳng nếu phía trước trống.
+	var flat := Vector3(want.x, 0, want.z)
+	if flat.length() > 0.3 and not away.any(func(n: Vector3) -> bool: return flat.normalized().dot(n) < -0.1):
+		if not test_move(global_transform, flat * delta):
+			global_position += flat * delta
+			velocity = want
 			return
+	for n in away:
+		if _free(global_transform, n): # rời được mặt đang chạm: chỉ là tường thật chặn trước mặt, không phải dính
+			return
+	for off: float in [0.005, 0.01, 0.02, 0.04]:
+		for n in away:
+			if _free(global_transform.translated(n * off), n):
+				global_position += n * off
+				velocity = want
+				move_and_slide()
+				return
+	_squeeze(true) # kẹp thật giữa hai mặt
+
+
+func _squeeze(on: bool) -> void:
+	if on == _slim:
+		return
+	_slim = on
+	_slim_time = 0.0
+	_slim_at = global_position
+	(_col.shape as CapsuleShape3D).radius = SLIM if on else GIRTH
+
+
+## Rơi vào khe hẹp hơn thân người: nghiêng người lách ra, hết khe thì đứng thẳng lại. Khe kín hai đầu thì về chỗ thoáng vừa đi qua.
+func _narrow(delta: float, trying: bool) -> void:
+	if not _slim:
+		if _wedge > WEDGED:
+			_squeeze(true)
+		elif is_on_floor() and (_open.is_empty() or _open[-1].distance_to(global_position) > 1.5):
+			_open.append(global_position)
+			if _open.size() > 4:
+				_open.pop_front()
+		return
+	var body := CapsuleShape3D.new()
+	body.radius = GIRTH
+	body.height = TALL
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = body
+	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (TALL * 0.5 + 0.12))
+	q.exclude = [get_rid()]
+	q.collision_mask = collision_mask
+	if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		_squeeze(false)
+		return
+	if global_position.distance_to(_slim_at) > 0.4:
+		_slim_at = global_position
+		_slim_time = 0.0
+	elif trying:
+		_slim_time += delta
+	if _slim_time > RESCUE:
+		_slim_time = 0.0
+		while not _open.is_empty():
+			var spot: Vector3 = _open.pop_back()
+			var gap := spot.distance_to(global_position)
+			if gap > 1.0 and gap < 40.0:
+				global_position = spot + Vector3.UP * 0.05
+				velocity = Vector3.ZERO
+				_squeeze(false)
+				return
+
+
+func _free(at: Transform3D, dir: Vector3) -> bool:
+	var hit := KinematicCollision3D.new()
+	return not test_move(at, dir * 0.06, hit, SKIN) or hit.get_travel().dot(dir) > 0.03
 
 
 func _physics_process(delta: float) -> void:
@@ -541,7 +665,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = flat.y
 	if swimming:
 		velocity.y = (water - 0.9 - global_position.y) * 3.0
-	elif is_on_floor():
+	elif is_on_floor() or _wedge > WEDGED:
 		velocity.y = -0.5
 		if not busy and way.free and Input.is_action_pressed("nhay") and (vitals == null or (vitals.can_jump() and vitals.health > 0.0)):
 			var hold := _ledge(dir if dir.length() > 0.1 else -_body.global_basis.z)
@@ -563,8 +687,25 @@ func _physics_process(delta: float) -> void:
 	var rush := Vector2(velocity.x, velocity.z)
 	var push := fight.slide() if fight else Vector3.ZERO
 	velocity += push
-	move_and_slide()
+	var height := global_position.y
+	var pay := 0.0 # phần tốc độ ngang giữ lại để trả chỗ đã đi trước ở bậc
+	if _ahead > 0.0:
+		pay = minf(clampf(_ahead * 3.0, 0.25, 0.6), _ahead / maxf(rush.length() * delta, 0.001))
+		_ahead = maxf(_ahead - pay * rush.length() * delta, 0.0) if rush.length() > 0.3 else 0.0
+		velocity.x *= 1.0 - pay
+		velocity.z *= 1.0 - pay
+	var foot := global_position
+	_move(delta)
+	_held = _held + 1 if Vector2(global_position.x - foot.x, global_position.z - foot.z).length() < rush.length() * (1.0 - pay) * delta * 0.5 else 0
+	if pay > 0.0:
+		velocity.x /= 1.0 - pay
+		velocity.z /= 1.0 - pay
 	velocity -= push
+	# Kẹt giữa hai vách dốc: rơi mà không xuống được.
+	_wedge = _wedge + delta if not is_on_floor() and not swimming and falling >= 0.5 and height - global_position.y < 0.002 else 0.0
+	if _wedge > WEDGED:
+		falling = 0.0
+	_narrow(delta, dir.length() > 0.05 or Input.is_action_pressed("nhay"))
 	if vitals:
 		if is_on_floor() and not swimming:
 			vitals.landed(falling)
