@@ -28,6 +28,8 @@ Nhân vật (v63): đi bộ thì Space vừa nhảy vừa leo tường cao 0,5 �
 Tham số thử nghiệm (Project → Project Settings → Editor → Run → Main Run Args, hoặc dòng lệnh sau `--`):
 `--time=17:30` giờ Việt Nam, `--loc=cat-co-1`, `--at=E,N[,cao]` và `--look=E,N` (UTM 48N).
 
+Nhà bổ sung ở Tổ dân phố 3 (v79): `python3 tools/tdp3_fill.py` (trong `godot/`, vài giây), chạy sau cùng, sau mọi lần bake lại mặt đất, rồi `--import`. Bảng nhà nằm ở đầu tệp: hai nhà ở cuối ngõ phía tây và bốn nhà trên dốc phía sau. Xem nhanh riêng tổ 3: `tests/view_port.gd -- --scene=town --shots=ds.txt`.
+
 ## Cập nhật dữ liệu (khi dữ liệu bản web thay đổi)
 Chạy ở thư mục gốc dự án (cần `node_modules` của bản web):
 ```

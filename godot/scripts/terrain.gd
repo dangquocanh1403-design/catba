@@ -625,11 +625,17 @@ func _load_fine(raw: PackedFloat32Array) -> void:
 					focus_h[k] = p.h[q] - sink
 					focus_land[k] = 1 if p.h[q] > -0.2 else 0
 					focus_sand[k] = 1 if p.m[q * 3 + 1] > 127 else 0
-	# Tổ dân phố 3: nút 5 m đã được ghi sẵn vào ground_surface.f32 (tools/tdp3.py), chỉ cần nạp mảnh mịn.
+	# Tổ dân phố 3: nút 5 m lấy theo mảnh mịn, giữ độ hạ dưới lòng đường (tools/tdp3_fill.py chỉ sửa mảnh mịn, không sửa ground_surface.f32).
 	if FileAccess.file_exists("res://data/tdp3_ground.json") and FileAccess.file_exists("res://data/tdp3_fine.f32"):
 		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tdp3_ground.json"))
 		var p := _load_patch(meta, "res://data/tdp3_fine", "res://data/tdp3_cells.u8", 0.0)
 		if p != null:
+			for j in p.nj + 1:
+				for i in p.ni + 1:
+					var k: int = (p.j0 + j) * nx + p.i0 + i
+					var sink := ground_s[k] - focus_h[k]
+					ground_s[k] = p.h[j * p.sub * p.nx + i * p.sub]
+					focus_h[k] = ground_s[k] - sink
 			_patches.append(p)
 	# Pháo đài Thần công (tools/fort.py): nút 5 m lấy theo mảnh mịn, giữ độ hạ dưới lòng đường; hố pháo và hào khoét khỏi lưới.
 	if FileAccess.file_exists("res://data/fort_ground.json") and FileAccess.file_exists("res://data/fort_fine.f32"):
