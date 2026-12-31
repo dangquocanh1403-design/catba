@@ -25,7 +25,7 @@ func resize_to(unit: float) -> void:
 
 func follow(delta: float) -> void:
 	_car = ride.call() if ride.is_valid() else null
-	visible = _car != null and _car.state == Vehicle.DRIVING and _car.rider.gear != null
+	visible = _car != null and _car.state == Vehicle.DRIVING and _car.rider.gear != null and not _car.pedalled()
 	if not visible:
 		return
 	_clock += delta

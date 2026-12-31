@@ -29,8 +29,8 @@ func resize_to(unit: float) -> void:
 func follow(delta: float) -> void:
 	var was := _car
 	_car = ride.call() if ride.is_valid() else null
-	visible = _car != null
-	if _car == null:
+	visible = _car != null and not _car.pedalled()
+	if not visible:
 		return
 	_clock += delta
 	_shown = _car.fuel if _car != was else lerpf(_shown, _car.fuel, 1.0 - exp(-delta * 9.0))

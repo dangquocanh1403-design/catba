@@ -282,7 +282,7 @@ func _fall(delta: float) -> void:
 	_blow_wait -= delta
 	if _blow > 0.0 and _blow_wait <= 0.0:
 		if vitals and vitals._grace <= 0.0:
-			var ache := pow(_blow - Ragdoll.HARD, 1.35) * 2.0 * padded
+			var ache := pow(maxf(_blow - Ragdoll.HARD, 0.0), 1.35) * 2.0 * padded
 			if vitals.in_crash(): # văng khỏi xe, bị xe tông rồi lăn: tính chung với cú đâm
 				vitals.knock(ache)
 			else:
@@ -858,7 +858,7 @@ func _physics_process(delta: float) -> void:
 		if crouching or feel.drop != 0.0 or feel.side != 0.0 or feel.ahead != 0.0 or feel.twist != 0.0:
 			_drop_moves()
 		if vitals:
-			vitals.tick(delta, false, false)
+			vitals.tick(delta, riding.get("straining") == true, false) # đạp xe nước rút tốn sức như chạy
 		_probe_camera()
 		return
 	var input := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_forward", "move_back"))

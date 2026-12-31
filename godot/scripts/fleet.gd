@@ -33,9 +33,10 @@ func build(root: Node, list: Array) -> void:
 		v.road_dist = root._road_dist
 		v.sea_level = player.sea_level
 		v.launch(e[0], Color(str(e[1])) if str(e[1]).begins_with("#") else e[1], Transform3D(Basis(Vector3.UP, -deg_to_rad(float(e[4]))), Vector3(x, y, z)))
-		v.fuel = 70.0 + fposmod(cars.size() * 13.7, 30.0) # mỗi xe đậu sẵn còn 70 tới 100 % bình
+		if not v.pedalled():
+			v.fuel = 70.0 + fposmod(cars.size() * 13.7, 30.0) # mỗi xe đậu sẵn còn 70 tới 100 % bình
 		add_child(v)
-		if v.spec.bike:
+		if v.spec.bike and not v.pedalled():
 			v.keep_hat(Rider.HELMETS[(cars.size() * 5 + 2) % Rider.HELMETS.size()])
 		cars.append(v)
 
@@ -44,7 +45,7 @@ func build(root: Node, list: Array) -> void:
 func _service(v: Vehicle, delta: float) -> void:
 	var near := garages.any(func(g: Vector3) -> bool: return Vector2(g.x - v.global_position.x, g.z - v.global_position.z).length() < GARAGE)
 	var hurt := v.damage != null and (v.damage.body < 999.0 or v.damage.engine < 999.0)
-	var thirsty := v.fuel < 97.0
+	var thirsty := v.fuel < 97.0 and not v.pedalled()
 	if not near or v.damage != null and v.damage.burning or v.ruined() or not hurt and not thirsty:
 		_fixing = 0.0
 		return

@@ -155,6 +155,14 @@ Balo (v56): Tab mở, đóng; đựng tối đa 20 món tính tổng (`Bag.CAPAC
 - Nguồn: lộ trình và tên trạm tuyến 14 theo Moovit; giá vé, giờ chạy theo catbaduky.vn, quangthangcatba.com, catbaexpress.com. ESTIMATED: chỗ đứng chính xác của trạm trong phố, trạm và giá vé tuyến ven biển, trạm tuyến Vườn quốc gia, trạm nào có nhà chờ. Giãn cách 3,5 phút một chuyến là rút ngắn cho trò chơi (thật là 34 đến 45 phút).
 - Thử: `tests/check_bus.gd` (`--part=di|tuyen|hong|do`), ảnh: `tests/view_bus_trip.gd`, `tests/view_bus.gd`.
 
+## Xe đạp, bốc đầu xe máy (v97)
+
+- Hai kiểu xe đạp: `xe_dap` (xe phố khung thấp, giỏ mây) và `xe_dap_dia_hinh` (phuộc nhún, phanh đĩa). 21 chiếc đậu quanh đảo, lên xuống bằng F như mọi xe, gọi được bằng điện thoại. Không xăng, không cần mũ, không cháy nổ.
+- W đạp (18 và 23 km/h), giữ Shift nhổm người đạp nước rút (28 và 38 km/h, tốn thể lực như chạy nhanh), thôi đạp thì chân đứng yên và líp kêu, G bấm chuông. Đâm mất đà khoảng 20 km/h trở lên thì ngã.
+- Bốc đầu: mọi xe máy, đang chạy trên 8 km/h thì giữ Ctrl (`boc_dau`) cùng W. Xe tự giữ thăng bằng, vẫn lái được; nhả Ctrl, nhả ga hoặc phanh thì hạ xuống. Giữ thêm Shift thì ngửa dần, có báo trước, quá 71 độ là lật ngửa. Hằng số `LIFT*`, `CADENCE` đầu `scripts/vehicle.gd`.
+- Mẫu xe: `city_bike()`, `mountain_bike()` trong `tools/make-vehicles.py`, xong chạy `tools/make-vehicle-lods.gd`. Tiếng: `tools/make-cycle-sounds.py`. Chỗ đậu: `tests/find_parking.gd -- --xe-dap`.
+- Thử: `tests/check_cycle.gd` (không nạp bản đồ; thêm `--out=` để chụp ảnh).
+
 ## Trình tạo nhân vật (v92)
 
 - Mở game lần đầu (chưa có nhân vật) thì màn hình tạo hiện ngay sau logo. Sửa lại: **Esc** → Cài đặt → **Sửa nhân vật**. Bảy bước: giới tính, khuôn mặt, tóc và râu, dáng người, hình xăm, phụ kiện, quần áo. Kéo chuột xoay 360°, lăn chuột phóng to, A/D xoay, Ctrl+Z hoàn tác, chọn được động tác để xem đồ khi cử động.

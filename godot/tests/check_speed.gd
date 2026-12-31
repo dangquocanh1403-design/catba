@@ -40,16 +40,17 @@ func _run() -> void:
 		var v := Vehicle.new()
 		root.add_child(v)
 		v.launch(k, "vang" if k == "xe_dien" else Color.WHITE, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
-		x += 24.0
+		x += 17.0
 		await physics_frame
 		v.settle()
 		v.state = Vehicle.DRIVING
 		var top := float(v.spec.top)
+		var rush := v.pedalled() # xe đạp phải đạp nước rút mới tới tốc độ tối đa
 		var t := 0.0
 		var to60 := 0.0
 		var first := 0.0 # km/h sau 1 giây giữ ga
 		while v.speed * 3.6 < top - 0.5 and t < 70.0:
-			v.drive(DT, 1.0, 0.0)
+			v.drive(DT, 1.0, 0.0, rush)
 			t += DT
 			if to60 == 0.0 and v.speed * 3.6 >= minf(60.0, top * 0.9):
 				to60 = t
@@ -63,14 +64,14 @@ func _run() -> void:
 		var low := INF
 		var high := 0.0
 		while v.global_position.z > -2700.0 and v.speed > 1.0:
-			v.drive(DT, 1.0, 0.0)
+			v.drive(DT, 1.0, 0.0, rush)
 			low = minf(low, v.speed * 3.6)
 			high = maxf(high, v.global_position.y)
 		# Rẽ hết lái ở tốc độ tối đa rồi phanh.
 		v.global_position = Vector3(0, 0, 0)
 		var from := v.global_basis.z
 		for i in 60:
-			v.drive(DT, 1.0, 1.0)
+			v.drive(DT, 1.0, 1.0, rush)
 		var turned := rad_to_deg(from.angle_to(v.global_basis.z))
 		var at := v.global_position
 		var v0 := v.speed
@@ -81,9 +82,9 @@ func _run() -> void:
 		v.global_transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, -2700))
 		v.speed = v0
 		for i in 600:
-			v.drive(DT, 1.0, 0.0)
+			v.drive(DT, 1.0, 0.0, rush)
 		var wall := v.global_position.z - (v.spec.half as Vector3).z
-		_ok(k, absf(fastest - top) < 1.0 and first < 16.0 and (to60 > 5.0 or top < 60.0) and top <= 140.0 and low > top * 0.7 and wall > -2900.2 and high < 14.0,
+		_ok(k, absf(fastest - top) < 1.0 and first < 16.0 and (to60 > 5.0 or top < 60.0) and top <= 140.0 and low > top * (0.7 if not rush else 0.45) and wall > -2900.2 and high < 14.0,
 			"tối đa %.0f km/h sau %.1f s (%.0f m), 1 s đầu được %.0f km/h, 0-60 trong %.1f s, qua dốc chậm nhất %.0f, bay cao %.1f m, 1 s rẽ được %.0f độ, phanh %.0f m, dừng trước tường %.2f m" % [fastest, t, ran, first, to60, low, high, turned, stop, wall + 2899.0])
 		v.free()
 	await _smooth()

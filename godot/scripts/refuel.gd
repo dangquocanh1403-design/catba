@@ -751,7 +751,7 @@ func _look_around() -> Vehicle:
 	var best: Vehicle = null
 	var far := float(LONG[_held.fuel])
 	for v: Vehicle in main.fleet.cars + main.fleet.extra:
-		if v.global_position.distance_squared_to(player.global_position) > 200.0 or not _parked(v):
+		if v.global_position.distance_squared_to(player.global_position) > 200.0 or v.pedalled() or not _parked(v):
 			continue
 		if _cap_point(v).distance_to(_held.top) > float(LONG[_held.fuel]) + 0.3:
 			continue

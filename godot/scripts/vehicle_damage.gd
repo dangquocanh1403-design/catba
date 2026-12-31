@@ -94,10 +94,11 @@ func hit(dv: float, at: Vector3, n: Vector3) -> void:
 	var hurt := pow(dv - SOFT, 2.0) * WEAR
 	body = maxf(body - hurt * 0.9, 0.0)
 	var before := engine
-	engine -= hurt * lerpf(0.42, 1.0, front if not car.spec.bike else 0.7)
+	if not car.pedalled(): # xe đạp không có máy để hỏng, để cháy
+		engine -= hurt * lerpf(0.42, 1.0, front if not car.spec.bike else 0.7)
 	if before > SMOKE: # một cú đâm làm chết máy chứ không cháy ngay; đâm tiếp khi đã hỏng nặng mới cháy
 		engine = maxf(engine, DEAD * 0.6)
-	if dv > STALL and engine > DEAD:
+	if dv > STALL and engine > DEAD and not car.pedalled():
 		stalled = maxf(stalled, 1.3)
 	if engine <= 0.0 and not burning:
 		ignite()
@@ -147,6 +148,8 @@ func drop(n: String, push: Vector3) -> void:
 
 
 func ignite() -> void:
+	if car.pedalled():
+		return
 	burning = true
 	fuse = FUSE
 	engine = minf(engine, 0.0)

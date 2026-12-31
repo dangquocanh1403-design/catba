@@ -20,6 +20,8 @@ Tự dựng bằng `tools/make-vehicles.py` (Blender bpy, kèm `tools/vehicle_ki
 | `xe_cao_cao` | xe cào cào 150 | ảnh Honda CRF150L trên Wikimedia Commons |
 | `xe_ga_co` | xe ga cổ thân thép | ảnh Vespa 150 Sprint trên Wikimedia Commons |
 | `xe_ga_lon` | xe tay ga phân khối lớn | dáng chung của dòng maxi-scooter |
+| `xe_dap` | xe đạp phố khung thấp, giỏ mây trước, 26 inch | ảnh Thống Nhất New 26 và M26-01 ở dienmayxanh.com, ảnh xe đạp khung thấp có giỏ trên Wikimedia Commons |
+| `xe_dap_dia_hinh` | xe đạp địa hình 26 inch, phuộc nhún, phanh đĩa | ảnh Vivente 26F2 ở dienmayxanh.com |
 
 Ảnh ở trên chỉ để xem dáng và tỉ lệ, không chép vào game. Mẫu xe không mang tên hay logo hãng nào.
 

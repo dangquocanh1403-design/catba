@@ -56,6 +56,8 @@ func _run() -> void:
 	await _wait(0.2)
 	_ok("Phím không trùng", Keys.clash("an_toan", Keys.code("an_toan")) == "" and Keys.clash("den_truong_thcs", Keys.code("den_truong_thcs")) == "")
 	for kind: String in Vehicle.KINDS:
+		if Vehicle.KINDS[kind].has("bb"): # xe đạp không cần mũ (tests/check_cycle.gd)
+			continue
 		var v := await _car(kind)
 		var bike: bool = v.spec.bike
 		var fuel := v.fuel
