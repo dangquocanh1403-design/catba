@@ -1612,7 +1612,7 @@ func status() -> String:
 		return "Đang lên %s" % spec.name
 	if state == LEAVING:
 		return "Đang xuống xe"
-	var text := "%s  %.0f km/h%s   %s: xuống xe" % [str(spec.name).to_upper(), absf(speed) * 3.6, "  LÙI" if speed < -0.3 else "", Keys.text("xe")]
+	var text := "%s   %s: xuống xe" % [str(spec.name).to_upper(), Keys.text("xe")] # tốc độ nằm ở đồng hồ góc phải dưới (hud_speed.gd)
 	var worry := damage.words() if damage else ""
 	if fuel <= 0.0:
 		worry = "Hết %s: gọi thợ sửa xe bằng điện thoại hoặc lấy xe khác" % ("pin" if electric() else "xăng")

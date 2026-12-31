@@ -5,6 +5,7 @@ extends SceneTree
 var _m: Node
 var _p: Player
 var _out := "/tmp/lai"
+var _only := "" # --only=tên ảnh,tên ảnh
 ## [tên ảnh, địa danh, kiểu xe, giây chạy, tay lái, xoay camera (độ), lên xe dở (0..1) hoặc -1]
 const SCENES := [
 	["len-xe-dien", "xanh-square", "xe_dien", 0.0, 0.0, 40.0, 0.42],
@@ -34,6 +35,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.substr(6)
+		elif a.begins_with("--only="):
+			_only = a.substr(7)
 	DirAccess.make_dir_recursive_absolute(_out)
 	RenderingServer.render_loop_enabled = false
 	_m = load("res://scenes/main.tscn").instantiate()
@@ -50,6 +53,8 @@ func _run() -> void:
 	await _wait(0.2)
 	_p = _m.player
 	for s: Array in NEW if "--moi" in OS.get_cmdline_user_args() else SCENES:
+		if _only != "" and s[0] not in _only.split(","):
+			continue
 		_m.teleport(s[1])
 		await _wait(1.5)
 		var v: Vehicle = null

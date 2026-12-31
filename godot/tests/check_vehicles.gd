@@ -259,7 +259,8 @@ func _others() -> void:
 	var cam: float = _p.cam_distance
 	_ok("Lên từ bên trái", await _get_in(v))
 	_m._update_hud()
-	_ok("Có dòng lái xe", _m.hud.prompt.text.contains("km/h"), _m.hud.prompt.text.get_slice("\n", 0))
+	_ok("Có dòng lái xe", _m.hud.prompt.text.contains("xuống xe"), _m.hud.prompt.text.get_slice("\n", 0))
+	_ok("Đồng hồ tốc độ hiện đúng số", _m.hud.speed.visible and absf(_m.hud.speed.kmh - absf(v.speed) * 3.6) < 6.0, "kim %.1f, xe %.1f km/h" % [_m.hud.speed.kmh, absf(v.speed) * 3.6])
 	await _tap("coi")
 	_ok("Phím còi không nhặt đồ", _m.hud.modal == null and v._played.has("horn"))
 	_ok("Đèn tự theo trời tối", v.lights_on == (_m.day_night.night > 0.35), "đêm %.2f" % _m.day_night.night)

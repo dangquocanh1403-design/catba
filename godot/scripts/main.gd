@@ -855,6 +855,7 @@ func _ready() -> void:
 	add_child(fleet)
 	fleet.build(self, Fleet.read())
 	hud.fuel.ride = fleet.riding
+	hud.speed.ride = fleet.riding
 	for loc: Dictionary in locations:
 		if str(loc.get("id", "")).begins_with("cay-xang"):
 			fleet.garages.append(Geo.game_to_godot(Vector2(loc.game[0], loc.game[1])))
@@ -868,6 +869,7 @@ func _ready() -> void:
 	phone = Phone.new() # điện thoại (scripts/phone.gd)
 	phone.name = "Phone"
 	phone.setup(self, not _args.has("new-bag"))
+	hud.phone = phone
 	quality_level = Quality.load_level()
 	if _args.has("quality"):
 		quality_level = clampi(int(_args.quality), 0, 2)
