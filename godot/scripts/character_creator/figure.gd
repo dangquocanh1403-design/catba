@@ -289,6 +289,8 @@ func weights() -> Dictionary:
 func shape() -> void:
 	var w := weights()
 	for k: String in parts:
+		if (parts[k] as MeshInstance3D).skin != hair_skin and k not in ["dau", "long_may", "rau"]:
+			CharMuscle.grow(parts[k], look.get("gym", {}), info) # cơ tập gym
 		_blend(parts[k], w)
 	_fit_bones(w)
 

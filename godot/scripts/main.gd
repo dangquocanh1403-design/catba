@@ -65,6 +65,8 @@ var school_cafes: SchoolCafes # quán nước quanh ba trường (tools/school_c
 var _cafe_stops := {} # phím trường -> lần bấm gần nhất
 var small_man_bar: SmallManBar # quán Small Man Bar đối diện cổng Sun Cát Bà (tools/small_man_bar.py, scripts/small_man_bar.gd)
 var style_shops: StyleShops # cửa hàng quần áo, tiệm tóc (tools/style_shops.py, scripts/style_shops.gd)
+var gym: QuocGym # phòng gym Quốc Fitness (tools/gym.py, scripts/gym.gd)
+var gym_visit: GymVisit # tập máy, cơ to dần (scripts/gym_visit.gd)
 var style_visit: StyleVisit # đổi quần áo, tóc tại cửa hàng, có trả tiền (scripts/style_visit.gd)
 var more_schools: MoreSchools # 14 cơ sở mầm non, tiểu học, THCS khắp đảo (tools/more_schools.py, scripts/more_schools.gd)
 var khe_sau: KheSau # khu tập thể 54 căn ở Khe Sâu (tools/khe_sau.py, scripts/khe_sau.gd)
@@ -285,6 +287,11 @@ func _ready() -> void:
 	fix_rings.merge(style_data.get("trims", {}), true)
 	for k in style_data.get("rings", []):
 		Neighbourhood.keep_out.append(Geometry2D.offset_polygon(MeshKit._game_ring(k.ring), 1.2)[0])
+	var gym_data := QuocGym.load_gym() # phòng gym Quốc Fitness (tools/gym.py)
+	for id in gym_data.get("replaces", []):
+		fix_hide[id] = true
+	for k in gym_data.get("rings", []):
+		Neighbourhood.keep_out.append(Geometry2D.offset_polygon(MeshKit._game_ring(k.ring), 1.2)[0])
 	var modelled := [] # hình bao OSM của các công trình dựng riêng, chỉ để vẽ minimap
 	for b in layers.buildings:
 		if fix_hide.has(b.id):
@@ -345,7 +352,7 @@ func _ready() -> void:
 		shown.append({"id": k.id, "polygons": [[k.ring]], "model": true})
 	for k in petrol_data.get("rings", []) + cafe_data.get("rings", []):
 		shown.append({"id": k.id, "polygons": [[k.ring]], "model": true})
-	for k in bar_data.get("rings", []) + style_data.get("rings", []):
+	for k in bar_data.get("rings", []) + style_data.get("rings", []) + gym_data.get("rings", []):
 		shown.append({"id": k.id, "polygons": [[k.ring]], "model": true})
 	shown.append_array(CoastRoad.houses().filter(func(b: Dictionary) -> bool: return not fix_hide.has(b.id))) # nhà dọc đường ven biển (tools/coast_road.py)
 	shown.append_array(IslandRoad.island_houses()) # nhà dọc đường xuyên đảo (tools/island_road.py)
@@ -627,6 +634,15 @@ func _ready() -> void:
 			add_child(style_shops)
 			lights._lights.append_array(style_shops.lamps)
 			locations.append_array(style_data.places)
+		# Phòng gym Quốc Fitness trên Phố Cát Bà (tools/gym.py, scripts/gym.gd).
+		if not gym_data.is_empty():
+			gym = QuocGym.new()
+			gym.name = "QuocFitness"
+			gym.terrain = terrain
+			gym.raise_gym(gym_data, leaves, noise, car_mat)
+			add_child(gym)
+			lights._lights.append_array(gym.lamps)
+			locations.append_array(gym_data.places)
 		# Khu tái định cư (khu tập thể) Khe Sâu cạnh đường xuyên đảo (tools/khe_sau.py, scripts/khe_sau.gd).
 		if not khe_data.is_empty():
 			khe_sau = KheSau.new()
@@ -867,6 +883,8 @@ func _ready() -> void:
 		day_night.night_materials.append_array(small_man_bar.night_mats)
 	if style_shops != null:
 		day_night.night_materials.append_array(style_shops.night_mats)
+	if gym != null:
+		day_night.night_materials.append_array(gym.night_mats)
 	if more_schools != null:
 		day_night.night_materials.append_array(more_schools.night_mats)
 	if khe_sau != null:
@@ -980,6 +998,11 @@ func _ready() -> void:
 		style_visit.name = "StyleVisit"
 		add_child(style_visit)
 		style_visit.setup(self, style_shops.desks)
+	if gym != null:
+		gym_visit = GymVisit.new() # tập gym (scripts/gym_visit.gd)
+		gym_visit.name = "GymVisit"
+		add_child(gym_visit)
+		gym_visit.setup(self, gym, not _args.has("new-bag"))
 	phone = Phone.new() # điện thoại (scripts/phone.gd)
 	phone.name = "Phone"
 	phone.setup(self, not _args.has("new-bag"))
@@ -1305,6 +1328,7 @@ func edit_person(first := false, mode := "nguoi") -> CharCreator:
 	c.done.connect(func(look: Dictionary) -> void:
 		if look.is_empty():
 			return
+		look["gym"] = player.look.get("gym", {}) # sửa người, đổi giới tính không mất cơ đã tập
 		CharStore.save_look(look)
 		player.wear(look)
 		bag_world._dress())
@@ -1479,6 +1503,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if style_visit != null and walking and style_visit.take(event): # đứng ở quầy, gương, ghế cắt tóc
 		return
+	if gym_visit != null and walking and gym_visit.take(event): # đứng cạnh máy tập, đang tập
+		return
 	if refuel != null and refuel.take(event): # cầm vòi, cắm vòi, bơm; đang cầm vòi thì chặn điện thoại, lên xe
 		return
 	if atm != null and atm.take(event): # đứng trước cây ATM
@@ -1523,9 +1549,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("den_cay_xang") and petrol != null: # bấm tiếp: cây xăng Cửa hàng 69 trên đường ven biển
 		_petrol_stop = (_petrol_stop + 1) % 2
 		teleport(["cay-xang-25", "cay-xang-69"][_petrol_stop])
-	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar, cửa hàng quần áo, tiệm tóc
-		_market_stop = (_market_stop + 1) % (4 if small_man_bar != null and style_shops != null else 1)
-		teleport(["cho-cat-ba", "small-man-bar", "cua-hang-quan-ao", "tiem-toc"][_market_stop])
+	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar, cửa hàng quần áo, tiệm tóc, phòng gym
+		_market_stop = (_market_stop + 1) % (5 if small_man_bar != null and style_shops != null and gym != null else 1)
+		teleport(["cho-cat-ba", "small-man-bar", "cua-hang-quan-ao", "tiem-toc", "quoc-fitness"][_market_stop])
 	elif event.is_action_pressed("den_tung_thu"): # bấm tiếp: khu đô thị Cái Giá, đảo biệt thự
 		_tung_stop = (_tung_stop + 1) % (3 if amatina != null else 1)
 		teleport(["tung-thu", "cai-gia", "cai-gia-dao"][_tung_stop])
@@ -1697,6 +1723,8 @@ func _update_hud() -> void:
 		now = tip if tip != "" else now
 	if walking and style_visit != null and not bag_world.looking and style_visit.prompt() != "":
 		now = style_visit.prompt()
+	if walking and gym_visit != null and not bag_world.looking and gym_visit.prompt() != "":
+		now = gym_visit.prompt()
 	if walking and atm != null and not bag_world.looking:
 		var tip := atm.prompt()
 		now = tip if tip != "" else now

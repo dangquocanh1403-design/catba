@@ -216,3 +216,12 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 - Đồng hồ chỉ chạy khi đang chơi, lưu ở `user://gio-game.cfg`. Xóa tệp đó thì bắt đầu lại từ đầu.
 - Chỉnh nhanh chậm và ngày bắt đầu: `DAY_MINUTES`, `START` ở đầu `scripts/day_night.gd`. Mã cần giờ game thì dùng `day_night.unix_now()` hoặc `DayNight.stamp()`, không dùng `Time.get_unix_time_from_system()`.
 - `--time=HH:MM` và `override_hours` giữ giờ đứng yên để chụp ảnh, thử; lúc đó không ghi tệp. Thử: `tests/check_clock.gd`.
+
+## Phòng gym Quốc Fitness (v103)
+
+- Trên Phố Cát Bà (phím dấu phẩy, lần bấm cuối). 16 loại máy và tạ, 17 chỗ tập: đứng cạnh máy bấm **G** vào máy, giữ **Space** hoặc chuột trái để tập, **A / D** đổi mức tạ, **G** thôi tập. Vé 30.000 đ mỗi ngày trong game.
+- Máy nào thì nhóm cơ đó to: `KINDS` ở `scripts/gym.gd` ghi từng máy tác động nhóm nào, bao nhiêu. Cơ to dần theo số lần tập; tạ nhẹ quá thì lên ít, cơ càng to càng lên chậm và nâng được nặng hơn; một nhóm tập quá 40 lần một ngày game thì mỏi, lên chậm. Máy chạy bộ làm thon eo.
+- Mã: `scripts/gym.gd` (nhà, máy, phần cử động), `scripts/gym_pose.gd` (tư thế từng máy: hai tư thế đầu và cuối trong `POSES`), `scripts/gym_visit.gd` (tập, vé, bảng cơ; `GAIN`, `FRESH`, `TICKET` ở đầu tệp), `scripts/character_creator/muscle.gd` (làm to đúng vùng trên thân và quần áo).
+- Lưu: cơ nằm trong ngoại hình (`look.gym`, 0..1 mỗi nhóm) nên theo nhân vật, đi qua `CharStore.pack/clean`; vé, độ mỏi trong ngày, mức tạ ở `user://gym.json`. **Sau này có máy chủ thì máy chủ phải tự tính cơ, không tin số từ máy người chơi.**
+- Dữ liệu: `tools/gym.py` → `data/gym.json`, rồi chạy lại `tools/solids.py`. Vị trí, giá, cách bày là tự đặt.
+- Thử: `tests/view_gym.gd` (thử cả 16 máy, dưới một phút; `--out=` chụp tư thế, `--room` chụp phòng), `tests/check_catco.gd -- --part=gym`.
