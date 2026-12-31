@@ -9,7 +9,7 @@ const PEAK := {"bien": 0.75, "chim": 0.8, "de": 0.7, "gio": 0.7, "may_thuyen": 0
 const RINGS := [[12.0, 0.4], [35.0, 0.3], [80.0, 0.2], [160.0, 0.1]] # nghe sóng: [bán kính dò nước m, trọng số]
 const RAYS := 12
 ## Lúc bàn chân chạm đất trong mỗi vòng động tác (đo từ xương bàn chân của characters/player.glb).
-const TOUCH := {"di": [0.99, 0.49], "chay_cham": [0.02, 0.52], "chay": [0.0, 0.53]}
+const TOUCH := {"di": [0.99, 0.49], "chay_cham": [0.02, 0.52], "chay": [0.02, 0.52], "ngoi_di": [0.02, 0.52]}
 
 static var _one: Sounds # để nơi khác gọi Sounds.play("...")
 
@@ -262,13 +262,18 @@ func _feet(delta: float) -> void:
 	if clip == _gait:
 		for t: float in TOUCH[clip]:
 			if fposmod(now - t, 1.0) < fposmod(_phase - t, 1.0) and fposmod(now - _phase, 1.0) < 0.5:
-				_step({"di": 0.4, "chay_cham": 0.6, "chay": 0.85}[clip])
+				_step({"di": 0.4, "chay_cham": 0.6, "chay": 0.85, "ngoi_di": 0.16}[clip])
 	_gait = clip
 	_phase = now
 
 
 func _step(volume: float) -> void:
 	play("chan_%s_%d" % [ground(), _rng.randi_range(1, 5)], "HanhDong", volume, _rng.randf_range(0.93, 1.07))
+
+
+## Mặt dưới chân người chơi, để nơi khác hỏi (bụi lúc tiếp đất). Không có map thì coi như nền cứng.
+static func under() -> String:
+	return _one.ground() if is_instance_valid(_one) and is_instance_valid(_one.player) else "da"
 
 
 ## Mặt đang giẫm: da (đường, sân, bậc), co (cỏ, đất rừng), cat (bãi cát), go (cầu phao, bè, sàn thuyền).

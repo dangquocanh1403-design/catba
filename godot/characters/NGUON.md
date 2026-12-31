@@ -46,3 +46,7 @@ Dựng bằng `tools/make-bathers.py`, vẽ bằng `scripts/bathers.gd`. Có 9 k
 | Thân hình, xương, da, mắt, lông mày, tóc, áo thun, quần (cắt thành quần đùi) | MakeHuman / MPFB và gói `legacy-mh_system_CC0.zip` như trên | CC0 1.0 |
 | Động tác đứng, nói chuyện, đi, chạy, bơi, đứng nước, quỳ | Universal Animation Library như trên | CC0 1.0 |
 | Động tác té nước, tung bóng, ngồi, nằm, vịn phao; áo phao, phao tròn, bóng, khăn, lâu đài cát | tự dựng trong dự án | của dự án |
+
+# Nguồn động tác chạy, nhảy, ngồi (characters/move.res)
+
+Dựng bằng `tools/make-move-anims.gd`: chạy bước nhỏ, chạy nhanh, nhảy lúc chạy, rơi cao, phanh gấp, lộn người, ngồi, đi khom đều tự đặt cho dự án. Lấy cảm giác di chuyển của GTA V làm mẫu, không dùng tệp hay động tác nào của game đó.

@@ -19,6 +19,7 @@ const LIST := [
 	["chay_nhanh", "Chạy nhanh / ga mạnh (giữ)", "Di chuyển", KEY_SHIFT, ALL],
 	["di_bo", "Đi thong thả (giữ)", "Di chuyển", KEY_CTRL, WALK],
 	["nhay", "Nhảy, leo / phanh xe", "Di chuyển", KEY_SPACE, WALK | DRIVE],
+	["ngoi", "Ngồi xuống / đứng lên", "Di chuyển", KEY_C, WALK],
 	["danh", "Đấm / đá (giữ)", "Hành động", MOUSE | MOUSE_BUTTON_LEFT, WALK],
 	["do_don", "Đỡ đòn, thủ thế (giữ)", "Hành động", MOUSE | MOUSE_BUTTON_RIGHT, WALK],
 	["xoay_chuot", "Hiện/ẩn con trỏ chuột", "Di chuyển", KEY_Z, ALL],
@@ -40,7 +41,7 @@ const LIST := [
 	["chup_anh", "Chụp ảnh", "Màn hình", KEY_F12, ALL],
 	["gio_tien", "Cho giờ trôi nhanh hơn", "Màn hình", KEY_BRACKETRIGHT, ALL],
 	["gio_lui", "Cho giờ trôi ngược lại", "Màn hình", KEY_BRACKETLEFT, ALL],
-	["den_cho", "Chợ Cát Bà, Small Man Bar", "Đến nhanh", KEY_C, ALL],
+	["den_cho", "Chợ Cát Bà, Small Man Bar", "Đến nhanh", KEY_COMMA, ALL],
 	["den_truong_th", "Trường Nguyễn Văn Trỗi, quán nước mía", "Đến nhanh", KEY_V, ALL],
 	["den_truong_thcs", "Trường THCS, trà đá, Long Coffee", "Đến nhanh", KEY_B, ALL],
 	["den_truong_thpt", "Trường THPT, Mixue, Kati, Ăn Vặt", "Đến nhanh", KEY_N, ALL],
@@ -67,7 +68,7 @@ const LIST := [
 	["den_10", "Địa danh số 10", "Đến nhanh", KEY_0, ALL],
 ]
 const NAMES := {KEY_SPACE: "Space", KEY_SHIFT: "Shift", KEY_CTRL: "Ctrl", KEY_ALT: "Alt", KEY_TAB: "Tab", KEY_ENTER: "Enter", KEY_BACKSPACE: "Backspace",
-	KEY_UP: "Mũi tên lên", KEY_DOWN: "Mũi tên xuống", KEY_LEFT: "Mũi tên trái", KEY_RIGHT: "Mũi tên phải"}
+	KEY_UP: "Mũi tên lên", KEY_DOWN: "Mũi tên xuống", KEY_LEFT: "Mũi tên trái", KEY_RIGHT: "Mũi tên phải", KEY_COMMA: "Dấu phẩy (,)"}
 const MICE := {MOUSE_BUTTON_LEFT: "Chuột trái", MOUSE_BUTTON_RIGHT: "Chuột phải", MOUSE_BUTTON_MIDDLE: "Chuột giữa", MOUSE_BUTTON_XBUTTON1: "Chuột cạnh 1", MOUSE_BUTTON_XBUTTON2: "Chuột cạnh 2"}
 const MOUSE := 1 << 40 # mã nút chuột cất chung một số nguyên với mã phím
 
@@ -80,6 +81,10 @@ static func setup(saved: Dictionary) -> void:
 		if not InputMap.has_action(r[0]):
 			InputMap.add_action(r[0], 0.2)
 		_put(r[0], int(saved.get(r[0], r[3])))
+	# Phím mới thêm ở bản sau mà trùng phím người chơi đã tự đặt: phím tự đặt được giữ, việc mới để trống chờ gán trong Cài đặt.
+	for r: Array in LIST:
+		if not saved.has(r[0]) and saved.has(clash(r[0], code(r[0]))):
+			_put(r[0], 0)
 
 
 static func _put(action: String, code: int) -> void:

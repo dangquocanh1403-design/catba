@@ -1,16 +1,30 @@
 class_name Player
 extends CharacterBody3D
-## Nhân vật đi bộ góc nhìn thứ ba. Phím mặc định (đổi được, scripts/keys.gd): WASD chạy bước nhỏ theo hướng camera, giữ Ctrl đi bộ, Shift chạy nhanh, Space nhảy, chuột xoay camera,
+## Nhân vật đi bộ góc nhìn thứ ba. Phím mặc định (đổi được, scripts/keys.gd): WASD chạy bước nhỏ theo hướng camera, giữ Ctrl đi bộ, Shift chạy nhanh, Space nhảy, C ngồi, chuột xoay camera,
 ## lăn chuột kéo gần/xa. Va chạm với mặt đất, nhà, quảng trường. Xuống nước sâu thì bơi trên mặt nước.
 
 const WALK := 4.2
 const STEP_UP := 0.32 # m: gờ, bó vỉa thấp hơn mức này thì tự bước qua, không bị khựng
 const RUN := 8.5
 const STROLL := 1.6 # giữ Ctrl: đi bộ thong thả
-const ACCEL := 22.0 # m/s²: lấy đà và dừng mềm, không bật tắt tức thì
+const SNEAK := 1.7 # đang ngồi mà đi: khom người bước
+const ACCEL := 22.0 # m/s²: nhấc bước đầu tiên, và lúc đánh nhau, bơi
+# Chạy có đà (kiểu GTA V): mấy bước đầu nhanh rồi lên tốc độ từ từ, dừng thì trượt thêm một đoạn, rẽ thì đi vòng cung chứ không đổi hướng tức thì.
+const PICKUP := 13.0 # m/s²: lấy đà tới tốc độ chạy bước nhỏ
+const SPRINT_UP := 6.0 # m/s²: từ chạy bước nhỏ lên chạy nhanh
+const BRAKE := 17.0 # m/s²: buông phím thì dừng
+const PLANT := 27.0 # m/s²: quay ngược lại lúc chạy nhanh, chống chân hãm
+const VEER := Vector2(10.0, 4.8) # rad/s: rẽ nhanh nhất lúc chạy bước nhỏ, lúc chạy nhanh
+const ABOUT := 2.1 # rad: đổi hướng gắt hơn mức này là quay ngược
+const DRIFT := 4.5 # m/s²: ở trên không chỉ chỉnh hướng được chút ít
 ## Tốc độ (m/s) mà bàn chân vừa khớp mặt đất khi phát động tác ở tốc độ gốc.
-const STRIDE := {"di": 1.35, "chay_cham": 4.3, "chay": 9.0}
-const JUMP := 4.8
+const STRIDE := {"di": 1.35, "chay_cham": 4.2, "chay": 8.5, "ngoi_di": 1.7}
+const JUMP := 5.4
+const HOP := 12.5 # m/s²: sức hút trong cú nhảy, gọn hơn rơi tự do; bật cao vẫn khoảng 1,17 m
+const LOAD := Vector2(0.07, 0.04) # giây nhún lấy đà trước khi bật: đứng yên, đang chạy
+const AGAIN := 0.22 # giây chân chạm đất trước khi nhảy tiếp được
+const ROLL := 0.80 # giây lộn người khi rơi cao lúc đang chạy
+const LOW := 1.18 # m: cao người lúc ngồi
 const SWIM := 2.4
 const GRAVITY := 9.8
 const TOPPLE := 13.0 # m/s: rơi chừng 8,5 m trở lên mới ngã lăn, thấp hơn thì khuỵu gối rồi đi tiếp
@@ -58,6 +72,8 @@ var _slim := false # đang nghiêng người lách khe
 var _slim_time := 0.0
 var _slim_at := Vector3.ZERO
 var _open: Array[Vector3] = [] # vài chỗ đứng thoáng vừa đi qua, mới nhất ở cuối
+var _lodged := 0.0 # giây bấm đi mà không nhích được
+var _lodged_at := Vector3.ZERO
 var _reel := 0.0 # giây còn khựng sau cú tiếp đất nặng, đâm tường
 var _tumble := 0.0 # giây đang trôi xuống sườn dốc đứng
 var _blow := 0.0 # cú va mạnh nhất vừa rồi khi đang ngã
@@ -66,6 +82,16 @@ var _eye := 1.55 # độ cao camera nhìn vào
 var _trauma := 0.0 # rung camera 0..1
 var _rise := {} # đang bám leo: from, to, t, time, edge
 var _grip: RidePose # tay bám mép tường
+var crouching := false # đang ngồi (C)
+var feel: MoveFeel # thân ngả theo đà, chùng gối (scripts/move_feel.gd)
+var _load := -1.0 # giây còn nhún trước khi bật
+var _ground_time := 1.0 # giây đã đứng trên đất
+var _roll := 0.0 # giây còn lộn
+var _roll_way := Vector3.ZERO
+var _skid := 0.0 # giây còn chống chân hãm
+var _leap := "" # động tác của cú nhảy này
+var _wide := 0.0 # độ góc nhìn mở thêm lúc chạy nhanh
+var _dip := 0.0 # camera chùng xuống khi tiếp đất
 var look_age := 99.0 # giây từ lần cuối xoay camera bằng chuột
 
 
@@ -104,7 +130,16 @@ func _make_figure() -> Node3D:
 	model.rotation.y = PI # mô hình nhìn về +Z, nhân vật đi về -Z
 	root.add_child(model)
 	_anim = model.find_children("*", "AnimationPlayer", true, false)[0]
-	for n in ["dung", "di", "chay_cham", "chay", "roi", "boi", "boi_dung"]:
+	# Chạy, nhảy lúc chạy, lộn, phanh, ngồi: characters/move.res (tools/make-move-anims.gd); "chay", "chay_cham" thay bản cũ cùng tên.
+	var moves: AnimationLibrary = load("res://characters/move.res")
+	var lib: AnimationLibrary = _anim.get_animation_library("").duplicate()
+	for n in moves.get_animation_list():
+		if lib.has_animation(n):
+			lib.remove_animation(n)
+		lib.add_animation(n, moves.get_animation(n))
+	_anim.remove_animation_library("")
+	_anim.add_animation_library("", lib)
+	for n in ["dung", "di", "roi", "boi", "boi_dung"]:
 		_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -124,6 +159,8 @@ func _make_figure() -> Node3D:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_anim.play("dung")
 	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	feel = MoveFeel.new()
+	sk.add_child(feel)
 	_grip = RidePose.new()
 	sk.add_child(_grip)
 	ragdoll = Ragdoll.new()
@@ -150,6 +187,7 @@ func fall_down(vel: Vector3, from: CollisionObject3D, spin := Vector3.INF) -> vo
 	_col.set_deferred("disabled", true)
 	velocity = vel
 	_jumping = false
+	_drop_moves()
 	_blow = 0.0
 	_blow_wait = 0.0
 	_reel = 0.0
@@ -165,8 +203,56 @@ func stand_now() -> void:
 	if ragdoll:
 		ragdoll.stop()
 	_stop_climb()
+	_drop_moves()
 	_reel = 0.0
 	_col.set_deferred("disabled", false)
+
+
+## Bỏ dở cú nhún, lộn, hãm, ngồi: thân người sắp do việc khác giữ (ngã, leo, lên xe, dịch chuyển).
+func _drop_moves() -> void:
+	_load = -1.0
+	_roll = 0.0
+	_skid = 0.0
+	_set_low(false)
+	if feel:
+		feel.calm()
+
+
+# ---------- ngồi ----------
+
+func _set_low(on: bool) -> void:
+	if crouching == on:
+		return
+	crouching = on
+	(_col.shape as CapsuleShape3D).height = LOW if on else TALL
+	_col.position.y = (LOW if on else TALL) * 0.5
+
+
+## Phía trên có đủ chỗ để đứng thẳng không (gầm bàn, gầm cầu thang thì không).
+func _headroom() -> bool:
+	var body := CapsuleShape3D.new()
+	body.radius = SLIM if _slim else GIRTH - 0.02
+	body.height = TALL - 0.1
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = body
+	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (TALL * 0.5 + 0.06))
+	q.exclude = [get_rid()]
+	q.collision_mask = collision_mask
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Bấm C: ngồi xuống, bấm lần nữa (hoặc nhảy, chạy nhanh) thì đứng lên.
+func toggle_crouch() -> void:
+	if crouching:
+		stand_up()
+	elif riding == null and not swimming and not fallen() and _rise.is_empty() and is_on_floor() and _roll <= 0.0 and _load < 0.0:
+		_set_low(true)
+
+
+func stand_up() -> bool:
+	if crouching and _headroom():
+		_set_low(false)
+	return not crouching
 
 
 func shake(power: float) -> void:
@@ -277,6 +363,7 @@ func _start_climb(to: Vector3) -> void:
 	var flat := Vector3(way.x, 0, way.z).normalized()
 	_rise = {"from": global_position, "to": to, "t": 0.0, "time": 0.42 + way.y * 0.34, "dir": flat}
 	_col.disabled = true
+	_drop_moves()
 	velocity = Vector3.ZERO
 	_body.rotation.y = atan2(-flat.x, -flat.z)
 	_play("nhay", 0.1, 0.7)
@@ -328,20 +415,37 @@ func _animate(delta: float) -> void:
 		else:
 			_play("boi_dung", 0.4)
 			sink = -0.5 # đứng nước: nước ngang vai
+	elif _roll > 0.0:
+		_play("lan", 0.08, _anim.get_animation("lan").length / ROLL)
 	elif _air > 0.0 and (_jumping or _air > 0.18):
-		if not (_jumping and _anim.current_animation == "nhay"):
+		if velocity.y < -7.5 and _air > 0.55: # rơi cao: tay quạt, chân đạp
+			_play("roi_cao", 0.3, 1.15)
+		elif not (_jumping and _anim.current_animation == _leap):
 			_play("roi", 0.25)
 	elif fight and fight.acting(flat):
 		pass
+	elif _load >= 0.0:
+		pass
+	elif _skid > 0.0 and flat > 0.6:
+		_play("phanh", 0.09, 1.0)
 	elif grounded or _air < 0.18:
 		if _jumping and grounded:
 			_jumping = false
-			if flat < 0.5:
-				_play("tiep_dat", 0.08, 1.6)
-		if flat > 0.3:
-			var gait := "chay" if flat > 6.2 else ("chay_cham" if flat > 2.6 else "di")
-			_play(gait, 0.22, clampf(flat / STRIDE[gait], 0.5, 1.6))
-		elif _anim.current_animation != "tiep_dat":
+			if flat < 0.5 and not crouching:
+				_play("tiep_dat", 0.08, 2.2)
+		if crouching:
+			if flat > 0.25:
+				_play("ngoi_di", 0.22, clampf(flat / STRIDE["ngoi_di"], 0.5, 1.6))
+			else:
+				_play("ngoi", 0.25)
+		elif flat > 0.3:
+			# Đi, chạy bước nhỏ, chạy nhanh: ngưỡng lên cao hơn ngưỡng xuống để không đổi qua đổi lại.
+			var now := _anim.current_animation
+			var gait := "chay" if flat > (5.6 if now == "chay" else 6.2) else ("chay_cham" if flat > (2.2 if now in ["chay_cham", "chay"] else 2.6) else "di")
+			_play(gait, 0.25 if now != "lan" else 0.16, clampf(flat / STRIDE[gait], 0.5, 1.6))
+		elif _anim.current_animation == "phanh" or _anim.current_animation == "tiep_dat":
+			pass # để người đứng thẳng lại cho hết động tác
+		else:
 			_play("dung", 0.25)
 	_sink = lerpf(_sink, sink, minf(1.0, delta * 4.0))
 	_lift = lerpf(_lift, 0.0, minf(1.0, delta * 12.0))
@@ -355,7 +459,7 @@ func _play(clip: String, blend: float, speed := 1.0) -> void:
 		return
 	# Đổi giữa đi / chạy chậm / chạy nhanh: giữ đúng pha bước chân.
 	var phase := -1.0
-	if STRIDE.has(clip) and STRIDE.has(_anim.current_animation):
+	if STRIDE.has(clip) and STRIDE.has(_anim.current_animation) and _anim.current_animation_length > 0.0:
 		phase = _anim.current_animation_position / _anim.current_animation_length
 	_anim.play(clip, blend)
 	if phase >= 0.0:
@@ -381,6 +485,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			cam_distance = maxf(cam_distance - 0.7, 1.8)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			cam_distance = minf(cam_distance + 0.7, 18.0)
+	elif event.is_action_pressed("ngoi") and not event.is_echo():
+		if riding == null and (vitals == null or vitals.health > 0.0):
+			toggle_crouch()
 	elif event.is_action_pressed("xoay_chuot"):
 		free_mouse = not free_mouse
 	elif event is InputEventMouseMotion and _captured:
@@ -414,8 +521,20 @@ func _process(delta: float) -> void:
 	if not camera or not camera.current:
 		return
 	look_age += delta
-	_eye = lerpf(_eye, 0.75 if fallen() and not ragdoll.rising else 1.55, 1.0 - exp(-delta * 4.0))
-	var target := global_position + Vector3(0, _eye, 0)
+	var low := 0.75 if fallen() and not ragdoll.rising else (1.05 if crouching or _roll > 0.15 else 1.55)
+	_eye = lerpf(_eye, low, 1.0 - exp(-delta * (4.0 if low < 1.0 else 7.0)))
+	if riding == null: # chạy nhanh thì góc nhìn mở ra một chút (lái xe tự lo góc nhìn riêng: vehicle.gd)
+		var rush := Vector2(velocity.x, velocity.z).length() if not fallen() else 0.0
+		var wide := 6.0 * smoothstep(WALK + 0.6, RUN, rush)
+		if absf(wide - _wide) > 0.01 or _wide > 0.0:
+			_wide = lerpf(_wide, wide, 1.0 - exp(-delta * 3.5))
+			if _wide < 0.02 and wide == 0.0:
+				_wide = 0.0
+			camera.fov = Settings.number("goc_nhin") + _wide
+	else:
+		_wide = 0.0
+	_dip = lerpf(_dip, 0.0, 1.0 - exp(-delta * 7.0))
+	var target := global_position + Vector3(0, _eye - _dip, 0)
 	if _arm.global_position.distance_to(target) > 12.0:
 		snap_camera()
 	var k := 1.0 - exp(-delta * 16.0)
@@ -456,12 +575,26 @@ func _knocks(delta: float, rush: Vector2, falling: float) -> bool:
 			Sounds.play("nga", "HanhDong", 0.9)
 			shake(0.45)
 			return true
+		if falling > HEAVY and rush.length() > 3.4 and not crouching: # đang có đà: lộn một vòng rồi chạy tiếp
+			_roll = ROLL
+			_roll_way = Vector3(rush.x, 0, rush.y).normalized()
+			_jumping = false
+			_body.rotation.y = atan2(-_roll_way.x, -_roll_way.z)
+			_anim.stop(true)
+			_play("lan", 0.06, _anim.get_animation("lan").length / ROLL)
+			Sounds.play("nga", "HanhDong", 0.45, 1.15)
+			_puff(0.8)
+			_dip = 0.12
+			shake(0.2)
+			return false
 		if falling > HEAVY:
 			_reel = remap(falling, HEAVY, TOPPLE, 0.2, 0.7)
 			velocity.x *= 0.3
 			velocity.z *= 0.3
 			_anim.stop()
 			_play("tiep_dat", 0.05, 1.2)
+			_puff(1.0)
+			_dip = 0.2
 			shake(0.18)
 			return false
 	elif is_on_wall_only() and falling > 5.0 and get_wall_normal().y > 0.15: # trôi xuống sườn dốc đứng: không giữ được chân thì lăn
@@ -480,6 +613,68 @@ func _knocks(delta: float, rush: Vector2, falling: float) -> bool:
 				Sounds.play("nga", "HanhDong", 0.3, 1.3)
 				_reel = 0.18
 	return false
+
+
+## Vận tốc ngang của nhịp này. `want`: vận tốc muốn đạt.
+func _drive(v: Vector2, want: Vector2, delta: float, ground: bool) -> Vector2:
+	var s := v.length()
+	var t := want.length()
+	if not ground:
+		if t < 0.1: # buông phím giữa không trung: vẫn bay tới theo đà
+			return v
+		return v.move_toward(want.normalized() * (maxf(t, s) if v.dot(want) > 0.0 else t), DRIFT * delta)
+	if t < 0.05:
+		if s > 6.0 and _skid <= 0.0:
+			_brake(0.36)
+		return v.move_toward(Vector2.ZERO, BRAKE * delta)
+	if s < 1.2:
+		return v.move_toward(want, ACCEL * delta)
+	var turn := v.angle_to(want)
+	if absf(turn) > ABOUT:
+		if s > 5.0 and _skid <= 0.0:
+			_brake(0.34)
+		return v.move_toward(want, PLANT * delta)
+	# Rẽ: chạy càng nhanh vòng càng rộng, rẽ gắt thì chậm lại.
+	var most := lerpf(VEER.x, VEER.y, smoothstep(WALK, RUN, s)) * delta
+	var goal := t * (1.0 - 0.3 * clampf((absf(turn) - 0.35) / 1.4, 0.0, 1.0))
+	s = move_toward(s, goal, (PICKUP if s < WALK else SPRINT_UP) * delta if goal > s else BRAKE * 0.6 * delta)
+	return want.normalized().rotated(-turn + clampf(turn, -most, most)) * s
+
+
+## Chống chân hãm lúc đang chạy nhanh.
+func _brake(time: float) -> void:
+	_skid = time
+	if _anim.current_animation == "phanh":
+		_anim.stop(true)
+	_puff(0.45)
+
+
+## Bụi dưới chân: cát, đất thì có, đường nhựa và sân lát thì gần như không.
+func _puff(power: float) -> void:
+	var kind := Sounds.under()
+	if kind == "cat":
+		Smash.dust(global_position + Vector3.UP * 0.08, power * 0.5, Color(0.80, 0.72, 0.56, 0.4))
+	elif kind == "co":
+		Smash.dust(global_position + Vector3.UP * 0.08, power * 0.35, Color(0.50, 0.44, 0.33, 0.28))
+	elif power > 0.7:
+		Smash.dust(global_position + Vector3.UP * 0.08, power * 0.2, Color(0.62, 0.60, 0.57, 0.16))
+
+
+func _launch(rush: float) -> void:
+	_load = -1.0
+	velocity.y = JUMP
+	_jumping = true
+	_leap = "nhay"
+	if rush > 2.6: # bật bằng chân đang ở sau, chân kia co lên trước
+		var phase := _anim.current_animation_position / _anim.current_animation_length if STRIDE.has(_anim.current_animation) else 0.0
+		_leap = "nhay_chay_p" if phase < 0.42 or phase > 0.92 else "nhay_chay_t"
+		_anim.speed_scale = 1.15
+		_anim.play(_leap, 0.1)
+		_anim.seek(0.0)
+	else:
+		_anim.speed_scale = 1.0
+		_anim.play("nhay", 0.08)
+		_anim.seek(0.25) # đoạn nhún đã diễn ra trong lúc chờ bật
 
 
 ## Bước qua gờ thấp phía trước (bó vỉa, mép sân): phía trước vướng nhưng cao thêm STEP_UP thì trống và có chỗ đứng.
@@ -581,6 +776,7 @@ func _squeeze(on: bool) -> void:
 
 ## Rơi vào khe hẹp hơn thân người: nghiêng người lách ra, hết khe thì đứng thẳng lại. Khe kín hai đầu thì về chỗ thoáng vừa đi qua.
 func _narrow(delta: float, trying: bool) -> void:
+	_unwall(delta, trying)
 	if not _slim:
 		if _wedge > WEDGED:
 			_squeeze(true)
@@ -591,10 +787,10 @@ func _narrow(delta: float, trying: bool) -> void:
 		return
 	var body := CapsuleShape3D.new()
 	body.radius = GIRTH
-	body.height = TALL
+	body.height = LOW if crouching else TALL
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = body
-	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (TALL * 0.5 + 0.12))
+	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (body.height * 0.5 + 0.12))
 	q.exclude = [get_rid()]
 	q.collision_mask = collision_mask
 	if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
@@ -614,6 +810,28 @@ func _narrow(delta: float, trying: bool) -> void:
 				global_position = spot + Vector3.UP * 0.05
 				velocity = Vector3.ZERO
 				_squeeze(false)
+				return
+
+
+## Người lọt hẳn vào trong tường (hiếm, 1 trong 2000 lượt thử): bấm đi mà không nhích được và thân đang chồng lên tường thì đưa ra chỗ trống gần nhất.
+func _unwall(delta: float, trying: bool) -> void:
+	if not trying or swimming or global_position.distance_to(_lodged_at) > 0.15:
+		_lodged = 0.0
+		_lodged_at = global_position
+		return
+	_lodged += delta
+	if _lodged < 1.2:
+		return
+	_lodged = 0.0
+	if not test_move(global_transform.translated(Vector3.UP * 0.02), Vector3.ZERO):
+		return
+	for far: float in [0.4, 0.8, 1.2, 1.8, 2.5]:
+		for k in 8:
+			var w := global_position + Vector3(far, 0, 0).rotated(Vector3.UP, TAU * k / 8.0)
+			var h := _floor_under(w + Vector3.UP * 0.3, 1.5)
+			if is_finite(h) and absf(h - global_position.y) < 1.2 and not test_move(Transform3D(Basis.IDENTITY, Vector3(w.x, h + 0.05, w.z)), Vector3.ZERO):
+				global_position = Vector3(w.x, h + 0.03, w.z)
+				velocity = Vector3.ZERO
 				return
 
 
@@ -637,6 +855,8 @@ func _physics_process(delta: float) -> void:
 		_probe_camera()
 		return
 	if riding:
+		if crouching or feel.drop != 0.0 or feel.side != 0.0 or feel.ahead != 0.0 or feel.twist != 0.0:
+			_drop_moves()
 		if vitals:
 			vitals.tick(delta, false, false)
 		_probe_camera()
@@ -651,6 +871,14 @@ func _physics_process(delta: float) -> void:
 	if _reel > 0.0:
 		dir = Vector3.ZERO
 	var running := Input.is_action_pressed("chay_nhanh") and (vitals == null or vitals.can_sprint())
+	if crouching and (running and dir.length() > 0.05 or swimming or fight and (fight.guarding or fight._busy > 0.0)): # chạy nhanh, bơi, đánh nhau thì đứng lên
+		stand_up()
+	if _roll > 0.0:
+		_roll -= delta
+		if not is_on_floor() and _roll < ROLL - 0.2 and velocity.y < -3.0: # lăn khỏi mép
+			_roll = 0.0
+		dir = _roll_way
+	_skid = maxf(_skid - delta, 0.0)
 	# Bơi khi hông nằm dưới mặt nước.
 	var water := sea_level
 	if terrain:
@@ -659,28 +887,48 @@ func _physics_process(delta: float) -> void:
 	var way := fight.steer(dir, delta) if fight else {"dir": dir, "top": 99.0, "free": true}
 	dir = way.dir
 	var speed := SWIM if swimming else (RUN if running else (STROLL if Input.is_action_pressed("di_bo") else WALK))
+	if crouching:
+		speed = SNEAK
+	elif _roll > 0.0:
+		speed = 5.2
 	speed = minf(speed, way.top)
-	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(dir.x, dir.z) * speed, (ACCEL if is_on_floor() or swimming else ACCEL * 0.4) * delta)
+	var flat := Vector2(velocity.x, velocity.z)
+	if swimming or float(way.top) < 90.0 or not way.free: # bơi, đánh nhau: đổi hướng ngay như cũ
+		flat = flat.move_toward(Vector2(dir.x, dir.z) * speed, ACCEL * delta)
+	else:
+		flat = _drive(flat, Vector2(dir.x, dir.z) * speed, delta, is_on_floor() or _wedge > WEDGED)
 	velocity.x = flat.x
 	velocity.z = flat.y
 	if swimming:
 		velocity.y = (water - 0.9 - global_position.y) * 3.0
+		_load = -1.0
 	elif is_on_floor() or _wedge > WEDGED:
 		velocity.y = -0.5
-		if not busy and way.free and Input.is_action_pressed("nhay") and (vitals == null or (vitals.can_jump() and vitals.health > 0.0)):
-			var hold := _ledge(dir if dir.length() > 0.1 else -_body.global_basis.z)
-			if hold != Vector3.INF:
-				_start_climb(hold)
-				return
-			if vitals:
-				vitals.jumped()
-			velocity.y = JUMP
-			_jumping = true
-			_anim.speed_scale = 1.0
-			_anim.play("nhay", 0.08)
-			_anim.seek(0.25) # bỏ đoạn nhún lấy đà vì người bật lên ngay
+		_ground_time += delta
+		if _load >= 0.0:
+			_load -= delta
+			if _load < 0.0:
+				_launch(flat.length())
+		elif not busy and way.free and _roll <= 0.0 and Input.is_action_pressed("nhay") and (vitals == null or (vitals.can_jump() and vitals.health > 0.0)):
+			if crouching: # đang ngồi thì Space là đứng lên
+				if stand_up():
+					_ground_time = -0.15
+			else:
+				var hold := _ledge(dir if dir.length() > 0.1 else -_body.global_basis.z)
+				if hold != Vector3.INF:
+					_start_climb(hold)
+					return
+				if _ground_time > AGAIN:
+					if vitals:
+						vitals.jumped()
+					_load = LOAD.x if flat.length() < 2.0 else LOAD.y
+					if flat.length() < 2.0:
+						_play("nhay", 0.07, 1.6)
 	else:
-		velocity.y -= GRAVITY * delta
+		if _load >= 0.0: # vừa nhún thì hụt chân khỏi mép: bật luôn
+			_launch(flat.length())
+		_ground_time = 0.0
+		velocity.y -= (HOP if _jumping and velocity.y > -JUMP else GRAVITY) * delta
 	if is_on_floor() and not swimming and velocity.y <= 0.0:
 		_step_up(Vector3(velocity.x, 0, velocity.z) * delta)
 	var falling := -velocity.y
@@ -695,7 +943,13 @@ func _physics_process(delta: float) -> void:
 		velocity.x *= 1.0 - pay
 		velocity.z *= 1.0 - pay
 	var foot := global_position
+	var flying := not is_on_floor()
 	_move(delta)
+	if flying and is_on_floor() and not swimming and falling > 2.0: # vừa tiếp đất
+		feel.hit(falling * (0.15 if rush.length() < 0.5 else 1.0)) # đứng yên thì động tác tiếp đất đã khuỵu gối sẵn
+		_dip = maxf(_dip, clampf((falling - 3.0) * 0.022, 0.0, 0.14))
+		if falling > 5.0:
+			_puff(clampf(falling * 0.08, 0.3, 0.7))
 	_held = _held + 1 if Vector2(global_position.x - foot.x, global_position.z - foot.z).length() < rush.length() * (1.0 - pay) * delta * 0.5 else 0
 	if pay > 0.0:
 		velocity.x /= 1.0 - pay
@@ -717,6 +971,15 @@ func _physics_process(delta: float) -> void:
 	var aim := fight.facing() if fight else Vector3.ZERO
 	if aim != Vector3.ZERO:
 		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-aim.x, -aim.z), minf(1.0, delta * 18.0))
-	elif dir.length() > 0.05:
-		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * 10.0))
+	elif dir.length() > 0.05 and _roll <= 0.0:
+		# Chạy có đà thì mặt theo hướng thật đang chạy, đầu và vai quay trước (feel); đứng hoặc đi chậm thì quay thẳng về hướng bấm.
+		var go := Vector2(velocity.x, velocity.z)
+		var face := atan2(-dir.x, -dir.z)
+		if go.length() > 2.6 and absf(go.angle_to(Vector2(dir.x, dir.z))) < ABOUT:
+			face = lerp_angle(atan2(-go.x, -go.y), face, 0.3)
+		if _skid <= 0.0 and is_on_floor():
+			_body.rotation.y = lerp_angle(_body.rotation.y, face, 1.0 - exp(-delta * 13.0))
+		elif not is_on_floor(): # trên không chỉ xoay người chút ít
+			_body.rotation.y = lerp_angle(_body.rotation.y, face, 1.0 - exp(-delta * 3.0))
+	feel.tick(delta, Vector2(velocity.x, velocity.z), _body.rotation.y, dir if aim == Vector3.ZERO and _roll <= 0.0 else Vector3.ZERO, is_on_floor() and not swimming)
 	_animate(delta)
