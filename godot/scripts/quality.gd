@@ -45,8 +45,25 @@ static func prepare(viewport: Viewport, card := "") -> void:
 	viewport.use_taa = false
 
 
+## Card tích hợp: cây ở gần đổ bóng bằng bản gọn `mesh` (bóng nhìn gần như nhau, bớt hẳn số tam giác phải vẽ hai lần). Gọi sau khi đã đặt tầm nhìn cho `near`.
+static func lean_shadow(near: MultiMeshInstance3D, mesh: Mesh) -> void:
+	if strong:
+		return
+	var mm := near.multimesh.duplicate() as MultiMesh
+	mm.mesh = mesh
+	var s := MultiMeshInstance3D.new()
+	s.name = near.name + "_bong"
+	s.multimesh = mm
+	s.custom_aabb = near.custom_aabb
+	s.visibility_range_begin = near.visibility_range_begin
+	s.visibility_range_end = near.visibility_range_end
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	near.get_parent().add_child(s)
+
+
 ## Tỉ lệ dựng ảnh 3D: [thấp nhất, lúc đầu, cao nhất]. scripts/main.gd tự chỉnh trong khoảng này theo thời gian GPU đo được.
-const SCALES := [[0.55, 0.7, 0.9], [0.7, 0.85, 1.0], [0.75, 0.9, 1.0]]
+const SCALES := [[0.55, 0.7, 0.9], [0.7, 0.75, 1.0], [0.75, 0.9, 1.0]]
 ## Đường cùng: đã rút hết tầm bóng, tầm cây mà vẫn chậm thì mới được xuống tới đây (dưới 70 % là thấy nhòe).
 const LAST := [0.5, 0.6, 0.65]
 
@@ -104,7 +121,7 @@ static func _reach(level: int, env: Environment, sun: DirectionalLight3D, moon: 
 			light.directional_shadow_split_1 = 44.0 / far # lớp bóng gần luôn phủ 44 m, kéo xa tầm bóng không làm bóng dưới chân thô đi
 	env.glow_enabled = level > 0 and not (level == 1 and relief == RELIEF_MAX)
 	if veg and veg.has_method("set_quality"):
-		veg.set_quality((1 if relief < 2 else 0) if level == 1 else level if level < 2 else (4 if strong else (2 if relief == 0 else (3 if relief == 1 else 1))))
+		veg.set_quality(level if level < 2 else (4 if strong else (2 if relief == 0 else (3 if relief == 1 else 1))))
 
 
 ## Thời gian GPU nhắm tới cho một khung hình (ms): Thấp, Cân bằng 60 FPS; Cao đổi chút tốc độ lấy hình nét (khoảng 45 FPS).

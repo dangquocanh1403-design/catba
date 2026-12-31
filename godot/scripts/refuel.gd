@@ -2,7 +2,7 @@ class_name Refuel
 extends Node3D
 ## Tự tay đổ xăng, sạc pin: đứng cạnh trụ bơm bấm phím nhặt đồ (G) để nhấc vòi, kéo tới nắp bình của xe, bấm để cắm, giữ phím để bơm, đầy thì tự ngắt, bấm để rút rồi treo vòi lên trụ.
 ## Vòi, dây: scripts/petrol_kit.gd ghi chỗ treo vào `holsters` lúc dựng trụ. Bảng số tiền, số lít: scripts/hud_pump.gd. Tay cầm vòi: RidePose.
-## ESTIMATED: chỗ nắp bình, dung tích bình, tốc độ bơm (nhanh hơn thật cho đỡ chờ). Chưa có tiền trong game nên số tiền chỉ để xem.
+## ESTIMATED: chỗ nắp bình, dung tích bình, tốc độ bơm (nhanh hơn thật cho đỡ chờ). Treo vòi lên trụ thì trả tiền (scripts/wallet.gd); hết tiền thì máy tự ngắt.
 
 enum {HUNG, HELD, PLUGGED}
 
@@ -362,6 +362,8 @@ func refuse(g: Gun, v: Vehicle) -> String:
 		return "Dựng xe lên đã"
 	if v.damage != null and v.damage.burning:
 		return "Xe đang cháy!"
+	if _broke():
+		return "Không đủ tiền. Ra cây ATM rút thêm hoặc đợi có tiền nhé"
 	if v.fuel >= 99.5:
 		return "Bình đầy rồi" if g.fuel != "dien" else "Pin đầy rồi"
 	return ""
@@ -406,7 +408,29 @@ func _hang(g: Gun) -> void:
 		_free_hands()
 	_shift(g, HUNG)
 	g.car = null
+	_bill(g)
 	Sounds.play("voi_nhac", "HanhDong", 0.9, 0.85)
+
+
+## Trả tiền lúc treo vòi.
+func _bill(g: Gun) -> void:
+	var cost := g.money()
+	g.litres = 0.0
+	if cost <= 0 or Wallet.me == null:
+		return
+	var paid := Wallet.me.settle(cost, "%s %s" % ["Sạc" if g.fuel == "dien" else "Đổ", NAMES[g.fuel]])
+	main.hud.say("Đã trả %s tiền %s" % [Wallet.vnd(paid), NAMES[g.fuel]], 4.0)
+
+
+## Còn đủ tiền cho phần đã bơm ở mọi vòi không.
+func _broke() -> bool:
+	if Wallet.me == null:
+		return false
+	var due := 0
+	for g in guns:
+		if g.state != HUNG:
+			due += g.money()
+	return due + 300 > Wallet.me.most()
 
 
 func _plug(g: Gun, v: Vehicle) -> void:
@@ -515,13 +539,13 @@ func prompt() -> String:
 			var why := refuse(_held, v)
 			return "%s: cắm %s vào %s" % [k, _word(_held), v.title()] if why == "" else why + ("" if _flat(_held.home.origin) > REACH_GUN + 0.4 else "   %s: treo" % k)
 		if _flat(_held.home.origin) < REACH_GUN + 0.4:
-			return "%s: treo %s lên trụ" % [k, _word(_held)]
+			return "%s: treo %s lên trụ%s" % [k, _word(_held), ", trả " + Wallet.vnd(_held.money()) if _held.money() > 0 else ""]
 		return "Kéo %s tới nắp bình của xe" % _word(_held) if _near else "Đậu xe gần trụ hơn, dây chỉ dài %d m" % int(LONG[_held.fuel])
 	var g := _plugged_near()
 	if g:
 		if g.fuel == "dien":
 			return "%s: rút súng sạc%s" % [k, "" if g.done else " (đang sạc)"]
-		return "Đầy bình rồi   %s: rút vòi" % k if g.done else "Giữ %s: bơm %s   Bấm nhanh %s: rút vòi" % [k, NAMES[g.fuel], k]
+		return ("Đầy bình rồi" if g.car.fuel >= 100.0 else "Máy đã ngắt") + "   %s: rút vòi" % k if g.done else "Giữ %s: bơm %s   Bấm nhanh %s: rút vòi" % [k, NAMES[g.fuel], k]
 	g = _hung_near()
 	if g:
 		var text := "%s: lấy súng sạc" % k if g.fuel == "dien" else "%s: nhấc vòi %s %s" % [k, NAMES[g.fuel], g.grade.trim_prefix("DO ")]
@@ -592,6 +616,10 @@ func _pump(delta: float) -> void:
 		var had := g.car.fuel
 		g.car.fuel = minf(had + float(RATE[g.fuel]) * delta, 100.0)
 		g.litres += (g.car.fuel - had) / 100.0 * float(CAPS[g.car.kind].tank)
+		if g.car.fuel < 100.0 and _broke():
+			g.done = true
+			main.hud.say("Hết tiền rồi, máy tự ngắt", 3.0)
+			Sounds.play("voi_ngat", "HanhDong", 1.0)
 		if g.car.fuel >= 100.0: # đầy: cò tự nhả
 			g.done = true
 			if _flat(g.node.global_position) < 25.0:

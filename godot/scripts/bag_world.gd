@@ -5,7 +5,7 @@ extends Node3D
 const REACH := 2.0 # m: với tới đồ dưới đất
 const STAND_REACH := 2.6
 const MAX_DROPS := 60
-## Quầy phát đồ miễn phí (chưa có tiền trong game). at: tọa độ Godot, turn: độ. Vị trí quầy là trang trí, đặt cạnh lối đi có thật trong map.
+## Quầy bán đồ, giá ở Items.LIST, trả bằng ví (scripts/wallet.gd). at: tọa độ Godot, turn: độ. Vị trí quầy là trang trí, đặt cạnh lối đi có thật trong map.
 const STANDS := [
 	{"id": "cho", "name": "quầy chợ Cát Bà", "sign": "CHỢ CÁT BÀ", "at": Vector3(-48.1, 5.8, -12.92), "turn": 135.0, "items": ["banh_mi_cay", "chuoi", "cam", "khoai_lang", "mat_ong", "nuoc_suoi"]},
 	{"id": "cho_cong", "name": "quầy trước cổng chợ", "sign": "ĐỒ ĂN · NƯỚC", "at": Vector3(-74.0, 5.68, -10.0), "turn": 315.0, "items": ["banh_mi_cay", "khoai_lang", "nuoc_suoi", "dua", "non_la"]},
@@ -211,7 +211,7 @@ func _show_bite(id: String) -> void:
 func quick(kind: String) -> void:
 	var i := bag.find(kind)
 	if i < 0:
-		hud.say("Balo hết đồ ăn. Ra chợ hoặc quầy phát đồ để lấy thêm." if kind == "an" else "Balo hết nước. Ra chợ hoặc quầy phát đồ để lấy thêm.", 4.0)
+		hud.say("Balo hết đồ ăn. Ra chợ hoặc quầy hàng để mua thêm." if kind == "an" else "Balo hết nước. Ra chợ hoặc quầy hàng để mua thêm.", 4.0)
 		return
 	use(i)
 
@@ -395,7 +395,7 @@ func prompt() -> String:
 		var d: Dictionary = bag.drops[i]
 		return "%s: nhặt %s%s" % [key, Items.title(d.id).to_lower(), " ×%d" % d.n if d.n > 1 else ""]
 	var s := near_stand()
-	return "" if s.is_empty() else "%s: lấy đồ ở %s" % [key, s.name]
+	return "" if s.is_empty() else "%s: mua đồ ở %s" % [key, s.name]
 
 
 # ---------- ống nhòm ----------

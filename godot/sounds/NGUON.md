@@ -61,3 +61,5 @@ Tiếng đổ xăng (v89), dựng bằng `tools/make-pump-sounds.py`: `may_bom_x
 ## Xe đạp (v97)
 
 `chuong_xe_dap`, `lip_xe_dap`: tiếng tổng hợp bằng `tools/make-cycle-sounds.py`, không phải bản ghi âm.
+
+Tiếng máy ATM đếm tiền (v95), dựng bằng `tools/make-atm-sound.py`: `may_dem_tien`. Tổng hợp hoàn toàn, không phải bản ghi âm.
