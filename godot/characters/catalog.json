@@ -823,7 +823,7 @@
     "mat_to": 0.1,
     "may_xech": -0.35
    },
-   "ten": "Hải"
+   "ten": "1"
   },
   {
    "da": "c48f68",
@@ -840,7 +840,7 @@
     "moi_duoi": 0.15,
     "mui_rong": 0.25
    },
-   "ten": "Long"
+   "ten": "2"
   },
   {
    "da": "e3b793",
@@ -857,7 +857,7 @@
     "mui_cao": 0.35,
     "mui_rong": -0.25
    },
-   "ten": "Minh"
+   "ten": "3"
   },
   {
    "da": "d2a07a",
@@ -876,7 +876,7 @@
     "mui_dai": 0.25,
     "mui_gu": 0.2
    },
-   "ten": "Tuấn"
+   "ten": "4"
   },
   {
    "da": "b57f58",
@@ -894,7 +894,7 @@
     "mui_rong": 0.4,
     "tai_to": 0.2
    },
-   "ten": "Bình"
+   "ten": "5"
   },
   {
    "da": "dcae88",
@@ -912,7 +912,7 @@
     "mui_cao": 0.2,
     "thai_duong": -0.2
    },
-   "ten": "Khang"
+   "ten": "6"
   },
   {
    "da": "a87350",
@@ -931,7 +931,7 @@
     "tran_cao": 0.2,
     "tuoi": 0.35
    },
-   "ten": "Sơn"
+   "ten": "7"
   },
   {
    "da": "dfb28e",
@@ -948,7 +948,7 @@
     "mieng_rong": -0.1,
     "mui_chop": -0.2
    },
-   "ten": "Phúc"
+   "ten": "8"
   },
   {
    "da": "e0b697",
@@ -963,7 +963,7 @@
     "mui_cao": 0.3,
     "mui_dai": 0.2
    },
-   "ten": "Anton"
+   "ten": "9"
   },
   {
    "da": "6b4430",
@@ -977,7 +977,7 @@
     "moi_duoi": 0.2,
     "moi_tren": 0.2
    },
-   "ten": "Marcus"
+   "ten": "10"
   }
  ],
  "mat_nu": [
@@ -991,7 +991,7 @@
     "mat_trai_xoan": 0.3,
     "moi_duoi": 0.15
    },
-   "ten": "Lan"
+   "ten": "1"
   },
   {
    "da": "e4bc9b",
@@ -1008,7 +1008,7 @@
     "mui_cao": 0.2,
     "mui_rong": -0.25
    },
-   "ten": "Mai"
+   "ten": "2"
   },
   {
    "da": "d6a680",
@@ -1025,7 +1025,7 @@
     "mui_cao": 0.35,
     "mui_dai": 0.15
    },
-   "ten": "Ngọc"
+   "ten": "3"
   },
   {
    "da": "cf9d78",
@@ -1041,7 +1041,7 @@
     "moi_duoi": 0.3,
     "mui_rong": 0.2
    },
-   "ten": "Hoa"
+   "ten": "4"
   },
   {
    "da": "d9aa84",
@@ -1056,7 +1056,7 @@
     "mi_lot": -0.4,
     "mui_chop": -0.2
    },
-   "ten": "Thảo"
+   "ten": "5"
   },
   {
    "da": "dfb592",
@@ -1073,7 +1073,7 @@
     "moi_tren": 0.3,
     "mui_rong": -0.1
    },
-   "ten": "Trang"
+   "ten": "6"
   },
   {
    "da": "c08a63",
@@ -1088,7 +1088,7 @@
     "mui_rong": 0.25,
     "tuoi": 0.4
    },
-   "ten": "Hạnh"
+   "ten": "7"
   },
   {
    "da": "e8c2a4",
@@ -1105,7 +1105,7 @@
     "mui_cao": 0.15,
     "tran_cao": 0.15
    },
-   "ten": "Linh"
+   "ten": "8"
   },
   {
    "da": "e6bfa2",
@@ -1118,7 +1118,7 @@
     "mat_to": 0.2,
     "mui_cao": 0.25
    },
-   "ten": "Emma"
+   "ten": "9"
   },
   {
    "da": "754b34",
@@ -1131,7 +1131,7 @@
     "moi_duoi": 0.2,
     "moi_tren": 0.2
    },
-   "ten": "Naomi"
+   "ten": "10"
   }
  ],
  "may": [
