@@ -13,6 +13,7 @@ var fuel: FuelRing # đồng hồ xăng tròn trên minimap, chỉ hiện khi l�
 var safety: SafetyLamp # đèn báo mũ bảo hiểm, dây an toàn cạnh đồng hồ xăng (scripts/hud_safety.gd)
 var speed: SpeedDial # đồng hồ tốc độ góc phải dưới, chỉ hiện khi lái xe (scripts/hud_speed.gd)
 var pump: PumpPanel # mặt số trụ bơm, hiện khi đổ xăng (scripts/hud_pump.gd)
+var bus: BusPanel # bảng trạm xe buýt, trạm kế khi ngồi xe (scripts/hud_bus.gd)
 var big: BigMap # bản đồ lớn (scripts/big_map.gd)
 var nav: NavTip # lời dẫn đường trên minimap (scripts/hud_nav.gd)
 var on_big_map := Callable() # main.gd gán: mở bản đồ lớn ở đúng chỗ người chơi
@@ -57,6 +58,10 @@ func _init(state: Vitals) -> void:
 	pump.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pump.visible = false
 	add_child(pump)
+	bus = BusPanel.new()
+	bus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bus.visible = false
+	add_child(bus)
 	help = _text(HORIZONTAL_ALIGNMENT_LEFT)
 	help.visible = false
 	prompt = _text(HORIZONTAL_ALIGNMENT_CENTER)
@@ -235,7 +240,7 @@ func _place_prompt() -> void:
 	var gap := 16.0 * _unit
 	var left := maxf((area.x - prompt.size.x) * 0.5, map.position.x + map.size.x + gap)
 	var low := area.y - 40.0 * _unit
-	var corner: Control = pump if pump.visible else speed
+	var corner: Control = bus if bus.visible else pump if pump.visible else speed
 	if corner.visible and left + prompt.size.x > corner.position.x - gap:
 		left = corner.position.x - gap - prompt.size.x
 		if left < map.position.x + map.size.x + gap:
@@ -250,6 +255,7 @@ func _process(delta: float) -> void:
 	_place_fuel(delta)
 	_place_speed(delta)
 	pump.follow()
+	bus.follow(_unit, get_viewport().get_visible_rect().size, roundf(MARGIN * _unit))
 	_place_prompt()
 	_toast_left -= delta
 

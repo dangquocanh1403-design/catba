@@ -881,6 +881,8 @@ func _ready() -> void:
 	player.vitals = vitals
 	add_child(player)
 
+	if not _args.has("no-traffic") and not _args.has("no-bus"):
+		BusStops.people() # khách đợi xe buýt
 	var crowd := Crowd.new() # sau mọi phần đã gọi Crowd.add()
 	crowd.name = "Crowd"
 	crowd.player = player
@@ -931,6 +933,14 @@ func _ready() -> void:
 		traffic.name = "Traffic"
 		add_child(traffic)
 		traffic.build(self, crowd)
+		if not _args.has("no-bus"):
+			buses = BusLines.new() # xe buýt ba tuyến (scripts/bus_lines.gd)
+			buses.name = "BusLines"
+			add_child(buses)
+			buses.build(self, traffic)
+			hud.bus.lines = buses
+			hud.map.stops = buses.dots()
+			hud.big.stops = hud.map.stops
 	bag_world = BagWorld.new() # balo, đồ dưới đất, quầy phát đồ (scripts/bag_world.gd)
 	bag_world.name = "BagWorld"
 	add_child(bag_world)
@@ -1231,6 +1241,7 @@ func _make_hud(layers: Dictionary) -> void:
 
 var settings_panel: SettingsPanel
 var refuel: Refuel
+var buses: BusLines # null khi chạy với --no-bus, --no-traffic
 var sounds: Sounds
 
 
@@ -1327,6 +1338,7 @@ func toggle_map() -> void:
 	hud.open_modal(hud.big)
 	hud.big.set_hint(Keys.text("ban_do"))
 	hud.big.cars = fleet.spots()
+	hud.big.buses = buses.moving() if buses != null else []
 	hud.big.open(_stand_point(), player._smooth_yaw if walking else camera.yaw, _free_boats())
 
 
@@ -1351,6 +1363,7 @@ func _follow_map(delta: float) -> void:
 		return
 	var boats := _free_boats()
 	hud.map.cars = fleet.spots() if fleet != null else []
+	hud.map.buses = buses.moving() if buses != null else []
 	if walking:
 		var p := player.global_position
 		if player.riding != null:
@@ -1417,7 +1430,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("an_toan"):
 			fleet.secure()
 			return
+	if walking and player.riding is BusRide and (player.riding as BusRide).take(event):
+		return
 	if event.is_action_pressed("xe") and walking and fleet != null:
+		if buses != null and not (player.riding is Boat) and fleet.riding() == null and buses.toggle():
+			return
 		if not (player.riding is Boat) and not fleet.toggle():
 			hud.say("Quanh đây không có xe. Xe đậu có hình ô tô trên bản đồ nhỏ", 2.5)
 		return
@@ -1452,7 +1469,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("den_khe_sau"): # bấm tiếp: tổ dân phố 3
 		_hamlet_stop = (_hamlet_stop + 1) % 2
 		teleport(["khu-khe-sau", "to-dan-pho-3"][_hamlet_stop])
-	elif event.is_action_pressed("thuyen") and walking and ben_beo != null and not (player.riding is Vehicle):
+	elif event.is_action_pressed("thuyen") and walking and ben_beo != null and (player.riding == null or player.riding is Boat):
 		Boat.toggle(player, ben_beo.boats, Input.is_action_pressed("chay_nhanh"))
 	elif event.is_action_pressed("den_lan_ha") and lan_ha != null: # mỗi lần bấm sang điểm kế tiếp trong vịnh
 		_bay_stop = (_bay_stop + 1) % lan_ha.bay.stops.size()
@@ -1567,7 +1584,7 @@ func _process(delta: float) -> void:
 	camera.busy = player.busy
 	_rule_mouse()
 	_follow_map(delta)
-	guide.driving = walking and player.riding is Vehicle
+	guide.driving = walking and (player.riding is Vehicle or player.riding is BusRide)
 	guide.track(_stand_point(), _on_boat(), not walking, _free_boats(), delta)
 	_hud_wait -= delta
 	if _hud_wait <= 0.0:
@@ -1599,10 +1616,14 @@ func _update_hud() -> void:
 	if walking:
 		if player.riding != null:
 			now = player.riding.call("status")
+		elif buses != null and buses.near_bus() != null:
+			now = buses.prompt()
 		elif fleet != null and fleet.nearest() != null:
 			now = fleet.prompt()
 		elif ben_beo != null and Boat.nearest(player, ben_beo.boats) != null:
 			now = Keys.text("thuyen") + ": LÊN THUYỀN, tự lái ra vịnh Lan Hạ"
+		elif buses != null:
+			now = buses.prompt()
 	if walking and bag_world != null and (now == "" or bag_world.looking):
 		var tip := bag_world.prompt()
 		now = tip if tip != "" else now

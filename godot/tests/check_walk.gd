@@ -33,7 +33,8 @@ func _build() -> void:
 		_runs.append(["ngang vạch xe buýt (từ sân ra)", c + n * 11.0, c + n * 1.0])
 	for side in [4.0, 5.0, 6.0]: # đi dọc dải
 		for k in range(4, h.size() - 20, 15):
-			_runs.append(["dọc vạch xe buýt", _at(h[k], side), _at(h[k + 14], side)])
+			if not _shelter(_at(h[k], side), _at(h[k + 14], side)):
+				_runs.append(["dọc vạch xe buýt", _at(h[k], side), _at(h[k + 14], side)])
 	for z in f.marks.zebras:
 		var c := Vector2(z.c[0], z.c[1])
 		var d := Vector2(z.dir[0], z.dir[1])
@@ -56,8 +57,25 @@ func _at(h: Array, side: float) -> Vector2:
 	return Vector2(h[0], h[1]) + Vector2(h[3], h[4]) * side
 
 
+
+## Đường thẳng này đâm vào nhà chờ xe buýt (vật đặc có chủ ý, đi vòng được) thì không thử.
+func _shelter(a: Vector2, b: Vector2) -> bool:
+	for r: Dictionary in BusLines.read().get("routes", []):
+		for st: Dictionary in r.stops:
+			for k: String in ["shed", "pole"]:
+				if st.has(k):
+					var c := Vector2(st[k][0], -float(st[k][2]))
+					if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < (2.3 if k == "shed" else 0.5):
+						return true
+	return false
+
+
 func _physics_process(_delta: float) -> bool:
 	_frames += 1
+	if _frames == 1: # xe đang chạy đâm vào người thử thì kết quả thành ngẫu nhiên; trạm xe buýt vẫn có
+		for n: Node in [_main.traffic, _main.buses]:
+			if n:
+				n.set_physics_process(false)
 	if _frames < 5:
 		return false
 	if _i < 0:

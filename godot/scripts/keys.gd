@@ -8,6 +8,7 @@ class_name Keys
 const WALK := 1 # chỉ dùng khi đi bộ, lái thuyền
 const FLY := 2 # chỉ dùng khi bay xem bản đồ
 const DRIVE := 4 # chỉ dùng khi đang lái xe
+const RIDE := 8 # chỉ dùng khi đang ngồi xe buýt
 const ALL := 7
 
 ## [tên hành động, tên hiện cho người chơi, nhóm, phím mặc định (vị trí trên bàn phím QWERTY), dùng lúc nào]
@@ -26,13 +27,15 @@ const LIST := [
 	["bay", "Đổi đi bộ / bay", "Di chuyển", KEY_F2, ALL],
 	["move_up", "Bay lên", "Di chuyển", KEY_E, FLY],
 	["move_down", "Bay xuống", "Di chuyển", KEY_Q, FLY],
-	["xe", "Lên / xuống xe", "Hành động", KEY_F, WALK | DRIVE],
+	["xe", "Lên / xuống xe, đợi xe buýt", "Hành động", KEY_F, WALK | DRIVE | RIDE],
+	["buyt_toi", "Xe buýt: tới luôn trạm đang chọn", "Hành động", KEY_SPACE, RIDE],
+	["buyt_nhin", "Xe buýt: nhìn trong / ngoài xe", "Hành động", KEY_X, RIDE],
 	["an_toan", "Đội mũ bảo hiểm / thắt dây an toàn", "Hành động", KEY_B, DRIVE],
 	["coi", "Bấm còi xe", "Hành động", KEY_G, DRIVE],
 	["den_xe", "Bật / tắt đèn xe", "Hành động", KEY_X, DRIVE],
-	["an", "Ăn", "Hành động", KEY_E, WALK | DRIVE],
-	["uong", "Uống nước", "Hành động", KEY_Q, WALK | DRIVE],
-	["balo", "Mở balo", "Hành động", KEY_TAB, WALK | DRIVE],
+	["an", "Ăn", "Hành động", KEY_E, WALK | DRIVE | RIDE],
+	["uong", "Uống nước", "Hành động", KEY_Q, WALK | DRIVE | RIDE],
+	["balo", "Mở balo", "Hành động", KEY_TAB, WALK | DRIVE | RIDE],
 	["dien_thoai", "Điện thoại", "Hành động", KEY_UP, WALK | DRIVE],
 	["nhat_do", "Nhặt đồ, lấy đồ ở quầy, cầm vòi xăng", "Hành động", KEY_G, WALK],
 	["thuyen", "Lên / rời thuyền", "Hành động", KEY_X, WALK],

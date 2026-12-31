@@ -562,7 +562,7 @@ func _probe_camera() -> void:
 	q.shape = _probe
 	q.transform = Transform3D(Basis(), _arm.global_position)
 	q.motion = _arm.global_basis.z * cam_distance
-	q.exclude = ([get_rid(), (riding as CollisionObject3D).get_rid()] if riding else [get_rid()]) + Solids.near(_arm.global_position)
+	q.exclude = ([get_rid(), ((riding as BusRide).bus if riding is BusRide else riding as CollisionObject3D).get_rid()] if riding else [get_rid()]) + Solids.near(_arm.global_position)
 	var hit := get_world_3d().direct_space_state.cast_motion(q)
 	_want = maxf(cam_distance * hit[0], 0.6) if hit.size() > 0 else cam_distance
 

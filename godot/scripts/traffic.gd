@@ -46,6 +46,7 @@ var _engines: Array[AudioStreamPlayer3D] = []
 var _horns: Array[AudioStreamPlayer3D] = []
 var _rng := RandomNumberGenerator.new()
 var night := false
+var bus_grid := {} # như _grid, cho các tuyến xe buýt (scripts/bus_lines.gd)
 
 
 func build(root: Node, folk: Crowd) -> void:
@@ -172,7 +173,7 @@ func _process(_delta: float) -> void:
 			continue
 		p.global_position = c.global_position + Vector3.UP * 0.6
 		var v := absf(c.speed)
-		p.pitch_scale = 0.72 + 0.75 * (fposmod(v, 4.5) / 4.5 * 0.45 + v / 18.0) if c.kind != "xe_dien" and c.kind != "oto_taxi" else 0.7 + v / 18.0
+		p.pitch_scale = 0.72 + 0.75 * (fposmod(v, 4.5) / 4.5 * 0.45 + v / 18.0) if not c.electric() else 0.7 + v / 18.0
 		p.volume_db = linear_to_db(0.28 + 0.4 * clampf(v / 12.0, 0.0, 1.0))
 
 
@@ -283,7 +284,7 @@ func _spots(at: Vector3) -> PackedInt32Array:
 func _keep() -> void:
 	var at := eye()
 	for c: TrafficCar in cars.duplicate():
-		if c.rider:
+		if c.rider or c is Bus: # xe buýt do bus_lines.gd lo
 			continue
 		var far := c.global_position.distance_to(at)
 		var hidden := far > 190.0 or not seen(c.global_position)
@@ -295,7 +296,8 @@ func _keep() -> void:
 	var km := spots.size() * 0.01
 	var goal := int(ceilf(COUNT[clampi(main.quality_level, 0, 2)] * (NIGHT if night else 1.0) * clampf(km / FULL_KM, 0.0, 1.0)))
 	var tries := 60 if jumped else 6
-	while cars.size() < goal and tries > 0 and not spots.is_empty():
+	var busses := cars.filter(func(c: TrafficCar) -> bool: return c is Bus).size()
+	while cars.size() - busses < goal and tries > 0 and not spots.is_empty():
 		tries -= 1
 		var pick := spots[_rng.randi() % spots.size()]
 		var k := pick / 4096
@@ -344,9 +346,10 @@ func snap(at: Vector3, way: Vector3, need: int, reach: float, dot := 0.7) -> Arr
 	var best := []
 	var far := reach
 	var o := _cell(at)
+	var grid := bus_grid if need > BIG else _grid
 	for i in range(-1, 2):
 		for j in range(-1, 2):
-			for pick: int in _grid.get(o + Vector2i(i, j), PackedInt32Array()):
+			for pick: int in grid.get(o + Vector2i(i, j), PackedInt32Array()):
 				var k := pick / 4096
 				if not int(segs[k].ok) & need:
 					continue

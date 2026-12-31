@@ -40,6 +40,8 @@ func _run() -> void:
 			if spec.bike:
 				_bake(b, sk, pose, who, kind, spec, "dung")
 				_bake(b, sk, pose, who, kind, spec, "sau")
+		for kind: String in ["xe_buyt_hong", "xe_buyt_kem", "xe_buyt_xanh"]: # ghế xe buýt: gốc ở mặt ghế
+			_bake(b, sk, pose, who, kind, Vehicle.KINDS[kind], "khach")
 		for i in BENCHES.size():
 			_bake(b, sk, pose, who, "xe_dien", Vehicle.KINDS.xe_dien, "khach_%d" % i)
 		b.queue_free()
@@ -96,9 +98,9 @@ func _bake(b: Brawler, sk: Skeleton3D, pose: RidePose, who: String, kind: String
 			lean = 0.10
 			pose.spread = 0.42
 		else:
-			var at: Vector2 = BENCHES[int(what.right(1))]
+			var at: Vector2 = Vector2(0.03, 0.09) if what == "khach" else BENCHES[int(what.right(1))]
 			hips = Vector3(0, at.y, at.x)
-			feet = [Vector3(0.10, 0.50, at.x - 0.44), Vector3(-0.10, 0.50, at.x - 0.44)]
+			feet = [Vector3(0.10, at.y - 0.44, at.x - 0.44), Vector3(-0.10, at.y - 0.44, at.x - 0.44)]
 			lean = -0.06
 			pose.spread = 0.10
 		for k in 2: # tay đặt lên đùi

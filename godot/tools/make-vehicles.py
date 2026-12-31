@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dựng xe cho game (thư mục vehicles/): ô tô gầm cao, ô tô bốn cửa, xe điện chở khách 14 chỗ, xe tay ga, xe số.
 
-Chạy: python3 tools/make-vehicles.py --out=vehicles [--only=xe_dien]   (cần `pip install bpy pillow numpy`, khoảng 1 phút)
+Chạy: python3 tools/make-vehicles.py --out=vehicles [--only=xe_dien,xe_khach]   (cần `pip install bpy pillow numpy`, khoảng 1 phút)
 Mọi hình khối tự dựng ở đây, không lấy mẫu của ai. Kích thước, màu và chữ xem vehicles/NGUON.md. Trục, vật liệu: tools/vehicle_kit.py.
 Vật thể trong mỗi tệp: than (thân), banh_* (bánh), cua (cửa lái), volang / co_lai (vô lăng, cổ lái), chan_chong. Gốc xe nằm giữa hai trục, trên mặt đường."""
 import sys, os, math, json
@@ -710,7 +710,7 @@ def slab(levels, ys, na=6, nf=12):
     return V, f, t
 
 
-def split(v, f, m, body, door, door_key, arch, skin=.025):
+def split(v, f, m, body, door, door_key, arch, skin=.025, inner="noi_that"):
     """Tách mảng theo màu: kính có viền, tôn dày, cánh cửa riêng, khoét hốc bánh."""
     for g in sorted(set(m)):
         if g == "bo":
@@ -725,7 +725,7 @@ def split(v, f, m, body, door, door_key, arch, skin=.025):
             continue
         if P is door:
             gv = edge_pull(gv, gf, .004)
-        gv, gf, gm = evaluate(gv, gf, base, solid=skin, solid_mat="noi_that")
+        gv, gf, gm = evaluate(gv, gf, base, solid=skin, solid_mat=inner)
         if arch and P is body:
             gv, gf, gm = cut(gv, gf, gm, arch)
         P.raw(gv, gf, gm)
@@ -1544,9 +1544,347 @@ def maxi():
     bike_done(b, h, stand_leg((-.12, -.07, -.235)), (0, .55, .92), (-.13, -.16, .250), (bike_wheel("banh_truoc_g", rf, .120, "duc", True), (0, fy, rf)), (bike_wheel("banh_sau_g", rr, .150, "duc", True), (0, ry, rr)), "xe_ga_lon")
 
 
+# ---------------------------------------------------------------- xe buýt
+
+# Ba xe buýt ở Cát Bà (nguồn: vehicles/NGUON.md). y tính từ giữa hai trục, đầu xe dương; cửa khách bên phải: (mép sau, mép trước).
+BUSES = {
+    "xe_buyt_hong": {"yf": 4.45, "yr": -4.45, "W": 1.22, "H": 3.08, "r": .46, "ax": 2.15, "zf": .74, "doors": [(3.02, 4.02), (-.62, .52)], "drv": (3.04, 3.96), "seat": (-.60, 3.22), "belt": 1.22, "top": 2.34,
+                     "left": [(1.72, 2.92), (.44, 1.64), (-.84, .36), (-2.12, -.92), (-3.40, -2.20)], "right": [(1.86, 2.90), (.68, 1.78), (-2.02, -.78), (-3.40, -2.10)],
+                     "pairs": [2.05, 1.25, .45, -.35, -1.15, -1.95, -2.75], "ones": [2.05, 1.25, -1.15, -1.95, -2.75], "cols": (-.93, -.49, .93), "back": -3.62, "col": "ghe_xanh",
+                     "strip": "CÁI VIỀNG - PHÙ LONG - HIỀN HÀO - XUÂN ĐÁM - SUN CÁT BÀ", "board": "14  CÁI VIỀNG - SUN CÁT BÀ", "num": "14"},
+    "xe_buyt_kem": {"yf": 3.40, "yr": -3.62, "W": 1.03, "H": 2.72, "r": .385, "ax": 2.05, "zf": .72, "doors": [(.62, 1.42)], "drv": (1.62, 2.52), "seat": (-.50, 1.86), "belt": 1.18, "top": 2.06,
+                    "left": [(.28, 1.42), (-.96, .20), (-2.20, -1.04), (-3.24, -2.28)], "right": [(1.60, 2.40), (-.62, .50), (-1.92, -.70), (-3.24, -2.00)],
+                    "pairs": [.95, .20, -.55, -1.30, -2.05], "ones": [.02, -.68, -1.38, -2.08], "cols": (-.78, -.37, .78), "back": -2.88, "col": "ghe_luc",
+                    "strip": "CÁT BÀ - VƯỜN QUỐC GIA - GIA LUẬN", "board": "VƯỜN QUỐC GIA - GIA LUẬN", "num": ""},
+    "xe_buyt_xanh": {"yf": 5.10, "yr": -5.10, "W": 1.245, "H": 3.18, "r": .48, "ax": 2.65, "zf": .72, "doors": [(3.58, 4.64), (-.62, .58)], "drv": (3.60, 4.56), "seat": (-.62, 3.82), "belt": 1.12, "top": 2.44,
+                     "left": [(2.16, 3.46), (.80, 2.08), (-.56, .72), (-1.92, -.64), (-3.28, -2.00), (-4.10, -3.36)], "right": [(2.16, 3.44), (.74, 2.08), (-2.10, -.78), (-3.28, -2.18), (-4.10, -3.36)],
+                     "pairs": [2.60, 1.80, 1.00, .20, -.60, -1.40, -2.20, -3.00], "ones": [2.60, 1.80, 1.15, -1.40, -2.20, -3.00], "cols": (-.95, -.50, .95), "back": -4.02, "col": "da_xam",
+                     "strip": "BẾN BÈO - TÙNG THU - SUN CÁT BÀ - CÁT CÒ", "board": "BẾN BÈO - CÁT CÒ", "num": ""},
+}
+
+
+def bus(kind):
+    B_ = BUSES[kind]
+    mini, sun = kind == "xe_buyt_kem", kind == "xe_buyt_xanh"
+    yf, yr, W, H, r, ax, zf, belt, top = (B_[k] for k in ("yf", "yr", "W", "H", "r", "ax", "zf", "belt", "top"))
+    body, door = Part(), Part()
+    ys = sorted({round(y, 3) for a in B_["left"] + B_["right"] + B_["doors"] + [B_["drv"]] for y in a} | {yr + .30, yf - .34})
+    step = .34
+    a, b = (.30, .16) if mini else (.10, .05)      # kính lái ngả nhiều (xe nhỏ), gần đứng (xe buýt)
+    zs = sorted({.30, step + .02, .68 if mini else .62, .80 if mini else .92, belt, top, top + .06, top + .30, H - .16, H - .05, H})
+    lv = []
+    for z in zs:
+        low = min(max((z - belt) / (H - belt), 0), 1)
+        if mini:
+            f = yf - .10 - 1.10 * low ** 1.25 if z > belt else yf - .02 * (z - .7) ** 2 - (.10 * (z - .80) / .4 if z > .8 else 0)
+        else:
+            f = yf - .16 * low ** 1.6
+        w = W - (.012 if z < .35 else 0) - (.10 if mini else .035) * max(0, (z - belt) / (H - belt)) ** 1.6
+        rnd = {H - .05: (.16, .10), H: (.42, .30)}.get(z, (.0, .0))
+        lv.append((z, f - rnd[0], yr + .05 * low + rnd[0], w - rnd[1] * .9, .26 if mini else .20, .13, .12 if mini else .09))
+    v, f, t = slab(lv, ys)
+    mid = lambda k: (ys[k] + ys[k + 1]) / 2
+    within = lambda y, l: next((i for i, q in enumerate(l) if q[0] < y < q[1]), None)
+    glass = top - .001
+
+    def skin(z, s):
+        if mini:
+            return "do_buyt" if z < .67 else ("tim_than" if z < .79 else "son")
+        if sun:
+            return "son"
+        return "bac_xe" if z < .61 else ("son" if z < belt - .01 else ("trang" if z > top + .05 else "nhua_bong"))
+    m = []
+    for i, s, k in t:
+        z = zs[i] if i >= 0 else 0
+        q = skin(z, s)
+        if s == "D":
+            q = "lot"
+        elif s == "N":
+            q = "trang" if not sun else "son"
+        elif s in ("P", "T") and k < len(ys) - 1:
+            y = mid(k)
+            if s == "P" and within(y, B_["doors"]) is not None and step <= z < glass:
+                q = "bo"
+            elif s == "T" and within(y, [B_["drv"]]) is not None and step <= z < glass:
+                q = "cua" + (":kinh" if z >= belt - .01 else ":" + q)
+            elif belt - .01 <= z < glass:
+                g = within(y, B_["left"] if s == "T" else B_["right"])
+                q = "o%s%d:kinh" % (s, g) if g is not None else "nhua_bong"
+            elif glass < z < top + .05 and not mini:
+                q = "nhua_bong"
+        elif s in ("F", "GP", "GT"):
+            if belt - .01 <= z < top + (.05 if not mini else .29):
+                q = "truoc:kinh" if (s == "F" or (s == "GP" and k >= 3) or (s == "GT" and k < 3)) else ("nhua_bong" if not mini else "son")
+            elif not mini and (z >= .91 if not sun else z >= .61) and z < H - .06:
+                q = "nhua_bong"
+        elif s in ("B", "BT", "BP"):
+            if belt - .01 <= z < glass:
+                q = "sau:kinh" if s == "B" else ("nhua_bong" if not mini else "son")
+        m.append(q)
+    shell = tree(v, f)
+    arch = [cylinder((0, s * ax, r + .005), r + .07, x0, x1) for s in (1, -1) for x0, x1 in ((W - .34, 1.6), (-1.6, -W + .34))]
+    split(v, f, m, body, door, "cua", arch, inner="tran")
+    wells(body, r, (ax, -ax), W)
+    F, B = Vector((0, -1, 0)), Vector((0, 1, 0))
+    hit = lambda x, z, w=F, y=9: shell.ray_cast(Vector((x, y, z)), w)[0]
+    gaps = lambda s: B_["doors"] if s > 0 else [B_["drv"]]
+
+    def strip(s, z0, z1, c, lift=.005, over=False):
+        """Dải ngang dọc hông, tránh ô cửa khách."""
+        ends = [(yr + .16, yf - (.40 if z1 < belt or not mini else 1.30))]
+        holes = [] if over else [(d[0] - .03, d[1] + .03) for d in gaps(s)]
+        if z0 < 2 * r + .09:                                 # chừa hốc bánh
+            hw = math.sqrt((r + .085) ** 2 - max(0, z0 - r) ** 2) if z0 - r < r + .085 else 0
+            holes += [(c_ - hw, c_ + hw) for c_ in (ax, -ax)]
+        for h0, h1 in holes:
+            ends = [q_ for e0, e1 in ends for q_ in ((e0, min(e1, h0)), (max(e0, h1), e1)) if q_[1] > q_[0]]
+        for y0, y1 in ends:
+            if y1 - y0 > .08:
+                body.patch(shell, [(s * W, y0, z1), (s * W, y1, z1), (s * W, y1, z0), (s * W, y0, z0)], (-s, 0, 0), c, max(2, int((y1 - y0) / .25)), 1, lift)
+
+    for s in (1, -1):
+        R_ = (-s, 0, 0)
+        # khe tấm hông, đèn cạnh màu cam, đèn báo rẽ
+        for y in [yr + .55, -ax + .75, -ax - .72, ax - .75] + ([.0] if s < 0 else []):
+            if within(y, gaps(s)) is None:
+                body.patch(shell, [(s * W, y + .004, belt - .10), (s * W, y - .004, belt - .10), (s * W, y - .004, .36), (s * W, y + .004, .36)], R_, "lot", 1, 4, .004)
+        for y in (-ax - 1.0, -ax + 1.0, ax - 1.0):
+            if within(y, gaps(s)) is None:
+                body.box((s * (W + .004), y, .50), (.014, .09, .03), "cam", .004)
+        if mini:
+            strip(s, .86, .885, "do_buyt", .006)
+            strip(s, .80, .815, "trang", .007)
+            strip(s, top + .035, top + .235, "trang", .006, True)
+            label(body, shell, B_["strip"], s, -1.35 if s < 0 else -1.45, top + .135, .155, "do_buyt", .012)
+            for i in range(7):                       # lưới gió khoang máy
+                body.patch(shell, [(s * W, .20, .60 - i * .03), (s * W, -.55, .60 - i * .03), (s * W, -.55, .588 - i * .03), (s * W, .20, .588 - i * .03)], R_, "nhua", 5, 1, .006)
+            label(body, shell, "XE BUÝT CÁT BÀ", s, -.75, 1.01, .15, "tim_than", .007)
+        elif sun:
+            strip(s, belt - .045, belt - .015, "trang", .006)
+            strip(s, .36, .44, "nhua", .005)
+            label(body, shell, "XE BUÝT ĐIỆN", s, -1.62, .87, .20, "trang", .007)
+            label(body, shell, B_["strip"], s, .9, top + .175, .17, "trang", .007)
+        else:
+            strip(s, .885, .925, "trang", .006)
+            strip(s, top + .07, top + .30, "xanh_bien", .006, True)
+            label(body, shell, B_["strip"], s, -.55, top + .185, .165, "trang", .012)
+            label(body, shell, "XE BUÝT CÁT BÀ", s, -1.62, 1.065, .17, "trang", .007)
+            body.lathe([(0, .17), (.010, .17), (.010, .001)], (s * (W + (.004 if s > 0 else -.004)) - (0 if s > 0 else .010), 2.72 if s < 0 else 2.72, .78), "trang", n=26)
+            tx = Part().text("14", (0, 0, 0), .20, "son", Matrix(), 0.0)
+            body.raw([(s * (W + .018), 2.72 + a_[0] * s, .78 + a_[1]) for a_ in tx.v], tx.f, "son")
+        # đèn pha, đèn sương mù, đèn hậu
+        q = lambda l: [(s * x, y, z) for x, y, z in l]
+        vw = (-s * .6, -1, 0)
+        z0 = .72 if mini else .66
+        body.patch(shell, q([(W - .52, yf, z0 + .11), (W - .02, yf - .45, z0 + .16), (W - .02, yf - .45, z0 - .10), (W - .46, yf, z0 - .12)]), vw, "nhua_bong", 10, 6, .006)
+        for i, c in enumerate(("den_truoc", "den_truoc", "cam")):
+            x0, x1 = W - .46 + i * .145, W - .335 + i * .145
+            y0, y1 = yf - .02 - i * .10, yf - .05 - i * .13
+            body.patch(shell, q([(x0, y0, z0 + .085 + i * .012), (x1, y1, z0 + .095 + i * .012), (x1, y1, z0 - .075), (x0, y0, z0 - .085)]), vw, c, 4, 4, .014, .008)
+        body.patch(shell, q([(W - .46, yf, .475), (W - .24, yf, .475), (W - .24, yf, .40), (W - .46, yf, .40)]), (-s * .3, -1, 0), "den_truoc", 4, 2, .012)
+        body.patch(shell, q([(W - .26, yr, belt - .10), (W - .03, yr + .10, belt - .10), (W - .03, yr + .10, .52), (W - .26, yr, .52)]), (-s * .3, 1, 0), "nhua_bong", 5, 8, .006)
+        for j, (c, h) in enumerate((("den_sau", .085), ("den_sau", .085), ("cam", .06), ("trang", .05))):
+            z = belt - .19 - j * .125
+            body.patch(shell, q([(W - .235, yr, z + h / 2), (W - .06, yr + .08, z + h / 2), (W - .06, yr + .08, z - h / 2), (W - .235, yr, z - h / 2)]), (-s * .3, 1, 0), c, 4, 2, .014, .008)
+        fy = hit(W - .25, top - .02)
+        big_mirror(body, s, (W - .18, fy.y - .05, top - .02 if not mini else 1.32), (W + (.17 if not mini else .13), fy.y + (.26 if not mini else .42), top - .18 if not mini else 1.66), .40 if not mini else .30, .21 if not mini else .17)
+    # mũi xe
+    lw = hit(0, .45)
+    body.patch(shell, [(-W + .30, yf, .56), (W - .30, yf, .56), (W - .34, yf, .36), (-W + .34, yf, .36)], F, "nhua" if not mini else "do_buyt", 16, 3, .006)
+    body.box((0, hit(0, .47).y + .014, .47), (.47, .012, .125), "bien_vang", .004)
+    body.text("15B - 0%s" % {"xe_buyt_hong": "14.26", "xe_buyt_kem": "03.09", "xe_buyt_xanh": "20.25"}[kind], (0, hit(0, .47).y + .022, .47), .085, "chu", Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X"), .001)
+    body.box((0, yr - .012, .62), (.36, .012, .17), "bien_vang", .004)
+    if mini:
+        body.patch(shell, [(-.48, yf, .82), (.48, yf, .82), (.42, yf, .66), (-.42, yf, .66)], F, "nhua", 12, 4, .006)
+        for i in range(3):
+            body.patch(shell, [(-.45, yf, .80 - i * .045), (.45, yf, .80 - i * .045), (.45, yf, .785 - i * .045), (-.45, yf, .785 - i * .045)], F, "bac", 12, 1, .012)
+    if sun:                                                  # viền xanh dương quanh mặt đen
+        for s in (1, -1):
+            rows = [(s * (W - .10), .74), (s * (W - .06), 1.2), (s * (W - .07), 1.9), (s * (W - .13), 2.70)]
+            pts = [tuple(hit(x, z) + Vector((0, .008, 0))) for x, z in rows]
+            body.tube(pts, .012, "xanh_bien", 6)
+        body.tube([tuple(hit(x, .80) + Vector((0, .010, 0))) for x in (-.95, -.5, 0, .5, .95)], .012, "xanh_bien", 6)
+    # bảng điện tử trước, sau
+    zb = top + (.185 if not mini else .40)
+    hb = .24 if not mini else .17
+    if not mini:
+        body.patch(shell, [(-.92, yf, zb + hb / 2), (.92, yf, zb + hb / 2), (.92, yf, zb - hb / 2), (-.92, yf, zb - hb / 2)], F, "nhua_bong", 16, 3, .008)
+    zb = zb if not mini else 2.30
+    tx = Part().text(B_["board"], (0, 0, 0), .165 if not mini else .110, "cam", Matrix(), 0.0)
+    if mini:                                                # bảng đặt sau kính lái
+        y = hit(0, 2.12).y - .10
+        body.box((0, y, 2.02), (1.30, .03, .16), "nhua_bong", .01)
+        body.raw([(-a_[0], y + .018, 2.02 + a_[1]) for a_ in tx.v], tx.f, "cam")
+    else:
+        wx = max(abs(a_[0]) for a_ in tx.v)
+        k = min(1, .86 / wx)
+        body.raw([tuple(hit(-a_[0] * k, zb + a_[1] * k) + Vector((0, .016, 0))) for a_ in tx.v], tx.f, "cam")
+    if B_["num"]:
+        body.box((0, yr - .010, top + .16), (.46, .014, .24), "nhua_bong", .01)
+        tx = Part().text(B_["num"], (0, 0, 0), .19, "cam", Matrix(), 0.0)
+        body.raw([(a_[0], yr - .020, top + .16 + a_[1]) for a_ in tx.v], tx.f, "cam")
+        body.lathe([(0, .13), (.012, .13), (.012, .001)], (0, hit(0, .76).y - .002, .76), "trang", n=26, axis="Y")
+        tx = Part().text(B_["num"], (0, 0, 0), .16, "son", Matrix(), 0.0)
+        body.raw([(-a_[0], hit(0, .76).y + .016, .76 + a_[1]) for a_ in tx.v], tx.f, "son")
+    for x0, x1 in ((W * .60, .06), (-.05, -W * .60)):       # gạt nước
+        p0, p1 = hit(x0, belt + .02), hit(x1, belt + .10)
+        body.tube([tuple(p0 + Vector((0, .02, 0))), tuple(p1 + Vector((0, .035, 0)))], .010, "nhua", 6)
+        p0, p1 = hit(x1, belt + .04), hit(x1, belt + .74)
+        body.tube([tuple(p0 + Vector((0, .024, 0))), tuple(p1 + Vector((0, .024, 0)))], .009, "nhua", 6)
+    body.box((0, yr + .03, .44), (2 * W - .16, .14, .14), "nhua" if not mini else "do_buyt", .03)
+    body.patch(shell, [(-W * .62, yr, belt - .16), (W * .62, yr, belt - .16), (W * .62, yr, .78), (-W * .62, yr, .78)], B, "nhua", 10, 3, .005)
+    for i in range(5):
+        z = belt - .20 - i * .055
+        if z > .80:
+            body.patch(shell, [(-W * .58, yr, z), (W * .58, yr, z), (W * .58, yr, z - .014), (-W * .58, yr, z - .014)], B, "nhua_xam", 8, 1, .010)
+    # nóc: cục lạnh, hộp pin xe điện
+    if not mini:
+        for y, ln, w in ([(-.6, 2.3, 1.62)] if not sun else [(1.6, 2.4, 1.7), (-1.7, 2.9, 1.7)]):
+            c = "trang" if not sun else "bac_xe"
+            body.box((0, y, H + .08), (w, ln, .20), c, .06, 3, taper=(.90, .94))
+            for x in (-.40, .40):
+                for dy in (-.6, .6):
+                    body.lathe([(.0, .26), (.012, .26), (.012, .23), (.002, .03), (.02, .02), (.02, .001)], (x, y + dy, H + .178), "nhua", n=20, axis="Z")
+    else:
+        body.box((0, -.3, H + .03), (1.0, .60, .10), "trang", .04, 3, taper=(.88, .85))
+    # khung cửa, bậc lên, sàn: trước cửa đầu tiên sàn hạ thấp thành bậc
+    zs_ = .40
+    xin = W - .05
+    first = B_["doors"][0]
+    for d0, d1 in B_["doors"]:
+        for y in (d0 - .02, d1 + .02):
+            body.box((W - .055, y, (step + top) / 2), (.07, .05, top - step), "nhua", .010)
+        body.box((W - .055, (d0 + d1) / 2, top + .01), (.07, d1 - d0 + .08, .06), "nhua", .010)
+        body.box((W - .20, (d0 + d1) / 2, zs_ - .03), (.40, d1 - d0, .05), "bac_xe", .006)
+        body.box((W - .405, (d0 + d1) / 2, (zs_ + zf) / 2 - .01), (.02, d1 - d0, zf - zs_), "tay_vin", .004)
+        for y in (d0 + .01, d1 - .01):
+            body.box((W - .20, y, (zs_ + zf) / 2 - .01), (.40, .02, zf - zs_), "noi_that", .004)
+    y1 = yf - .42
+    cuts = sorted(B_["doors"])
+    edge = [yr + .06] + [e for d in cuts for e in d] + [y1]
+    for a0, a1 in zip(edge[::2], edge[1::2]):
+        body.box((0, (a0 + a1) / 2, zf - .025), (2 * xin, a1 - a0, .05), "nhua_xam", .003)
+    for d0, d1 in cuts:
+        body.box(((-xin + W - .40) / 2, (d0 + d1) / 2, zf - .025), (W - .40 + xin, d1 - d0, .05), "nhua_xam", .003)
+    for i in range(3):
+        body.box((.10 + (i - 1) * .16, (yr + y1) / 2, zf + .002), (.012, y1 - yr - 1.2, .004), "nhua", .001, 1)
+    roof = H - .13 if not mini else H - .10
+    body.box((0, (yr + .1 + yf - (1.55 if mini else .55)) / 2, roof), (2 * W - .24, yf - (1.55 if mini else .55) - yr - .1, .03), "tran", .01)
+    for s in (1, -1):
+        body.box((s * .34, (yr + y1) / 2 - .4, roof - .022), (.10, y1 - yr - 2.0, .016), "trang", .004)      # máng đèn
+    # khoang lái
+    sx, sy = B_["seat"]
+    yd = hit(0, belt).y - .30
+    body.loft([(0, yd + .16, belt - .02, W - .14, .08), (0, yd - .02, belt + .02, W - .12, .11), (0, yd - .18, belt - .02, W - .13, .12), (0, yd - .28, belt - .12, W - .16, .09)], "noi_that", 14, 1, .5)
+    body.box((0, yd + .02, (zf + belt) / 2 - .06), (2 * W - .30, .28, belt - zf - .06), "noi_that", .05)
+    body.box((sx, yd - .20, belt + .10), (.44, .12, .13), "nhua", .03, 2, (.3, 0, 0))
+    body.box((sx, yd - .255, belt + .11), (.34, .012, .09), "man_hinh", .004, 1, (.3, 0, 0))
+    body.box((.02, yd - .20, belt + .04), (.24, .05, .15), "man_hinh", .01, 2, (.25, 0, 0))
+    zs_d = zf + (.33 if not mini else .24)
+    seat(body, sx, sy, zs_d, "da_den", .48)
+    body.box((sx, sy, (zf + zs_d) / 2), (.38, .40, zs_d - zf), "nhua", .03)
+    body.tube([(-.20, sy - .42, zf), (-.20, sy - .42, zf + 1.05), (-W + .10, sy - .42, zf + 1.05)], .016, "tay_vin", 8, 1)
+    body.box(((-.20 - W + .08) / 2, sy - .44, zf + .55), (W - .34, .015, .88), "nhua_xam", .004)
+    body.box((.02, sy + .10, zf + .48), (.20, .22, .26), "xanh_bien", .02, 2)                             # hộp vé
+    body.tube([(.02, sy + .10, zf), (.02, sy + .10, zf + .36)], .025, "tay_vin", 8)
+    # ghế khách
+    seats = []
+    h = .44
+
+    def place(x, y, z=zf):
+        c = B_["col"]
+        if mini or sun:
+            body.box((x, y, z + h - .06), (.40, .43, .12), c, .04, 2)
+            body.box((x, y - .245, z + h + .30), (.39, .10, .66), c, .04, 2, (.20, 0, 0))
+            if mini:
+                body.box((x, y - .335, z + h + .60), (.30, .05, .16), "trang", .02, 1, (.20, 0, 0))
+        else:                                                # ghế nhựa xe buýt
+            body.box((x, y, z + h - .035), (.41, .42, .05), c, .02, 2, (.05, 0, 0))
+            body.box((x, y - .23, z + h + .24), (.40, .045, .52), c, .02, 2, (.17, 0, 0))
+            body.box((x, y + .01, z + h - .005), (.33, .34, .02), "da_den", .008, 1)
+        seats.append([round(x, 3), round(z + h, 3), round(-y, 3)])
+
+    x0, x1, x2 = B_["cols"]
+    for y in B_["pairs"]:
+        up = .16 if abs(abs(y) - ax) < .62 and not mini else 0
+        for x in (x0, x1):
+            place(x, y, zf + up)
+        body.box((x0 / 2 + x1 / 2, y, zf + up / 2 + .17), (.62, .06, .32 + up), "nhua", .012, 1)
+        if up:
+            body.box((x0 / 2 + x1 / 2 - .02, y + .02, zf + up / 2), (abs(x0 - x1) + .46, .80, up), "nhua_xam", .01)
+        body.tube([(x1 + .19, y - .30, zf + .50 + up), (x1 + .19, y - .34, zf + 1.02 + up), (x1 - .02, y - .34, zf + 1.02 + up)], .013, "tay_vin", 7, 1)
+    for y in B_["ones"]:
+        up = .16 if abs(abs(y) - ax) < .62 and not mini else 0
+        place(x2, y, zf + up)
+        body.box((x2, y, zf + up / 2 + .17), (.24, .06, .32 + up), "nhua", .012, 1)
+        if up:
+            body.box((x2 + .02, y + .02, zf + up / 2), (.46, .80, up), "nhua_xam", .01)
+    n = 5
+    for i in range(n):
+        place((i - 2) * (W - .20) / 2.25, B_["back"], zf + (.16 if not mini else 0))
+    body.box((0, B_["back"], zf + .20), (2 * W - .30, .50, .36), "noi_that", .02, 1)
+    # tay vịn đứng, xà ngang, quai nắm
+    if not mini:
+        for x, y in [(x1 + .24, y) for y in B_["pairs"][::2]] + [(x2 - .30, d) for q_ in cuts for d in (q_[0] - .12, q_[1] + .10) if d < sy + .4]:
+            body.tube([(x, y, zf), (x, y, roof)], .017, "tay_vin", 8)
+        for s in (x1 + .24, x2 - .34):
+            ya, yb = yr + 1.3, sy - .5
+            body.tube([(s, ya, roof - .24), (s, yb, roof - .24)], .015, "tay_vin", 8)
+            for i in range(int((yb - ya) / .55)):
+                y = ya + .3 + i * .55
+                body.tube([(s, y, roof - .24), (s, y, roof - .42)], .008, "nhua", 5)
+                k = 10
+                body.tube([(s, y + .055 * math.sin(2 * math.pi * j / k), roof - .475 - .055 * math.cos(2 * math.pi * j / k)) for j in range(k + 1)], .009, "nhua_xam", 5, 0)
+    else:                                                    # rèm cửa sổ, tay vịn trần
+        body.tube([(.22, yr + .9, roof - .10), (.22, sy - .6, roof - .10)], .014, "tay_vin", 8)
+        for s, l in ((1, B_["right"][1:]), (-1, B_["left"])):
+            for w0, w1 in l:
+                for y in (w0 + .07, w1 - .07):
+                    n_ = 9
+                    rows = [[(s * (W - .085 - .07 * max(0, (z - 1.2) / 1.4) + .014 * (j % 2)), y + (j / (n_ - 1) - .5) * wd, z) for j in range(n_)] for z, wd in ((top - .02, .24), (1.62, .10), (belt - .04, .20))]
+                    body.sheet(rows, "rem", 0, .004)
+    # cánh cửa lái
+    d0, d1 = B_["drv"]
+    door.box((-W - .012, d0 + .14, belt - .10), (.02, .16, .035), "nhua", .008)
+    hinge = (-W, d1, 0)
+    door.v = [tuple(Vector(p) - Vector(hinge)) for p in door.v]
+    objs = [(body.build("than"), (0, 0, 0)), (door.build("cua"), hinge)]
+    # cửa khách: mỗi cửa hai cánh, gốc xoay ở trụ cửa, mở gập vào trong
+    for i, (d0, d1) in enumerate(B_["doors"]):
+        half = (d1 - d0) / 2 - .012
+        for nm, at, s in (("truoc", d1, -1), ("sau", d0, 1)):
+            p = Part()
+            zc, hh = (step + top) / 2, top - step - .05
+            c = "nhua" if not mini else "son"
+            for y, w in ((.035, .07), (half - .03, .06)):
+                p.box((0, s * y, zc), (.035, w, hh), c, .008)
+            for z, w in ((step + .10, .16), (top - .06, .07)):
+                p.box((0, s * half / 2, z), (.035, half, w), c, .008)
+            if mini:
+                p.box((0, s * half / 2, (step + belt) / 2), (.030, half - .04, belt - step), "son", .004)
+            za = belt if mini else step + .18
+            p.box((0, s * half / 2, (za + top - .09) / 2), (.010, half - .11, top - .09 - za), "kinh", 0)
+            p.tube([(-.05, s * (half - .09), .80 + .1), (-.05, s * (half - .09), 1.55)], .014, "tay_vin", 7)
+            objs.append((p.build("canh_%d_%s" % (i, nm)), (W - .045, at, 0)))
+    wb, ww = (.24, .40) if not mini else (.20, .34)
+    for s, a_ in ((1, "truoc_"), (-1, "sau_")):
+        for g, b_ in ((-1, "t"), (1, "p")):
+            w_ = wb if s > 0 else ww
+            objs.append((car_wheel("banh_" + a_ + b_, r, w_, "tai", g), (g * (W - w_ / 2 - .02), s * ax, r)))
+    hub = (sx, sy + .54 if not mini else sy + .44, zs_d + .56 if not mini else zs_d + .44)
+    objs.append((steering("volang", .22 if not mini else .19), hub))
+    finish(objs, [], OUT + "/%s.glb" % kind)
+    info = {}
+    path = OUT + "/xe_buyt.json"
+    if os.path.exists(path):
+        info = json.load(open(path))
+    info[kind] = {"floor": zf, "step": zs_, "roof": roof, "doors": [[round(-(d0 + d1) / 2, 3), round(d1 - d0, 3)] for d0, d1 in B_["doors"]], "door_x": W, "aisle": round((x1 + .22 + x2 - .24) / 2, 3), "seats": seats, "driver": [sx, round(zs_d, 3), -sy], "hub": [round(hub[0], 3), round(hub[2], 3), round(-hub[1], 3)]}
+    json.dump(info, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
+
+
 save_palette(OUT + "/bang_mau.json")
 for key, make in {"oto_gam_cao": lambda: car("suv"), "oto_bon_cua": lambda: car("sedan"), "xe_dien": shuttle, "xe_tay_ga": scooter, "xe_so": underbone,
                   "oto_nho": lambda: car("nho"), "oto_taxi": lambda: car("taxi"), "oto_ban_tai": lambda: car("ban_tai"), "xe_16_cho": lambda: car("van"), "xe_khach": coach, "xe_tai": truck,
-                  "xe_con_tay": clutch, "xe_cao_cao": dirt, "xe_ga_co": classic, "xe_ga_lon": maxi}.items():
-    if ONLY in ("", key):
+                  "xe_con_tay": clutch, "xe_cao_cao": dirt, "xe_ga_co": classic, "xe_ga_lon": maxi, "xe_buyt_hong": lambda: bus("xe_buyt_hong"), "xe_buyt_kem": lambda: bus("xe_buyt_kem"), "xe_buyt_xanh": lambda: bus("xe_buyt_xanh")}.items():
+    if ONLY == "" or key in ONLY.split(","):
         make()
