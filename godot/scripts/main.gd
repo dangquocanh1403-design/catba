@@ -64,6 +64,8 @@ var petrol: PetrolStations # hai cây xăng Petrolimex (tools/petrol.py, scripts
 var school_cafes: SchoolCafes # quán nước quanh ba trường (tools/school_cafes.py, scripts/school_cafes.gd)
 var _cafe_stops := {} # phím trường -> lần bấm gần nhất
 var small_man_bar: SmallManBar # quán Small Man Bar đối diện cổng Sun Cát Bà (tools/small_man_bar.py, scripts/small_man_bar.gd)
+var style_shops: StyleShops # cửa hàng quần áo, tiệm tóc (tools/style_shops.py, scripts/style_shops.gd)
+var style_visit: StyleVisit # đổi quần áo, tóc tại cửa hàng, có trả tiền (scripts/style_visit.gd)
 var more_schools: MoreSchools # 14 cơ sở mầm non, tiểu học, THCS khắp đảo (tools/more_schools.py, scripts/more_schools.gd)
 var khe_sau: KheSau # khu tập thể 54 căn ở Khe Sâu (tools/khe_sau.py, scripts/khe_sau.gd)
 var amatina: Amatina # khu đô thị Cái Giá ở Tùng Thu
@@ -277,6 +279,12 @@ func _ready() -> void:
 	var bar_data := SmallManBar.load_bar()
 	for id in bar_data.get("replaces", []): # nhà The Bigman dựng lại thành quán Small Man Bar (tools/small_man_bar.py)
 		fix_hide[id] = true
+	var style_data := StyleShops.load_shops() # cửa hàng quần áo, tiệm tóc (tools/style_shops.py)
+	for id in style_data.get("replaces", []):
+		fix_hide[id] = true
+	fix_rings.merge(style_data.get("trims", {}), true)
+	for k in style_data.get("rings", []):
+		Neighbourhood.keep_out.append(Geometry2D.offset_polygon(MeshKit._game_ring(k.ring), 1.2)[0])
 	var modelled := [] # hình bao OSM của các công trình dựng riêng, chỉ để vẽ minimap
 	for b in layers.buildings:
 		if fix_hide.has(b.id):
@@ -337,7 +345,7 @@ func _ready() -> void:
 		shown.append({"id": k.id, "polygons": [[k.ring]], "model": true})
 	for k in petrol_data.get("rings", []) + cafe_data.get("rings", []):
 		shown.append({"id": k.id, "polygons": [[k.ring]], "model": true})
-	for k in bar_data.get("rings", []):
+	for k in bar_data.get("rings", []) + style_data.get("rings", []):
 		shown.append({"id": k.id, "polygons": [[k.ring]], "model": true})
 	shown.append_array(CoastRoad.houses().filter(func(b: Dictionary) -> bool: return not fix_hide.has(b.id))) # nhà dọc đường ven biển (tools/coast_road.py)
 	shown.append_array(IslandRoad.island_houses()) # nhà dọc đường xuyên đảo (tools/island_road.py)
@@ -610,6 +618,15 @@ func _ready() -> void:
 			add_child(small_man_bar)
 			lights._lights.append_array(small_man_bar.lamps)
 			locations.append_array(bar_data.places)
+		# Cửa hàng quần áo, tiệm tóc trên Phố Cát Bà (tools/style_shops.py, scripts/style_shops.gd).
+		if not style_data.is_empty():
+			style_shops = StyleShops.new()
+			style_shops.name = "StyleShops"
+			style_shops.terrain = terrain
+			style_shops.raise_shops(style_data, leaves, noise, car_mat)
+			add_child(style_shops)
+			lights._lights.append_array(style_shops.lamps)
+			locations.append_array(style_data.places)
 		# Khu tái định cư (khu tập thể) Khe Sâu cạnh đường xuyên đảo (tools/khe_sau.py, scripts/khe_sau.gd).
 		if not khe_data.is_empty():
 			khe_sau = KheSau.new()
@@ -848,6 +865,8 @@ func _ready() -> void:
 		day_night.night_materials.append_array(school_cafes.night_mats)
 	if small_man_bar != null:
 		day_night.night_materials.append_array(small_man_bar.night_mats)
+	if style_shops != null:
+		day_night.night_materials.append_array(style_shops.night_mats)
 	if more_schools != null:
 		day_night.night_materials.append_array(more_schools.night_mats)
 	if khe_sau != null:
@@ -955,6 +974,11 @@ func _ready() -> void:
 	if school_cafes != null:
 		bag_world.counters.append_array(school_cafes.counters)
 	bag_world.start(not _args.has("new-bag")) # --new-bag: balo mới, không đọc và không ghi tệp lưu
+	if style_shops != null:
+		style_visit = StyleVisit.new() # đổi quần áo, tóc tại cửa hàng (scripts/style_visit.gd)
+		style_visit.name = "StyleVisit"
+		add_child(style_visit)
+		style_visit.setup(self, style_shops.desks)
 	phone = Phone.new() # điện thoại (scripts/phone.gd)
 	phone.name = "Phone"
 	phone.setup(self, not _args.has("new-bag"))
@@ -1271,10 +1295,11 @@ func open_settings() -> void:
 
 
 ## Mở màn hình tạo nhân vật (scripts/character_creator). `first`: chưa có nhân vật nào, phải tạo rồi mới vào game.
-func edit_person(first := false) -> void:
+## `mode`: xem CharCreator; ở cửa hàng là "quan_ao" hoặc "toc" (scripts/style_visit.gd).
+func edit_person(first := false, mode := "nguoi") -> CharCreator:
 	if player == null or get_node_or_null("TaoNhanVat"):
-		return
-	var c := CharCreator.open(self, player.look, not first)
+		return null
+	var c := CharCreator.open(self, player.look, not first, "" if first else mode)
 	c.name = "TaoNhanVat"
 	c.done.connect(func(look: Dictionary) -> void:
 		if look.is_empty():
@@ -1282,6 +1307,7 @@ func edit_person(first := false) -> void:
 		CharStore.save_look(look)
 		player.wear(look)
 		bag_world._dress())
+	return c
 
 
 func set_quality(level: int) -> void:
@@ -1450,6 +1476,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if bag_world.looking and not event.is_action_pressed("chup_anh"): # đang nhìn ống nhòm: phím nào cũng là cất ống nhòm
 		bag_world.look(false)
 		return
+	if style_visit != null and walking and style_visit.take(event): # đứng ở quầy, gương, ghế cắt tóc
+		return
 	if refuel != null and refuel.take(event): # cầm vòi, cắm vòi, bơm; đang cầm vòi thì chặn điện thoại, lên xe
 		return
 	if atm != null and atm.take(event): # đứng trước cây ATM
@@ -1494,9 +1522,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("den_cay_xang") and petrol != null: # bấm tiếp: cây xăng Cửa hàng 69 trên đường ven biển
 		_petrol_stop = (_petrol_stop + 1) % 2
 		teleport(["cay-xang-25", "cay-xang-69"][_petrol_stop])
-	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar đối diện cổng Sun Cát Bà
-		_market_stop = (_market_stop + 1) % (2 if small_man_bar != null else 1)
-		teleport(["cho-cat-ba", "small-man-bar"][_market_stop])
+	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar, cửa hàng quần áo, tiệm tóc
+		_market_stop = (_market_stop + 1) % (4 if small_man_bar != null and style_shops != null else 1)
+		teleport(["cho-cat-ba", "small-man-bar", "cua-hang-quan-ao", "tiem-toc"][_market_stop])
 	elif event.is_action_pressed("den_tung_thu"): # bấm tiếp: khu đô thị Cái Giá, đảo biệt thự
 		_tung_stop = (_tung_stop + 1) % (3 if amatina != null else 1)
 		teleport(["tung-thu", "cai-gia", "cai-gia-dao"][_tung_stop])
@@ -1666,6 +1694,8 @@ func _update_hud() -> void:
 	if walking and bag_world != null and (now == "" or bag_world.looking):
 		var tip := bag_world.prompt()
 		now = tip if tip != "" else now
+	if walking and style_visit != null and not bag_world.looking and style_visit.prompt() != "":
+		now = style_visit.prompt()
 	if walking and atm != null and not bag_world.looking:
 		var tip := atm.prompt()
 		now = tip if tip != "" else now

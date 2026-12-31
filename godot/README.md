@@ -183,7 +183,7 @@ Balo (v56): Tab mở, đóng; đựng tối đa 20 món tính tổng (`Bag.CAPAC
 
 ## Trình tạo nhân vật (v92)
 
-- Mở game lần đầu (chưa có nhân vật) thì màn hình tạo hiện ngay sau logo. Sửa lại: **Esc** → Cài đặt → **Sửa nhân vật**. Bảy bước: giới tính, khuôn mặt, tóc và râu, dáng người, hình xăm, phụ kiện, quần áo. Kéo chuột xoay 360°, lăn chuột phóng to, A/D xoay, Ctrl+Z hoàn tác, chọn được động tác để xem đồ khi cử động.
+- Mở game lần đầu (chưa có nhân vật) thì màn hình tạo hiện ngay sau logo. Sửa lại: **Esc** → Cài đặt → **Sửa nhân vật** (từ v96 chỉ còn giới tính, mặt, dáng, hình xăm; tóc và quần áo đổi ở cửa hàng). Bảy bước: giới tính, khuôn mặt, tóc và râu, dáng người, hình xăm, phụ kiện, quần áo. Kéo chuột xoay 360°, lăn chuột phóng to, A/D xoay, Ctrl+Z hoàn tác, chọn được động tác để xem đồ khi cử động.
 - Mã, ở `scripts/character_creator/`: `look.gd` (ngoại hình là một Dictionary, danh sách nét), `store.gd` (lưu), `figure.gd` (người đầy đủ trong phòng tạo), `body.gd` (bản nhẹ trong game), `mats.gd`, `tattoos.gd`, `creator.gd` (phòng, đèn, camera), `panel.gd` (bảng chọn). Người chơi mang vào bằng `player.wear(look)`.
 - Lưu: `user://characters.json`, mỗi tài khoản một nhân vật, có bản dự phòng. Cho máy chủ sau này: `CharStore.pack(look)` ra gói dưới 1 KB, `unpack` đọc lại, `clean` bỏ mọi giá trị lạ. **Máy chủ phải tự gọi `clean`, không tin dữ liệu từ máy người chơi.**
 - Bản nhẹ: `CharBody.wear(bộ_xương, look, CharBody.OWN)` cho người chơi, `CharBody.OTHERS` cho người khác. Trộn sẵn dáng người, bỏ phần da và vải khuất, giảm chi tiết theo khoảng cách, từ 18 m (người khác) hoặc 32 m (mình) chỉ còn một lưới. Đo: `tests/check_people_load.gd`.
@@ -202,3 +202,10 @@ Công cụ ở `tools/nhan_vat/` (Python 3 với numpy, scipy, Pillow; quần á
 5. Sau mỗi loại: `python3 imports.py`, `godot --headless --path . --import`, chụp ảnh nhỏ cho bảng chọn: `xvfb-run godot --path . --script tools/nhan_vat/chup_anh_nho.gd -- --new`, rồi chạy `tests/check_character.gd`.
 
 Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng bộ xương trong `male_base.glb` hoặc `female_base.glb` (53 xương, giữ nguyên tên), shape key đặt tên giống người mẫu để món co giãn theo dáng, vật liệu đổi được màu có đuôi `_m`. Chép vào `characters/clothing/{male,female}/` và thêm một mục vào catalog.
+
+## Cửa hàng quần áo, tiệm tóc (v96)
+
+- Hai cửa hàng trên Phố Cát Bà, vào trong được (phím dấu phẩy bấm lần 3, 4). Tới quầy, giá treo, gương hay ghế cắt tóc bấm **G**: chọn đồ hoặc tóc trên chính nhân vật, xem hóa đơn, trả tiền thì nhân vật đổi ngay. Tiền lấy từ `Wallet` (tiền mặt trước, thiếu thì tài khoản). Đồ đã mua nằm trong tủ đồ, mặc lại không mất tiền; màu khác là món khác.
+- Mã: `scripts/style_shops.gd` (nhà, nội thất, người), `scripts/style_visit.gd` (bấm G), `scripts/character_creator/prices.gd` (giá, hóa đơn), `CharCreator.open(..., mode)` với `"quan_ao"`, `"toc"`, `"nguoi"`. Thêm món mới vào catalog thì món đó tự có giá chung của ô; giá riêng ghi ở `ITEM`.
+- Dữ liệu: `tools/style_shops.py` → `data/style_shops.json`, rồi chạy lại `tools/solids.py`. Ma-nơ-canh: `tools/nhan_vat/ma_no_canh.gd`. Vị trí, nội thất và giá là tự đặt (chủ dự án đồng ý).
+- Thử: `tests/check_style.gd`, `tests/check_catco.gd -- --part=style`, `tests/view_person.gd`; xem nhanh: `tests/view_port.gd -- --scene=style`.

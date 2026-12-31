@@ -25,6 +25,7 @@ var _ask: Control
 var _steps: Array[Button] = []
 var _ink := -1 # hình xăm đang chỉnh (thứ tự trong look.tattoos)
 var _held := false
+var _bill: VBoxContainer # hóa đơn, chỉ có khi ở cửa hàng
 
 
 func _ready() -> void:
@@ -54,12 +55,13 @@ func rebuild() -> void:
 	add_child(left)
 	_side = _column(6)
 	left.add_child(_side)
-	_side.add_child(_label("Tạo nhân vật", 25, CharCreator.INK))
-	_side.add_child(_label("Cát Bà Life RP", 13, CharCreator.TEAL))
+	var shop: Array = CharCreator.SHOPS.get(creator.mode, ["Sửa nhân vật" if creator.mode == "nguoi" else "Tạo nhân vật", "Cát Bà Life RP"])
+	_side.add_child(_label(shop[0], 25 if String(shop[0]).length() < 14 else 21, CharCreator.INK))
+	_side.add_child(_label(shop[1], 13, CharCreator.TEAL))
 	_side.add_child(_gap(8))
 	_steps.clear()
-	for i in CharCreator.STEPS.size():
-		var b := _button("%d   %s" % [i + 1, CharCreator.STEPS[i][1]])
+	for i in creator.steps.size():
+		var b := _button("%d   %s" % [i + 1, creator.steps[i][1]])
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.toggle_mode = true
 		b.custom_minimum_size.y = _u(42)
@@ -72,6 +74,15 @@ func rebuild() -> void:
 	var help := _label("Kéo chuột để xoay, lăn chuột để phóng to. Ctrl+Z để hoàn tác.", 13, CharCreator.DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_side.add_child(help)
+	if creator.mode == "nguoi":
+		var tip := _label("Muốn đổi tóc, quần áo, phụ kiện thì tới tiệm tóc và cửa hàng quần áo trên Phố Cát Bà.", 13, CharCreator.TEAL)
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_side.add_child(tip)
+	_bill = null
+	if creator.is_shop():
+		_side.add_child(_gap(6))
+		_bill = _column(4)
+		_side.add_child(_bill)
 	# bên phải
 	var right := _card()
 	right.size = Vector2(_u(RIGHT), area.y - m * 2 - _u(76))
@@ -138,9 +149,9 @@ func rebuild() -> void:
 	dice.pressed.connect(creator.shuffle)
 	row.add_child(dice)
 	row.add_child(_line())
-	var back := _button("Quay lại")
+	var back := _button("Ra khỏi tiệm" if creator.is_shop() else "Quay lại")
 	back.pressed.connect(func() -> void:
-		if creator.step > 0:
+		if creator.step > 0 and not creator.is_shop():
 			creator.go(creator.step - 1)
 		elif creator._can_quit:
 			creator.cancel())
@@ -148,12 +159,14 @@ func rebuild() -> void:
 	_next = _button("Tiếp theo")
 	_bright(_next)
 	_next.pressed.connect(func() -> void:
-		if creator.step < CharCreator.STEPS.size() - 1:
+		if creator.step < creator.steps.size() - 1:
 			creator.go(creator.step + 1)
 		else:
 			ask())
 	row.add_child(_next)
-	var fin := _button("Hoàn tất")
+	var fin := _button("Thanh toán" if creator.is_shop() else "Hoàn tất")
+	if creator.is_shop():
+		_bright(fin)
 	fin.pressed.connect(ask)
 	row.add_child(fin)
 	bar.reset_size()
@@ -168,9 +181,11 @@ func show_step() -> void:
 		return
 	for i in _steps.size():
 		_steps[i].set_pressed_no_signal(i == creator.step)
-	var last := creator.step == CharCreator.STEPS.size() - 1
+	if creator.is_shop():
+		_next.visible = false
+	var last := creator.step == creator.steps.size() - 1
 	_next.text = "Vào game" if last else "Tiếp theo"
-	_title.text = CharCreator.STEPS[creator.step][1]
+	_title.text = creator.steps[creator.step][1]
 	_ink = -1
 	refresh(true)
 
@@ -183,7 +198,8 @@ func refresh(top := false) -> void:
 			box.remove_child(c)
 			c.queue_free()
 	_undo.disabled = creator._undo.is_empty()
-	match CharCreator.STEPS[creator.step][0]:
+	_show_bill()
+	match creator.steps[creator.step][0]:
 		"gioi": _gender_page()
 		"mat": _face_page()
 		"toc": _hair_page()
@@ -201,7 +217,7 @@ func refresh(top := false) -> void:
 
 ## Dãy thẻ con; trả về mã thẻ đang mở. `list`: [[mã, tên], ...]
 func _tab_row(list: Array, on_pick := Callable()) -> String:
-	var key: String = CharCreator.STEPS[creator.step][0]
+	var key: String = creator.steps[creator.step][0]
 	var now: String = _tab.get(key, list[0][0])
 	if not list.any(func(e: Array) -> bool: return e[0] == now):
 		now = list[0][0]
@@ -235,7 +251,7 @@ func _gender_page() -> void:
 			refresh())
 		row.add_child(b)
 	var all := _button("Ngẫu nhiên cả người")
-	all.pressed.connect(creator.shuffle.bind(true))
+	all.pressed.connect(creator.shuffle)
 	_body.add_child(all)
 
 
@@ -276,11 +292,11 @@ func _hair_page() -> void:
 		"toc":
 			_grid("toc_" + String(look.gender), look.hairstyle, func(it: Dictionary) -> void: look.hairstyle = it.id)
 		"mau":
-			_colours("Màu tóc", CharLook.HAIRS, look.hair_color, func(c: String) -> void: look.hair_color = c)
-			_colours("Nhuộm ngọn", CharLook.HAIRS, look.hair_tip, func(c: String) -> void: look.hair_tip = c, "Không nhuộm")
+			_colours("Màu tóc" + _cost(StylePrice.DYE), CharLook.HAIRS, look.hair_color, func(c: String) -> void: look.hair_color = c)
+			_colours("Nhuộm ngọn" + _cost(StylePrice.TIP), CharLook.HAIRS, look.hair_tip, func(c: String) -> void: look.hair_tip = c, "Không nhuộm")
 		"rau":
 			_grid("rau", look.beard, func(it: Dictionary) -> void: look.beard = it.id)
-			_colours("Màu râu", CharLook.HAIRS, look.beard_color, func(c: String) -> void: look.beard_color = c, "Theo màu tóc")
+			_colours("Màu râu" + _cost(StylePrice.BEARD_DYE), CharLook.HAIRS, look.beard_color, func(c: String) -> void: look.beard_color = c, "Theo màu tóc")
 
 
 func _body_page() -> void:
@@ -366,7 +382,8 @@ func _wear_page(groups: String, key: String, store: String, views: Dictionary) -
 		if it.is_empty():
 			worn.erase(slot)
 			return
-		worn[slot] = {"id": it.id}
+		var mine := StylePrice.owned(creator.closet, slot, it.id) if creator.is_shop() else {}
+		worn[slot] = {"id": it.id} if mine.is_empty() else mine # đã mua thì lấy đúng màu đã mua
 		if slot == "mat_day" and not worn.has("day_co"): # mặt dây phải có dây để đeo
 			worn.day_co = {"id": "day_manh", "color": it.get("mau", "d9b25a")}
 		if store == "clothing":
@@ -438,12 +455,12 @@ func _grid(key: String, now: String, pick: Callable, none := "") -> void:
 		b.pressed.connect(_change.bind(pick.bind({})))
 		g.add_child(b)
 	for it: Dictionary in CharLook.items(key):
-		var b := _tile(key, it.id, it.ten, it.id == now, Vector2(118, 134))
+		var b := _tile(key, it.id, it.ten, it.id == now, Vector2(118, 134), null, _tag(key, it.id))
 		b.pressed.connect(_change.bind(pick.bind(it)))
 		g.add_child(b)
 
 
-func _tile(key: String, id: String, text: String, on: bool, cell: Vector2, tex: Texture2D = null) -> Button:
+func _tile(key: String, id: String, text: String, on: bool, cell: Vector2, tex: Texture2D = null, tag := "") -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.set_pressed_no_signal(on)
@@ -476,6 +493,12 @@ func _tile(key: String, id: String, text: String, on: bool, cell: Vector2, tex: 
 			paper.mouse_filter = MOUSE_FILTER_IGNORE
 			b.add_child(paper)
 		b.add_child(t)
+	if tag != "": # giá ở góc trên
+		var p := _label(tag, 11.5, Color("0d1a1c"))
+		p.add_theme_stylebox_override("normal", _flat(CharCreator.TEAL if tag == "Đã có" else Color("ffd98a"), 5))
+		p.position = Vector2(_u(4), _u(4))
+		p.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(p)
 	var l := _label(text, 12.5 if cell.y < 200 else 18.0, CharCreator.INK)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -488,6 +511,55 @@ func _tile(key: String, id: String, text: String, on: bool, cell: Vector2, tex: 
 	l.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(l)
 	return b
+
+
+## Nhãn giá của một món trong lưới; không ở cửa hàng thì rỗng.
+func _tag(key: String, id: String) -> String:
+	if not creator.is_shop():
+		return ""
+	var from := creator._from
+	if key.begins_with("toc_"):
+		return "Đang để" if id == from.hairstyle else Wallet.vnd(StylePrice.cut(id))
+	if key == "rau":
+		return "Đang để" if id == from.beard else Wallet.vnd(StylePrice.BEARD)
+	var slot := key.trim_prefix("qa_").trim_prefix("pk_").trim_suffix("_" + String(from.gender))
+	var worn: Dictionary = (from.clothing as Dictionary).merged(from.accessories)
+	if worn.get(slot, {}).get("id", "") == id or not StylePrice.owned(creator.closet, slot, id).is_empty():
+		return "Đã có"
+	return Wallet.vnd(StylePrice.of(slot, id))
+
+
+func _cost(n: int) -> String:
+	return "  (%s)" % Wallet.vnd(n) if creator.is_shop() else ""
+
+
+func _bill_rows(into: VBoxContainer, wide: float) -> int:
+	var list := creator.bill()
+	for l: Array in list:
+		var row := HBoxContainer.new()
+		var name_ := _label(l[0], 13.5, CharCreator.INK)
+		name_.size_flags_horizontal = SIZE_EXPAND_FILL
+		name_.clip_text = true
+		name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_.custom_minimum_size.x = _u(wide)
+		row.add_child(name_)
+		row.add_child(_label(Wallet.vnd(l[1]), 13.5, CharCreator.INK))
+		into.add_child(row)
+	return StylePrice.total(list)
+
+
+func _show_bill() -> void:
+	if _bill == null:
+		return
+	for c in _bill.get_children():
+		_bill.remove_child(c)
+		c.queue_free()
+	_bill.add_child(_label("Hóa đơn", 15, CharCreator.TEAL))
+	var sum := _bill_rows(_bill, 60)
+	_bill.add_child(_label("Tổng: " + Wallet.vnd(sum), 18, Color("ffd98a")))
+	if Wallet.me != null:
+		_bill.add_child(_label("Tiền mặt: " + Wallet.vnd(Wallet.me.cash), 13, CharCreator.DIM))
+		_bill.add_child(_label("Tài khoản: " + Wallet.vnd(Wallet.me.bank), 13, CharCreator.DIM))
 
 
 ## Thanh kéo của một nét mặt hay dáng: k = [mã, tên, một chiều?]
@@ -593,8 +665,20 @@ func ask() -> void:
 	_ask.add_child(box)
 	var col := _column(16)
 	box.add_child(col)
-	col.add_child(_label("Dùng nhân vật này?", 24, CharCreator.INK))
-	col.add_child(_label("Nhân vật được lưu lại. Lần sau vẫn sửa được trong Cài đặt.", 15, CharCreator.DIM))
+	var short := false
+	var same := creator.is_shop() and CharStore.clean(creator.look).hash() == creator._from.hash()
+	if creator.is_shop():
+		col.add_child(_label("Bạn chưa đổi gì" if same else "Thanh toán", 24, CharCreator.INK))
+		var rows := _column(4)
+		col.add_child(rows)
+		var sum := _bill_rows(rows, 260)
+		short = sum > 0 and Wallet.me != null and not Wallet.me.can_pay(sum)
+		if not same:
+			col.add_child(_label("Tổng: " + Wallet.vnd(sum), 20, Color("ffd98a")))
+			col.add_child(_label("Không đủ tiền. Bỏ bớt món hoặc rút, chuyển thêm tiền." if short else "Toàn đồ bạn đã có, không mất tiền." if sum == 0 else "Trả bằng tiền mặt." if Wallet.me == null or Wallet.me.can_pay(sum, Wallet.CASH) else "Không đủ tiền mặt nên trừ vào tài khoản.", 14, Color("ff9a8a") if short else CharCreator.DIM))
+	else:
+		col.add_child(_label("Dùng nhân vật này?", 24, CharCreator.INK))
+		col.add_child(_label("Nhân vật được lưu lại. Đổi tóc, quần áo ở tiệm tóc và cửa hàng quần áo; nét mặt, dáng người trong Cài đặt.", 15, CharCreator.DIM))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", int(_u(10)))
@@ -603,16 +687,18 @@ func ask() -> void:
 	no.pressed.connect(unask)
 	row.add_child(no)
 	if creator._can_quit:
-		var drop := _button("Bỏ thay đổi")
+		var drop := _button("Ra khỏi tiệm" if creator.is_shop() else "Bỏ thay đổi")
 		drop.pressed.connect(creator.cancel)
 		row.add_child(drop)
-	var yes := _button("Xác nhận")
+	var yes := _button("Trả tiền" if creator.is_shop() and not creator.bill().is_empty() else "Xác nhận")
 	_bright(yes)
+	yes.visible = not short and not same
 	yes.pressed.connect(creator.confirm)
 	row.add_child(yes)
 	box.reset_size()
 	box.position = ((size - box.get_combined_minimum_size()) * 0.5).round()
-	yes.grab_focus()
+	if yes.visible:
+		yes.grab_focus()
 
 
 func asking() -> bool:

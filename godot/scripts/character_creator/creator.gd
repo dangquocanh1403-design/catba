@@ -2,6 +2,7 @@ class_name CharCreator
 extends CanvasLayer
 ## Màn hình tạo nhân vật: phòng chụp riêng (thế giới 3D, camera, đèn riêng, không đụng tới map), danh mục bên trái, lựa chọn bên phải, nút điều khiển ở dưới.
 ## Mở bằng CharCreator.open(cha, ngoại hình); xong thì phát done(look), hủy thì phát done({}).
+## `mode`: "" tạo mới, đủ mọi mục; "nguoi" sửa trong Cài đặt (tóc, quần áo phải ra tiệm); "quan_ao", "toc": đang ở cửa hàng, có hóa đơn (prices.gd) và trả tiền qua Wallet.
 
 signal done(look: Dictionary)
 
@@ -19,7 +20,15 @@ const VIEWS := {
 	"lung": [0.72, 2.0, 180.0], "co": [0.85, 1.0, 40.0], "chan_trai": [0.28, 2.3, 60.0], "chan_phai": [0.28, 2.3, -60.0], "co_tay": [0.50, 1.1, 70.0], "co_tay_phai": [0.50, 1.1, -70.0], "tai": [0.93, 0.85, 80.0], "tui": [0.66, 2.6, 150.0],
 }
 
+const MODES := {"nguoi": ["gioi", "mat", "dang", "xam"], "quan_ao": ["quan_ao", "phu_kien"], "toc": ["toc"]}
+const SHOPS := {"quan_ao": ["Cửa hàng quần áo", "Quốc Store"], "toc": ["Tiệm tóc", "Quốc Barber"]}
+const SHOP_KEYS := ["hairstyle", "hair_color", "hair_tip", "beard", "beard_color", "clothing", "accessories"] # những gì chỉ đổi ở tiệm
+
 var look := {}
+var mode := ""
+var steps: Array = STEPS
+var closet: Array = [] # đồ đã mua
+var paid := 0 # số tiền vừa trả
 var figure: CharFigure
 var panel: CreatorPanel
 var camera: Camera3D
@@ -44,13 +53,33 @@ var _mouse := Input.MOUSE_MODE_VISIBLE
 var _no3d := false
 
 
-static func open(parent: Node, from: Dictionary, can_quit := true) -> CharCreator:
+static func open(parent: Node, from: Dictionary, can_quit := true, in_mode := "") -> CharCreator:
 	var c := CharCreator.new()
+	c.mode = in_mode
+	if MODES.has(in_mode):
+		c.steps = MODES[in_mode].map(func(id: String) -> Array: return STEPS.filter(func(e: Array) -> bool: return e[0] == id)[0])
+	if c.is_shop():
+		c.closet = CharStore.closet()
 	c._from = CharStore.clean(from)
 	c.look = c._from.duplicate(true)
 	c._can_quit = can_quit
 	parent.add_child(c)
 	return c
+
+
+func is_shop() -> bool:
+	return SHOPS.has(mode)
+
+
+func bill() -> Array:
+	return StylePrice.bill(mode, _from, look, closet)
+
+
+## Sửa trong Cài đặt: tóc, quần áo, phụ kiện giữ nguyên, muốn đổi thì ra tiệm.
+func _hold_shop_things(was: Dictionary) -> void:
+	if mode == "nguoi" and was.gender == look.gender:
+		for k: String in SHOP_KEYS:
+			look[k] = was[k] if not (was[k] is Dictionary) else was[k].duplicate(true)
 
 
 func _ready() -> void:
@@ -202,7 +231,7 @@ func _animate() -> void:
 
 ## Ở mục Hình xăm thì cởi bớt quần áo (còn đồ lót) để thấy chỗ xăm; dữ liệu không đổi.
 func _shown() -> Dictionary:
-	if STEPS[step][0] != "xam":
+	if steps[step][0] != "xam":
 		return look
 	var bare := look.duplicate()
 	bare.clothing = {}
@@ -319,8 +348,8 @@ func undo() -> void:
 
 
 func go(to: int) -> void:
-	step = clampi(to, 0, STEPS.size() - 1)
-	aim({"mat": "mat", "toc": "toc"}.get(STEPS[step][0], "than"))
+	step = clampi(to, 0, steps.size() - 1)
+	aim({"mat": "mat", "toc": "toc"}.get(steps[step][0], "than"))
 	touched()
 	panel.show_step()
 
@@ -336,9 +365,11 @@ func set_gender(g: String) -> void:
 	touched()
 
 
-func shuffle(all := false) -> void:
+func shuffle() -> void:
 	remember()
-	look = CharLook.shuffle(look, "" if all or step == 0 else STEPS[step][0])
+	var was := look
+	look = CharLook.shuffle(look, "" if steps[step][0] == "gioi" else steps[step][0])
+	_hold_shop_things(was)
 	touched()
 	panel.refresh()
 
@@ -346,17 +377,28 @@ func shuffle(all := false) -> void:
 ## Đặt lại mục đang đứng về mặc định; ở mục Giới tính thì đặt lại cả người.
 func reset() -> void:
 	remember()
+	var was := look.duplicate(true)
 	var fresh := CharLook.fresh(look.gender)
 	var keys: Array = {"mat": ["face", "face_preset", "skin_color", "eye_color", "brow", "brow_color"], "toc": ["hairstyle", "hair_color", "hair_tip", "beard", "beard_color"],
-		"dang": ["body"], "xam": ["tattoos"], "phu_kien": ["accessories"], "quan_ao": ["clothing"]}.get(STEPS[step][0], fresh.keys())
+		"dang": ["body"], "xam": ["tattoos"], "phu_kien": ["accessories"], "quan_ao": ["clothing"]}.get(steps[step][0], fresh.keys())
 	for k: String in keys:
-		look[k] = fresh[k]
+		look[k] = _from[k].duplicate(true) if is_shop() and _from[k] is Dictionary else _from[k] if is_shop() else fresh[k]
+	_hold_shop_things(was)
 	touched()
 	panel.refresh()
 
 
 func confirm() -> void:
 	look = CharStore.clean(look)
+	if is_shop():
+		var cost := StylePrice.total(bill())
+		if cost > 0 and Wallet.me != null:
+			if not Wallet.me.pay(cost, "Mua quần áo ở Quốc Store" if mode == "quan_ao" else "Làm tóc ở Quốc Barber"):
+				panel.ask() # hiện lại hóa đơn, có dòng báo thiếu tiền
+				return
+			paid = cost
+		if mode == "quan_ao":
+			CharStore.add_closet(StylePrice.keys(_from) + StylePrice.keys(look))
 	done.emit(look)
 	queue_free()
 
