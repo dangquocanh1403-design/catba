@@ -239,7 +239,7 @@ func _steer(dir: Vector3, delta: float) -> Dictionary:
 		heat = maxf(heat, 1.0)
 		_aim = foe.global_position - player.global_position
 		_aim.y = 0.0
-		if Input.is_action_just_pressed("nhay") and _dodge < -0.25:
+		if not player.busy and Input.is_action_just_pressed("nhay") and _dodge < -0.25:
 			_dodge = 0.36
 			_striking = false
 			_busy = 0.36

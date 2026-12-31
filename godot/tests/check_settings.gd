@@ -81,14 +81,20 @@ func _run() -> void:
 	_key(KEY_W, false)
 	await _wait(0.5)
 
-	# mở, đóng, dừng game
+	# mở, đóng: game vẫn chạy, phím điều khiển bị khóa
 	await _tap(KEY_ESCAPE)
-	_ok("Esc mở cài đặt, game dừng", panel.visible and hud.modal == panel and paused)
+	_ok("Esc mở cài đặt, game không dừng", panel.visible and hud.modal == panel and not paused)
 	var was: Vector3 = p.global_position
 	_key(KEY_W, true)
 	await _wait(0.5)
+	await _tap(KEY_SPACE)
+	await _tap(KEY_V)
+	await _tap(KEY_F)
 	_key(KEY_W, false)
-	_ok("Đang mở cài đặt thì nhân vật đứng yên", p.global_position.distance_to(was) < 0.01)
+	_ok("Đang mở cài đặt thì bấm W, Space, V, F nhân vật vẫn đứng yên", p.global_position.distance_to(was) < 0.05 and p.riding == null and panel.visible, "%.3f m" % p.global_position.distance_to(was))
+	p.global_position.y += 3.0
+	await _wait(1.5)
+	_ok("Đang mở cài đặt thế giới vẫn chạy: thả từ trên cao thì rơi xuống đất", absf(p.global_position.y - was.y) < 0.1)
 	for page: Array in SettingsPanel.PAGES:
 		panel._show_page(page[0])
 		await process_frame
@@ -129,7 +135,7 @@ func _run() -> void:
 	_ok("Tắt hết tiếng", AudioServer.is_bus_mute(0))
 	panel._set_value("tat_tieng", false)
 	await _tap(KEY_ESCAPE)
-	_ok("Esc đóng cài đặt, game chạy tiếp", not panel.visible and hud.modal == null and not paused)
+	_ok("Esc đóng cài đặt, điều khiển lại được", not panel.visible and hud.modal == null and not paused)
 
 	await _tap(KEY_SPACE)
 	await _wait(1.0)
@@ -216,13 +222,41 @@ func _run() -> void:
 	await _wait(2.0)
 	var key := "may_ca_no" if b.key == "ca_no" else "may_thuyen"
 	_ok("Thuyền chạy có tiếng máy", b.speed > 1.0 and s._loops[key].playing and s._goal[key] > 0.4, "%.1f m/s, cao độ máy %.2f" % [b.speed, s._loops[key].pitch_scale])
-	hud.open_modal(panel) # không dừng game, như balo hay bản đồ
+	_main.open_settings()
 	var v := b.speed
 	await _wait(1.5)
-	_ok("Đang mở bảng thì thuyền không nhận ga", b.speed < v, "%.1f m/s" % b.speed)
+	_ok("Đang mở cài đặt thì thuyền không nhận ga", b.speed < v, "%.1f m/s" % b.speed)
 	hud.close_modal()
 	_key(KEY_W, false)
 	b.release()
+
+	# ô tô: đang chạy mà mở cài đặt thì buông ga, xe vẫn trôi; đóng bảng thì chạy tiếp
+	_main.teleport("xanh-square")
+	await _wait(3.0)
+	var car := Vehicle.new()
+	car.terrain = _main.terrain
+	_main.add_child(car)
+	car.launch("oto_bon_cua", Color.WHITE, Transform3D(Basis.IDENTITY, p.global_position + Vector3(2.6, 0.1, 0)))
+	await _wait(0.3)
+	car.board(p)
+	for i in 540:
+		if car.state == Vehicle.DRIVING:
+			break
+		await physics_frame
+	p.gear.press()
+	await _wait(3.0)
+	_key(KEY_W, true)
+	await _wait(1.5)
+	v = car.speed
+	_main.open_settings()
+	var from := car.global_position
+	await _wait(0.6)
+	_ok("Đang lái ô tô mà mở cài đặt: xe buông ga, vẫn trôi, không dừng game", v > 2.0 and car.speed < v and car.global_position.distance_to(from) > 0.5, "%.1f rồi %.1f m/s" % [v, car.speed])
+	hud.close_modal()
+	v = car.speed
+	await _wait(0.6)
+	_ok("Đóng cài đặt thì lái tiếp được", car.speed > v, "%.1f m/s" % car.speed)
+	_key(KEY_W, false)
 
 	if _had:
 		var back := FileAccess.open("user://settings.cfg", FileAccess.WRITE)
