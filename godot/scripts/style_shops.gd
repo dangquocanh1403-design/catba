@@ -1,15 +1,17 @@
 class_name StyleShops
 extends SchoolCafes
-## Cửa hàng quần áo Quốc Store và tiệm tóc Quốc Barber (tên do chủ dự án đặt), tools/style_shops.py -> data/style_shops.json.
-## Người chơi tới quầy, gương hay ghế cắt để đổi quần áo, tóc, có trả tiền: scripts/style_visit.gd.
+## Cửa hàng quần áo Quốc Store, tiệm tóc Quốc Barber và tiệm xăm Quốc Tattoo (tên do chủ dự án đặt), tools/style_shops.py -> data/style_shops.json.
+## Người chơi tới quầy, gương, ghế cắt hay ghế xăm để đổi quần áo, tóc, hình xăm, có trả tiền: scripts/style_visit.gd.
 ## Mặt tiền cửa hàng quần áo, cách treo hàng, đồ đạc tiệm tóc: ảnh khách chụp trên Google Maps và haiphongreview.com (chỉ xem, không đưa ảnh vào game; số điện thoại trên biển để trống).
-## ESTIMATED: mọi kích thước, mặt tiền tiệm tóc. TRANG TRÍ: quầy, phòng thử, ma nơ canh, người, giá tiền.
+## ESTIMATED: mọi kích thước, mặt tiền tiệm tóc. TRANG TRÍ: cả tiệm xăm, quầy, phòng thử, ma nơ canh, người, giá tiền.
 ## Khung như SchoolCafes: gốc giữa chân mặt tiền, x sang phải khi đứng ngoài đường nhìn vào, z ra đường.
 
 const CF := 0.15 # sàn cửa hàng quần áo
 const SF := 0.20 # sàn tiệm tóc
 const CLOTH := "cua-hang-quan-ao"
 const HAIR := "tiem-toc"
+const TATTOO := "tiem-xam"
+const IF := 0.38 # sàn tiệm xăm: đất phía sau cao hơn chân mặt tiền 0,32 m
 const HUES := [Color("20242b"), Color("2b3a55"), Color("4a4d52"), Color("e9e6de"), Color("6b7a5a"), Color("1b1c1f"), Color("8a8f96"), Color("b9a583"), Color("7a2f35"), Color("35506e")]
 const GOLD := Color("d9b36a")
 
@@ -30,16 +32,18 @@ func raise_shops(d: Dictionary, leaves: Material, noise_tex: Texture2D, cars: Ma
 	for q: Array in [["QuanAo", _boutique, _boutique_in], ["Toc", _salon, _salon_in]]:
 		_mass("Shop" + q[0], q[1], 900.0, 210.0)
 		_mass("Shop" + q[0] + "In", q[2], 75.0, 60.0)
+	_hang_pics("ShopXam", _tattoo, 900.0, 210.0)
+	_hang_pics("ShopXamIn", _tattoo_in, 75.0, 60.0)
 	_finish_bushes("ShopBush")
 	_dummies()
 	_pole_light()
 	var bikes := []
-	for q: Array in [[CLOTH, -1.5, 1.75, 1.45], [HAIR, -2.4, 1.7, 0.25], [HAIR, -1.65, 1.75, 0.15]]:
+	for q: Array in [[CLOTH, -1.5, 1.75, 1.45], [HAIR, -2.4, 1.7, 0.25], [HAIR, -1.65, 1.75, 0.15], [TATTOO, -2.0, 1.75, 0.2]]:
 		bikes.append(_facing_t(q[0], q[1], q[2], q[3]))
 	_bikes_fine(bikes, car_mat, "ShopBikes")
 	_people()
 	_ways()
-	for q: Array in [[CLOTH, 0.4, CF, -2.2, "giá treo quần áo"], [CLOTH, -1.2, CF, -5.7, "quầy cửa hàng quần áo"], [CLOTH, 1.6, CF, -6.2, "gương thử đồ"], [HAIR, 1.7, SF, -1.9, "quầy tiệm tóc"], [HAIR, -1.7, SF, -1.9, "ghế cắt tóc"], [HAIR, -1.7, SF, -5.7, "ghế cắt tóc"]]:
+	for q: Array in [[CLOTH, 0.4, CF, -2.2, "giá treo quần áo"], [CLOTH, -1.2, CF, -5.7, "quầy cửa hàng quần áo"], [CLOTH, 1.6, CF, -6.2, "gương thử đồ"], [HAIR, 1.7, SF, -1.9, "quầy tiệm tóc"], [HAIR, -1.7, SF, -1.9, "ghế cắt tóc"], [HAIR, -1.7, SF, -5.7, "ghế cắt tóc"], [TATTOO, -1.0, IF, -1.95, "quầy tiệm xăm"], [TATTOO, 1.5, IF, -3.1, "tranh mẫu xăm"], [TATTOO, -0.9, IF, -4.6, "ghế xăm"], [TATTOO, -0.9, IF, -7.3, "ghế xăm"]]:
 		desks.append({"shop": q[0], "at": _w(q[0], q[1], q[2], q[3]), "name": q[4]})
 
 
@@ -447,6 +451,232 @@ func _salon_in() -> void:
 		_tube_lamp(1.8, 3.76, z, 1.3)
 
 
+# ---------- tiệm xăm ----------
+
+const CRIMSON := Color("d5232f")
+const NIGHT := Color("1a1b1e")
+
+var _pics: SurfaceTool # tranh mẫu xăm: một lưới, một ảnh characters/tattoos/bang_mau.webp
+
+
+## Tranh ô `cell` (0-23 giấy ngà, 24-31 nền đen) mặt +z, có khung mỏng nếu `frame`.
+func _pic(cell: int, x: float, y: float, z: float, s: float, frame := true) -> void:
+	if frame:
+		_box3("trim", Vector3(x - s * 0.5 - 0.018, y - s * 0.5 - 0.018, z - 0.02), Vector3(x + s * 0.5 + 0.018, y + s * 0.5 + 0.018, z - 0.003), Color("0f1012"))
+	var u := Vector2(cell % 8, cell / 8) / Vector2(8, 4)
+	var c := [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]
+	for q: Vector2 in c:
+		_pics.set_normal((_xf.basis * Vector3.BACK).normalized())
+		_pics.set_uv(u + Vector2(lerpf(0.02, 0.98, q.x * 0.5 + 0.5) / 8.0, lerpf(0.98, 0.02, q.y * 0.5 + 0.5) / 4.0))
+		_pics.add_vertex(_xf * Vector3(x + q.x * s * 0.5, y + q.y * s * 0.5, z))
+
+
+func _hang_pics(name_: String, make: Callable, reach: float, fine: float) -> void:
+	_pics = SurfaceTool.new()
+	_pics.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_mass(name_, make, reach, fine)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://characters/tattoos/bang_mau.webp")
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.roughness = 0.6
+	m.metallic_specular = 0.3
+	var n := MeshInstance3D.new()
+	n.name = name_ + "Tranh"
+	n.mesh = _pics.commit()
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.visibility_range_end = fine
+	add_child(n)
+
+
+func _tattoo() -> void:
+	_cafe_at(TATTOO)
+	const W := 2.5
+	var wall := Color("6b6c71")
+	_paving(-W, W, 0.0, float(cafes.shops[TATTOO].front), Color("8f8a84"), Color("b3aea6"))
+	_shell(-W, W, 11.0, IF, 3.9, 8.6, 10.5, [[-2.15, 2.15, IF, 2.98]], wall, Color("98948f"), "wood", Color("a9805c"))
+	_steps(0.55, 2.15, IF, 2, Color("5b5a58"))
+	# ốp gạch đỏ sẫm hai bên cửa và chân kính
+	for e: float in [-1.0, 1.0]:
+		var x0 := -W if e < 0.0 else 2.15
+		for r in 22:
+			for k in 2:
+				var a := x0 + 0.175 * k + (0.0 if r % 2 else 0.02)
+				_box3("plain", Vector3(a + 0.006, 0.02 + 0.138 * r, 0.0), Vector3(minf(a + 0.165, x0 + 0.35), 0.144 + 0.138 * r, 0.022), Color("b0584a").darkened(_rng.randf() * 0.25))
+	# vách kính cố định bên trái, cửa kính mở bên phải
+	_face_q("clear", -2.15, 0.5, IF + 0.40, 2.98, -0.07, Color.WHITE)
+	_box3("trim", Vector3(-2.15, IF, -0.11), Vector3(0.5, IF + 0.40, -0.02), NIGHT)
+	_hit3(Vector3(-2.15, IF, -0.11), Vector3(0.5, 2.98, -0.02))
+	for x: float in [-2.15, -0.82, 0.46, 2.11]:
+		_box3("trim", Vector3(x, IF, -0.12), Vector3(x + 0.04, 2.98, -0.01), NIGHT)
+	_box3("trim", Vector3(-2.15, 2.93, -0.12), Vector3(2.15, 2.98, -0.01), NIGHT)
+	_box3("trim", Vector3(0.5, 2.64, -0.12), Vector3(2.15, 2.69, -0.01), NIGHT)
+	_face_q("clear", 0.5, 2.11, 2.69, 2.93, -0.07, Color.WHITE)
+	_leaf(Vector3(2.10, IF, -0.09), PI * 0.5, 1.10, 2.24, NIGHT)
+	# đèn ống đỏ viền kính, chữ dán
+	for q: Array in [[Vector3(-2.02, 0.72, 0), Vector3(0.36, 0.72, 0)], [Vector3(0.36, 0.72, 0), Vector3(0.36, 2.70, 0)], [Vector3(0.36, 2.70, 0), Vector3(-2.02, 2.70, 0)], [Vector3(-2.02, 2.70, 0), Vector3(-2.02, 0.72, 0)]]:
+		_tube(q[0] + Vector3(0, 0, -0.14), q[1] + Vector3(0, 0, -0.14), 0.014, 0.014, Color("ff3b3f"), "bulb", 6)
+	_say("TATTOO", -0.83, 2.40, -0.05, 0.36, 2.1, Color("ff5a55"), 80.0, 6)
+	_say("XĂM NGHỆ THUẬT  -  XĂM CHỮ", -0.83, 0.98, -0.05, 0.11, 2.2, Color("f3ead6"), 35.0, 3)
+	_say("KIM DÙNG MỘT LẦN  -  VÔ TRÙNG", -0.83, 0.82, -0.05, 0.09, 2.2, Color("f3ead6"), 30.0, 3)
+	# biển đen viền đỏ: đầu rồng hai bên, tên trắng viền đỏ
+	_signbox(-2.42, 2.42, 3.0, 4.46, 0.08, 0.16, NIGHT, CRIMSON)
+	for x: float in [-1.92, 1.92]:
+		_pic(24 if x < 0.0 else 26, x, 3.86, 0.25, 0.86, false)
+	for q: Array in [[0.016, -0.016, 0.262, CRIMSON], [0.0, 0.0, 0.28, Color("ffffff")]]:
+		_say("Quốc Tattoo", q[0], 3.96 + float(q[1]), q[2], 0.54, 2.85, q[3], 150.0, 7, true)
+	_say("XĂM NGHỆ THUẬT - SỬA HÌNH CŨ - XÓA XĂM", 0.0, 3.34, 0.26, 0.125, 4.4, Color("f3ead6"), 60.0, 4)
+	_say("ĐƯỜNG 1/4 - CÁT BÀ", 0.0, 3.13, 0.26, 0.11, 3.0, Color("ff8a80"), 45.0, 4)
+	_sign_lamps(-2.2, 2.2, 4.44, 0.08, 3)
+	# hai tầng trên: cửa sổ khung thép, tranh hổ lớn vẽ trên tường
+	_holed("wall", -W, W, 3.9, 4.45, 0.0, 1.0, [], wall)
+	for f in 2:
+		_on(Vector3(0, 4.45 + 3.0 * f, 0), 0.0, func() -> void:
+			_elev(-W, W, 0.0, 1, 3.0, [[-1.35, 1.5, 1.75, 0.75]] if f == 0 else [[-1.35, 1.5, 1.75, 0.75], [1.2, 1.6, 1.75, 0.75]], {"wall": wall, "frame": Color("16171a"), "cols": 3, "transom": 1.2, "ledge": Color("55565a"), "lit": 0.5}))
+	_pic(27, 1.12, 5.95, 0.045, 2.15)
+	for x: float in [0.4, 1.84]:
+		_strut(Vector3(x, 7.08, 0.0), Vector3(x, 7.22, 0.42), 0.03, NIGHT)
+		_box3("bulb", Vector3(x - 0.09, 7.18, 0.36), Vector3(x + 0.09, 7.22, 0.48), Color("fff0d2"))
+	_box3("wall", Vector3(-W, 7.36, 0.0), Vector3(W, 7.46, 0.10), Color("55565a"))
+	_solid(Vector3(-W, 3.9, 0), Vector3(W, 3.9, 0), Vector3(W, 10.5, 0), Vector3(-W, 10.5, 0))
+	_flat_top(-W, W, 11.0, 10.45, wall)
+	_cafe_pot(Vector3(-2.2, _low(-2.2, 0.42), 0.42), 0.20, 0.44, NIGHT, 0.75)
+	_cafe_pot(Vector3(-0.1, _low(-0.1, 0.42), 0.42), 0.17, 0.34, Color("74342b"), 0.5)
+	_on(Vector3(-1.2, _low(-1.2, 1.5), 1.5), 0.12, func() -> void: # bảng giá chữ A
+		_box3("trim", Vector3(-0.32, 0.02, -0.03), Vector3(0.32, 1.10, 0.02), NIGHT)
+		_face_q("trim", -0.29, 0.29, 0.06, 1.06, 0.024, Color("26272b"))
+		for i in 5:
+			_say(["BẢNG GIÁ", "Hình nhỏ  từ %s" % _price(StylePrice.INK_MIN), "Rồng  %s" % _price(StylePrice.ink("rong")), "Vòng tay  %s" % _price(StylePrice.ink("vong_den")), "Kín tay  %s" % _price(StylePrice.ink("kin_dao"))][i], 0, 0.94 - 0.185 * i, 0.034, 0.10 if i else 0.13, 0.52, Color("f3ead6") if i else Color("ff5a55"), 22.0, 3)
+		for x: float in [-0.29, 0.29]:
+			_strut(Vector3(x, 1.0, -0.03), Vector3(x, 0.02, -0.36), 0.035, NIGHT)
+		_hit3(Vector3(-0.32, 0, -0.36), Vector3(0.32, 1.10, 0.03)))
+	_light(Vector3(0.0, 2.6, 1.3), 7.0, Color("ffd9cc"))
+
+
+func _price(n: int) -> String:
+	return Wallet.vnd(n).trim_suffix(" đ").trim_suffix("đ").strip_edges()
+
+
+## Ghế xăm bọc da ngả lưng dài 1,8 m, đầu về -z; tay ghế rời để kê tay.
+func _ink_bed(p: Vector3, yaw: float, col := Color("1b1c1f")) -> void:
+	_on(p, yaw, func() -> void:
+		_box3("steel", Vector3(-0.30, 0.0, -0.45), Vector3(0.30, 0.05, 0.45), Color("8f9598"))
+		_box3("steel", Vector3(-0.09, 0.05, -0.12), Vector3(0.09, 0.48, 0.12), Color("c6cbce"))
+		_box3("plain", Vector3(-0.31, 0.48, -0.30), Vector3(0.31, 0.62, 0.90), col)
+		_box3("steel", Vector3(-0.27, 0.45, -0.28), Vector3(0.27, 0.48, 0.86), Color("8f9598"))
+		var a := Vector2(-0.30, 0.55) # lưng ngả: (z, y)
+		var b := Vector2(-0.93, 1.02)
+		var o := Vector2(0.60, 0.80) * 0.07
+		for e: float in [1.0, -1.0]:
+			_quad("plain", Vector3(-0.31, a.y + o.y * e, a.x + o.x * e), Vector3(0.31, a.y + o.y * e, a.x + o.x * e), Vector3(0.31, b.y + o.y * e, b.x + o.x * e), Vector3(-0.31, b.y + o.y * e, b.x + o.x * e), Vector3(0, 0.8, 0.6) * e, col.lightened(0.04))
+			_quad("plain", Vector3(e * 0.31, a.y - o.y, a.x - o.x), Vector3(e * 0.31, a.y + o.y, a.x + o.x), Vector3(e * 0.31, b.y + o.y, b.x + o.x), Vector3(e * 0.31, b.y - o.y, b.x - o.x), Vector3(e, 0, 0), col)
+		_quad("plain", Vector3(-0.31, b.y - o.y, b.x - o.x), Vector3(0.31, b.y - o.y, b.x - o.x), Vector3(0.31, b.y + o.y, b.x + o.x), Vector3(-0.31, b.y + o.y, b.x + o.x), Vector3(0, 0.6, -0.8), col)
+		_box3("trim", Vector3(-0.29, 0.622, 0.30), Vector3(0.29, 0.626, 0.88), Color("dfe8ea")) # khăn giấy trải
+		_strut(Vector3(0.31, 0.50, 0.05), Vector3(0.52, 0.50, 0.05), 0.04, Color("8f9598"))
+		_strut(Vector3(0.52, 0.50, 0.05), Vector3(0.52, 0.78, 0.05), 0.04, Color("8f9598"))
+		_box3("plain", Vector3(0.44, 0.78, -0.22), Vector3(0.60, 0.85, 0.32), col)
+		_hit3(Vector3(-0.31, 0, -0.92), Vector3(0.60, 0.95, 0.90)))
+
+
+## Xe đẩy đồ nghề: máy xăm, lọ mực, hộp găng, cuộn giấy, đèn cần.
+func _ink_trolley(p: Vector3, yaw: float) -> void:
+	_on(p, yaw, func() -> void:
+		for y: float in [0.16, 0.50, 0.86]:
+			_box3("steel", Vector3(-0.27, y, -0.19), Vector3(0.27, y + 0.025, 0.19), Color("c9ced1"))
+		for x: float in [-0.25, 0.25]:
+			for z: float in [-0.17, 0.17]:
+				_strut(Vector3(x, 0.03, z), Vector3(x, 0.90, z), 0.022, Color("9aa0a3"))
+		var inks := [NIGHT, CRIMSON, Color("2456a8"), Color("2f8f57"), Color("e0b02a"), Color("7a3a8c"), Color("f0efe9"), Color("d9673a")]
+		for k in 8:
+			_turned("trim", Vector3(-0.22 + 0.062 * (k % 4), 0.885, -0.13 + 0.07 * (k / 4)), [[0.021, 0.0], [0.021, 0.07], [0.008, 0.09], [0.0, 0.115]], 8, inks[k])
+		_box3("trim", Vector3(0.05, 0.885, -0.15), Vector3(0.24, 0.96, -0.04), Color("4a78b5")) # hộp găng tay
+		_box3("trim", Vector3(-0.22, 0.885, 0.05), Vector3(0.02, 0.892, 0.16), Color("e4ebec"))
+		_strut(Vector3(-0.17, 0.905, 0.10), Vector3(-0.07, 0.905, 0.11), 0.028, Color("b9bec1")) # máy xăm
+		_strut(Vector3(-0.07, 0.905, 0.11), Vector3(-0.02, 0.900, 0.115), 0.012, CRIMSON)
+		_turned("trim", Vector3(0.15, 0.885, 0.08), [[0.06, 0.0], [0.06, 0.13], [0.02, 0.13], [0.0, 0.13]], 12, Color("f4f4f2"))
+		_box3("trim", Vector3(-0.15, 0.525, -0.10), Vector3(0.15, 0.66, 0.10), Color("26272b")) # bộ nguồn
+		_face_q("pane", -0.08, 0.08, 0.57, 0.63, 0.104, Color("ff6a4a"))
+		_strut(Vector3(0.25, 0.88, -0.17), Vector3(0.25, 1.45, -0.17), 0.02, NIGHT)
+		_strut(Vector3(0.25, 1.45, -0.17), Vector3(0.25, 1.62, 0.18), 0.02, NIGHT)
+		_box3("bulb", Vector3(0.19, 1.575, 0.14), Vector3(0.31, 1.60, 0.34), Color("ffffff"))
+		_box3("trim", Vector3(0.18, 1.60, 0.13), Vector3(0.32, 1.63, 0.35), NIGHT)
+		_hit3(Vector3(-0.27, 0, -0.19), Vector3(0.27, 1.0, 0.19)))
+
+
+func _ink_stool(p: Vector3) -> void:
+	_turned("steel", p, [[0.0, 0.0], [0.22, 0.0], [0.21, 0.03], [0.03, 0.06], [0.03, 0.50], [0.10, 0.52]], 14, Color("b9bec1"))
+	_turned("plain", p + Vector3(0, 0.52, 0), [[0.17, 0.0], [0.18, 0.04], [0.16, 0.08], [0.0, 0.085]], 16, NIGHT)
+	_post_hit(p, 0.17, 0.6)
+
+
+func _tattoo_in() -> void:
+	_cafe_at(TATTOO)
+	const R := -8.6
+	const X := 2.34
+	_face_q("wall", -X, X, IF, 3.78, R + 0.012, Color("55565c"))
+	# quầy đón khách sau vách kính, chữ đỏ mặt quầy
+	_cafe_counter(-2.28, -1.40, -2.75, -1.15, IF, 1.04, Color("26272b"), Color("8a5f3a"))
+	_on(Vector3(-1.40, 0, -1.95), PI * 0.5, func() -> void:
+		_box3("bulb", Vector3(-0.76, IF + 0.10, 0.0), Vector3(0.76, IF + 0.12, 0.012), Color("ff3b3f"))
+		_say("Quốc Tattoo", 0, IF + 0.58, 0.02, 0.27, 1.25, Color("ffffff"), 22.0, 4, true))
+	_on(Vector3(-1.85, IF + 1.04, -1.55), -PI * 0.5, func() -> void: _monitor(0, 0, 0, 1.0))
+	_box3("plain", Vector3(-1.78, IF + 1.04, -2.55), Vector3(-1.48, IF + 1.075, -2.15), Color("74342b")) # tập mẫu
+	_box3("trim", Vector3(-1.77, IF + 1.045, -2.54), Vector3(-1.47, IF + 1.07, -2.16), Color("f0ead9"))
+	# vách phải: 24 tranh mẫu, ghế chờ bên dưới
+	_on(Vector3(X, 0, 0), -PI * 0.5, func() -> void: # khung con: x = z của nhà
+		_say("CHỌN HÌNH TẠI ĐÂY", -3.15, IF + 3.02, 0.03, 0.17, 2.6, Color("ff5a55"), 25.0, 4)
+		for r in 3:
+			for k in 8:
+				_pic(r * 8 + k, -5.02 + 0.535 * k, IF + 2.57 - 0.56 * r, 0.035, 0.46)
+		_box3("plain", Vector3(-4.1, IF + 0.34, 0.02), Vector3(-2.2, IF + 0.47, 0.50), Color("a34a3c"))
+		for x: float in [-4.0, -2.3]:
+			_box3("trim", Vector3(x - 0.03, IF, 0.05), Vector3(x + 0.03, IF + 0.34, 0.47), NIGHT)
+		_hit3(Vector3(-4.1, IF, 0.0), Vector3(-2.2, IF + 0.47, 0.50)))
+	# hai chỗ xăm: ghế ngả, xe đẩy, ghế thợ; vách ngăn lửng ở giữa
+	_ink_bed(Vector3(-1.35, IF, -4.55), 0.0)
+	_ink_trolley(Vector3(-2.02, IF, -5.30), PI * 0.5)
+	_ink_stool(Vector3(-0.50, IF, -4.05))
+	_box3("trim", Vector3(-X, IF, -5.98), Vector3(-0.65, IF + 1.75, -5.93), Color("5b5c62"))
+	_box3("wood", Vector3(-X, IF + 1.75, -6.0), Vector3(-0.63, IF + 1.79, -5.91), Color("8a5f3a"))
+	_hit3(Vector3(-X, IF, -6.0), Vector3(-0.63, IF + 1.79, -5.91))
+	_ink_bed(Vector3(-1.35, IF, -7.25), 0.0, Color("5a1f22"))
+	_ink_trolley(Vector3(1.0, IF, -7.95), 0.0)
+	_ink_stool(Vector3(-0.42, IF, -6.80))
+	_on(Vector3(-X, 0, 0), PI * 0.5, func() -> void: # vách trái, khung con: x = -z của nhà
+		_box3("trim", Vector3(4.05, IF + 0.75, 0.0), Vector3(5.05, IF + 2.35, 0.03), NIGHT) # gương
+		_face_q("glass", 4.09, 5.01, IF + 0.79, IF + 2.31, 0.034, Color("b7c6cb"))
+		for x: float in [3.97, 5.13]:
+			_box3("bulb", Vector3(x - 0.015, IF + 0.85, 0.0), Vector3(x + 0.015, IF + 2.25, 0.03), Color("fff3dc"))
+		for k in 2:
+			_pic(25 + 3 * k, 1.45 + 0.98 * k, IF + 2.35, 0.035, 0.84)
+		_pic(30, 7.30, IF + 2.15, 0.035, 1.05))
+	# vách trong: tên tiệm chữ sáng, tranh rồng lớn, kệ mực
+	_pic(24, 1.10, IF + 2.35, R + 0.05, 1.75)
+	_say("Quốc Tattoo", -1.12, IF + 2.85, R + 0.05, 0.40, 1.9, Color("ff5a55"), 30.0, 6, true)
+	for q: Array in [[-2.05, -0.2]]:
+		_tube(Vector3(q[0], IF + 2.52, R + 0.05), Vector3(q[1], IF + 2.52, R + 0.05), 0.012, 0.012, Color("ff3b3f"), "bulb", 6)
+	for t in 3:
+		_box3("wood", Vector3(-2.2, IF + 1.35 + 0.33 * t, R + 0.02), Vector3(-0.1, IF + 1.38 + 0.33 * t, R + 0.20), Color("8a5f3a"))
+		for k in 17:
+			var c: Color = [NIGHT, CRIMSON, Color("2456a8"), Color("2f8f57"), Color("e0b02a"), Color("7a3a8c"), Color("f0efe9"), Color("d9673a"), Color("d17a9a")][(k + t * 4) % 9]
+			_turned("trim", Vector3(-2.12 + 0.118 * k, IF + 1.38 + 0.33 * t, R + 0.11), [[0.034, 0.0], [0.034, 0.12], [0.012, 0.15], [0.0, 0.19]], 8, c)
+	_box3("steel", Vector3(1.55, IF, -8.5), Vector3(2.25, IF + 0.85, -8.0), Color("c9ced1")) # tủ, nồi hấp tiệt trùng
+	_box3("trim", Vector3(1.62, IF + 0.85, -8.45), Vector3(2.16, IF + 1.22, -8.05), Color("eef0f0"))
+	_disc(1.83, IF + 1.03, -8.04, 0.13, Color("9aa0a3"), "steel", 18)
+	_face_q("pane", 2.02, 2.12, IF + 1.05, IF + 1.13, -8.045, Color("7fd8a0"))
+	_hit3(Vector3(1.55, IF, -8.5), Vector3(2.25, IF + 1.22, -8.0))
+	# trần: ray đèn rọi, quạt treo tường
+	for x: float in [-1.0, 1.35]:
+		_box3("trim", Vector3(x - 0.02, 3.72, -8.0), Vector3(x + 0.02, 3.77, -0.8), NIGHT)
+		for k in 5:
+			var z := -1.3 - 1.55 * k
+			_strut(Vector3(x, 3.72, z), Vector3(x, 3.56, z), 0.07, NIGHT)
+			_turned("bulb", Vector3(x, 3.50, z), [[0.0, 0.0], [0.05, 0.02], [0.05, 0.06]], 10, Color("fff0d2"))
+	_on(Vector3(X, 0, 0), -PI * 0.5, func() -> void: _wall_fan(Vector3(-6.2, IF + 2.5, 0.0), Color("5b5c62")))
+	_light(Vector3(0.2, 3.2, -2.2), 6.5, Color("fff0dc"))
+	_light(Vector3(0.0, 3.2, -6.0), 6.5, Color("ffeedd"))
+
+
 # ---------- vật dựng riêng ----------
 
 func _dummies() -> void:
@@ -532,6 +762,9 @@ func _people() -> void:
 	stand.call(HAIR, "nu_tre", 2.62, SF, -2.75, PI * 0.5, Color("2b2d31"))
 	stand.call(HAIR, "nam_tre", -1.15, SF, -3.95, PI * 0.5, Color("2b2d31"))
 	stand.call(HAIR, "nam_so_mi", 2.0, SF, -5.4, PI * 0.6, Color("a9c0d2"), true)
+	stand.call(TATTOO, "nam_tre", -0.42, IF, -5.35, -PI * 0.7, Color("4a4d52"))
+	stand.call(TATTOO, "nu_tre", -1.95, IF, -3.05, PI * 0.8, Color("a33a3f"))
+	stand.call(TATTOO, "nam_so_mi", 0.75, IF, -4.7, PI * 0.5, Color("8a8f96"))
 
 
 ## Lối đi thử (tests/check_catco.gd -- --part=style).
@@ -545,3 +778,5 @@ func _ways() -> void:
 	path.call(CLOTH, "Cửa hàng quần áo: tới gương thử đồ", [[0.5, -4.6, CF], [0.8, -6.3, CF], [0.86, -7.9, CF]])
 	path.call(HAIR, "tiệm tóc: phố -> cửa -> quầy", [[0.0, 3.6], [0.0, 0.8], [0.0, -0.5, SF], [1.5, -1.8, SF]])
 	path.call(HAIR, "tiệm tóc: dọc các ghế tới giường gội", [[0.0, -0.5, SF], [-0.6, -2.4, SF], [-0.3, -6.2, SF]])
+	path.call(TATTOO, "tiệm xăm: phố -> cửa -> quầy", [[1.25, 3.6], [1.25, 1.0], [1.2, -0.5, IF], [0.2, -1.95, IF], [-0.8, -1.95, IF]])
+	path.call(TATTOO, "tiệm xăm: tranh mẫu, dọc tới ghế xăm trong cùng", [[1.2, -0.5, IF], [1.2, -3.1, IF], [0.1, -3.6, IF], [0.1, -7.2, IF]])

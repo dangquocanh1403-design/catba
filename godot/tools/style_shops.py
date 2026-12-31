@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Cửa hàng quần áo và tiệm tóc đổi được diện mạo -> data/style_shops.json
+"""Cửa hàng quần áo, tiệm tóc và tiệm xăm đổi được diện mạo -> data/style_shops.json
 
 Chạy:  python3 tools/style_shops.py   (numpy, shapely; vài giây; chỉ ghi file của mình, chạy lại lúc nào cũng được sau các bước bake; rồi chạy tools/solids.py).
 
 VERIFIED (Google Maps 12/2026, haiphongreview.com, chỉ xem): Souvenirs CatBa, cửa hàng quần áo, 164b đường 1/4, ghim 20.7266863, 107.0466684;
 Minh Thu Salon Hair & Barber Shop, 119 đường 1/4, ghim 20.7273653, 107.0479652; mặt tiền cửa hàng quần áo và đồ trong tiệm tóc theo ảnh khách chụp.
 ESTIMATED: căn nào trên ảnh Esri là cửa hàng nào (ghim lệch vài mét), mọi kích thước, khoảng lùi vỉa hè; mặt tiền tiệm tóc (không có ảnh chụp từ ngoài phố).
-TRANG TRÍ: phòng thử đồ, quầy, ma nơ canh, người, giá tiền.
+TRANG TRÍ: tiệm xăm Quốc Tattoo cạnh tiệm tóc (tên do chủ dự án đặt, chỗ và mặt tiền tự chọn), phòng thử đồ, quầy, ma nơ canh, người, giá tiền.
 
 Khung: gốc giữa chân mặt tiền, x sang phải khi đứng ngoài đường nhìn vào, z ra đường (tọa độ game: Đông, Bắc).
 """
@@ -16,8 +16,9 @@ from shapely.geometry import LineString, Polygon
 
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 HOUSE = "overture/e0c78ef5-e215-4c95-baed-d841730af335"  # nhà ống 4,5 m giữa quán My Way và dãy nhà phía bắc
-BLOCK = "overture/0f9c9712-4956-4683-86e8-812e98256705"  # khối 455 m² (hai mái khác màu trên ảnh Esri): nửa đông bắc là tiệm tóc, phần còn lại giữ nguyên
+BLOCK = "overture/0f9c9712-4956-4683-86e8-812e98256705"  # khối 455 m² (hai mái khác màu trên ảnh Esri): góc đông bắc là tiệm tóc, kế bên là tiệm xăm, phần còn lại giữ nguyên
 SALON_W, SALON_D = 6.4, 11.0
+INK_W = 5.0  # tiệm xăm, sâu bằng tiệm tóc
 
 
 def main():
@@ -54,7 +55,8 @@ def main():
     se, nw = rest[0], rest[1]  # cạnh ngắn 20 m đi vào trong, cạnh dài 23 m dọc phố
     u, z = (nw - ne) / np.hypot(*(nw - ne)), (ne - se) / np.hypot(*(ne - se))
     polys.append(put("tiem-toc", "Tiệm cắt tóc Quốc Barber", ne + u * (SALON_W / 2 + 0.05) - z * 1.1, z, SALON_W, SALON_D, 2.6))
-    cut = SALON_W + 0.15
+    polys.append(put("tiem-xam", "Tiệm xăm Quốc Tattoo", ne + u * (SALON_W + 0.15 + INK_W / 2) - z * 1.1, z, INK_W, SALON_D, 2.6))
+    cut = SALON_W + INK_W + 0.25
     out["trims"][BLOCK] = np.round([ne + u * cut, nw, nw + se - ne, se + u * cut], 2).tolist()
 
     gone = set(fix["hide"]) | set(out["replaces"])

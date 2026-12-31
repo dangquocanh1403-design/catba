@@ -1,5 +1,5 @@
 class_name StylePrice
-## Giá quần áo, phụ kiện, làm tóc (đồng) và tủ đồ đã mua. Giá do game tự đặt, không phải giá thật của cửa hàng nào.
+## Giá quần áo, phụ kiện, làm tóc, xăm hình (đồng) và tủ đồ đã mua. Giá do game tự đặt, không phải giá thật của cửa hàng nào.
 ## Tủ đồ nằm cùng tệp với nhân vật (CharStore, mục "closet"): món nào, màu nào đã mua thì lần sau mặc lại không mất tiền.
 
 const WEAR := {
@@ -22,6 +22,11 @@ const DYE := 300_000
 const TIP := 200_000
 const BEARD := 50_000
 const BEARD_DYE := 80_000
+const INK_MIN := 200_000 # hình xăm nhỏ nhất
+const INK_CM2 := 6_000 # mỗi cm² khung hình
+const INK_RING := {"vong_den": 500_000, "vong_thoi": 700_000, "day_gai": 700_000, "vong_dao": 1_200_000, "kin_dao": 4_500_000} # vòng quanh tay, chân
+const INK_COLOURED := ["hoa_hong", "sen_mau", "song", "canh_tim"] # hình có màu: thêm 30 %
+const INK_TOUCH := 150_000 # dặm lại: dời, xoay, chỉnh cỡ hình đã có
 
 
 static func of(slot: String, id: String) -> int:
@@ -30,6 +35,44 @@ static func of(slot: String, id: String) -> int:
 
 static func cut(id: String) -> int:
 	return CUT_BIG if id in BIG else CUT
+
+
+## Giá xăm một hình theo mẫu và cỡ (1 = cỡ mẫu), làm tròn 50.000.
+static func ink(id: String, size := 1.0) -> int:
+	var it := CharLook.item("hinh_xam", id)
+	var n: float = float(INK_RING.get(id, 0)) * (0.5 + 0.5 * size)
+	if n == 0.0:
+		var w := float(it.get("rong", 0.1)) * 100.0 * size
+		n = w * w * float(it.get("ti_le", 1.0)) * INK_CM2
+	return maxi(INK_MIN, roundi(n * (1.3 if id in INK_COLOURED else 1.0) / 50_000.0) * 50_000)
+
+
+## Xóa bằng laser: nửa giá xăm.
+static func erase_ink(t: Dictionary) -> int:
+	return maxi(INK_MIN, roundi(ink(t.id, t.size) * 0.5 / 50_000.0) * 50_000)
+
+
+static func _ink_bill(was: Array, now: Array) -> Array:
+	var out := []
+	var left := was.duplicate()
+	var fresh := []
+	for t: Dictionary in now: # hình còn nguyên
+		var at := left.find_custom(func(o: Dictionary) -> bool: return o.zone == t.zone and o.id == t.id and ["size", "x", "y", "turn"].all(func(k: String) -> bool: return absf(float(o[k]) - float(t[k])) < 0.002))
+		if at < 0:
+			fresh.append(t)
+		else:
+			left.remove_at(at)
+	var name_ := func(t: Dictionary) -> String: return "%s, %s" % [CharLook.item("hinh_xam", t.id).ten, str(CharLook.item("vung_xam", t.zone).ten).to_lower()]
+	for t: Dictionary in fresh:
+		var at := left.find_custom(func(o: Dictionary) -> bool: return o.zone == t.zone and o.id == t.id)
+		if at < 0:
+			out.append(["Xăm " + name_.call(t), ink(t.id, t.size)])
+		else:
+			out.append(["Dặm lại " + name_.call(t), maxi(INK_TOUCH, ink(t.id, t.size) - ink(t.id, left[at].size))])
+			left.remove_at(at)
+	for t: Dictionary in left:
+		out.append(["Xóa " + name_.call(t), erase_ink(t)])
+	return out
 
 
 static func key(slot: String, e: Dictionary) -> String:
@@ -57,7 +100,7 @@ static func owned(closet: Array, slot: String, id: String) -> Dictionary:
 	return {}
 
 
-## Hóa đơn khi đổi từ `was` sang `now`: [[tên, tiền], ...]. shop: "quan_ao" hoặc "toc"; closet: đồ đã có.
+## Hóa đơn khi đổi từ `was` sang `now`: [[tên, tiền], ...]. shop: "quan_ao", "toc" hoặc "xam"; closet: đồ đã có.
 static func bill(shop: String, was: Dictionary, now: Dictionary, closet: Array) -> Array:
 	var out := []
 	if shop == "quan_ao":
@@ -78,6 +121,8 @@ static func bill(shop: String, was: Dictionary, now: Dictionary, closet: Array) 
 			out.append(["Cạo râu" if now.beard == "khong" else "Tỉa râu", BEARD])
 		if now.beard_color != was.beard_color and now.beard != "khong" and now.beard_color != "":
 			out.append(["Nhuộm râu", BEARD_DYE])
+	elif shop == "xam":
+		out = _ink_bill(was.tattoos, now.tattoos)
 	return out
 
 

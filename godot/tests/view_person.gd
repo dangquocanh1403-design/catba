@@ -57,7 +57,7 @@ func _view(turn: float, far := 3.4) -> void:
 
 
 func _run() -> void:
-	if "--tiem" in OS.get_cmdline_user_args(): # chỉ thử hai cửa hàng, không qua intro (bỏ --intro)
+	if "--tiem" in OS.get_cmdline_user_args(): # chỉ thử các cửa hàng, không qua intro (bỏ --intro)
 		_m = load("res://scenes/main.tscn").instantiate()
 		root.add_child(_m)
 		while _m.player == null or _m.style_visit == null or _m.hud == null:
@@ -119,8 +119,8 @@ func _end() -> void:
 
 func _shops() -> void:
 	var c: CharCreator
-	# hai cửa hàng: đứng trước gương, ghế cắt tóc bấm G, chọn, trả tiền
-	for shop: Array in [["quan_ao", "gương thử đồ", StyleShops.CLOTH], ["toc", "ghế cắt tóc", StyleShops.HAIR]]:
+	# ba cửa hàng: đứng trước gương, ghế cắt tóc, ghế xăm bấm G, chọn, trả tiền
+	for shop: Array in [["quan_ao", "gương thử đồ", StyleShops.CLOTH], ["toc", "ghế cắt tóc", StyleShops.HAIR], ["xam", "ghế xăm", StyleShops.TATTOO]]:
 		var desk: Dictionary = _m.style_shops.desks.filter(func(d: Dictionary) -> bool: return d.shop == shop[2] and d.name == shop[1])[0]
 		_p.global_position = desk.at + Vector3.UP * 0.1
 		_p.velocity = Vector3.ZERO
@@ -136,6 +136,8 @@ func _shops() -> void:
 		_ok("%s: mở đúng màn hình" % shop[1], c != null and c.mode == shop[0])
 		if shop[0] == "quan_ao":
 			c.look.clothing.ao = {"id": "hoodie", "color": "2f6f73"}
+		elif shop[0] == "xam":
+			c.look.tattoos.append({"zone": "tay_trai", "id": "rong", "size": 1.2, "x": 0.0, "y": 0.0, "turn": 0.0})
 		else:
 			c.look.hairstyle = "curly" if c.look.hairstyle != "curly" else "undercut"
 		var due := StylePrice.total(c.bill())

@@ -75,7 +75,7 @@ func rebuild() -> void:
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_side.add_child(help)
 	if creator.mode == "nguoi":
-		var tip := _label("Muốn đổi tóc, quần áo, phụ kiện thì tới tiệm tóc và cửa hàng quần áo trên Phố Cát Bà.", 13, CharCreator.TEAL)
+		var tip := _label("Muốn đổi tóc, quần áo, phụ kiện, hình xăm thì tới Quốc Barber, Quốc Store, Quốc Tattoo trên Phố Cát Bà.", 13, CharCreator.TEAL)
 		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_side.add_child(tip)
 	_bill = null
@@ -346,11 +346,13 @@ func _ink_page() -> void:
 			if i == _ink:
 				for e: Array in [["Cỡ", "size", 0.5, 2.0], ["Dời ngang", "x", -0.25, 0.25], ["Dời dọc", "y", -0.2, 0.2], ["Xoay", "turn", -180.0, 180.0]]:
 					_slide(e[0], float(t.get(e[1], 1.0 if e[1] == "size" else 0.0)), e[2], e[3], func(v: float) -> void: t[e[1]] = v)
+	if creator.is_shop():
+		_note("Hình càng to càng đắt, hình màu thêm tiền. Dời, xoay hoặc phóng to hình đã xăm tính tiền dặm lại; xóa hình cũ tính tiền bắn laser.")
 	_heading("Thêm hoặc bỏ hình")
-	var grid := _cells(4)
+	var grid := _cells(3 if creator.is_shop() else 4) # ở tiệm có nhãn giá nên ô to hơn
 	for h: Dictionary in CharLook.designs(zone):
 		var on := mine.filter(func(i: int) -> bool: return look.tattoos[i].id == h.id)
-		var b := _tile("", "", h.ten, not on.is_empty(), Vector2(86, 104), load("res://characters/" + String(h.anh)))
+		var b := _tile("", "", h.ten, not on.is_empty(), Vector2(118, 134) if creator.is_shop() else Vector2(86, 104), load("res://characters/" + String(h.anh)), _ink_tag(zone, h.id))
 		b.pressed.connect(func() -> void:
 			if on.is_empty() and look.tattoos.size() >= CharStore.MAX_INK:
 				return
@@ -529,6 +531,14 @@ func _tag(key: String, id: String) -> String:
 	return Wallet.vnd(StylePrice.of(slot, id))
 
 
+func _ink_tag(zone: String, id: String) -> String:
+	if not creator.is_shop():
+		return ""
+	if creator._from.tattoos.any(func(t: Dictionary) -> bool: return t.zone == zone and t.id == id):
+		return "Đã có"
+	return Wallet.vnd(StylePrice.ink(id))
+
+
 func _cost(n: int) -> String:
 	return "  (%s)" % Wallet.vnd(n) if creator.is_shop() else ""
 
@@ -609,6 +619,7 @@ func _slide(text: String, value: float, low: float, high: float, put: Callable, 
 			v = 0.0
 		put.call(v)
 		creator.touched()
+		_show_bill()
 		write.call()
 		if tail.is_valid(): # chiều cao đổi sau khi dựng lại dáng
 			await get_tree().process_frame
@@ -678,7 +689,7 @@ func ask() -> void:
 			col.add_child(_label("Không đủ tiền. Bỏ bớt món hoặc rút, chuyển thêm tiền." if short else "Toàn đồ bạn đã có, không mất tiền." if sum == 0 else "Trả bằng tiền mặt." if Wallet.me == null or Wallet.me.can_pay(sum, Wallet.CASH) else "Không đủ tiền mặt nên trừ vào tài khoản.", 14, Color("ff9a8a") if short else CharCreator.DIM))
 	else:
 		col.add_child(_label("Dùng nhân vật này?", 24, CharCreator.INK))
-		col.add_child(_label("Nhân vật được lưu lại. Đổi tóc, quần áo ở tiệm tóc và cửa hàng quần áo; nét mặt, dáng người trong Cài đặt.", 15, CharCreator.DIM))
+		col.add_child(_label("Nhân vật được lưu lại. Đổi tóc, quần áo, hình xăm ở các tiệm trên Phố Cát Bà; nét mặt, dáng người trong Cài đặt.", 15, CharCreator.DIM))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", int(_u(10)))
