@@ -21,7 +21,7 @@ const VIEWS := {
 }
 
 const MODES := {"nguoi": ["gioi", "mat", "dang", "xam"], "quan_ao": ["quan_ao", "phu_kien"], "toc": ["toc"]}
-const SHOPS := {"quan_ao": ["Cửa hàng quần áo", "Souvenirs Cát Bà"], "toc": ["Tiệm tóc", "Minh Thu Salon"]}
+const SHOPS := {"quan_ao": ["Cửa hàng quần áo", "Quốc Store"], "toc": ["Tiệm tóc", "Quốc Barber"]}
 const SHOP_KEYS := ["hairstyle", "hair_color", "hair_tip", "beard", "beard_color", "clothing", "accessories"] # những gì chỉ đổi ở tiệm
 
 var look := {}
@@ -393,7 +393,7 @@ func confirm() -> void:
 	if is_shop():
 		var cost := StylePrice.total(bill())
 		if cost > 0 and Wallet.me != null:
-			if not Wallet.me.pay(cost, "Mua quần áo ở Souvenirs Cát Bà" if mode == "quan_ao" else "Làm tóc ở Minh Thu Salon"):
+			if not Wallet.me.pay(cost, "Mua quần áo ở Quốc Store" if mode == "quan_ao" else "Làm tóc ở Quốc Barber"):
 				panel.ask() # hiện lại hóa đơn, có dòng báo thiếu tiền
 				return
 			paid = cost

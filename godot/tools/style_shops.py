@@ -45,7 +45,7 @@ def main():
     east = c[np.argsort(c[:, 0])[2:]]
     z = west.mean(0) - east.mean(0)
     z /= np.hypot(*z)
-    polys.append(put("cua-hang-quan-ao", "Cửa hàng quần áo Souvenirs Cát Bà", west.mean(0) - z * 1.0, z, 4.36, 12.6, 2.3))
+    polys.append(put("cua-hang-quan-ao", "Cửa hàng quần áo Quốc Store", west.mean(0) - z * 1.0, z, 4.36, 12.6, 2.3))
     # tiệm tóc: góc đông bắc khối nhà, mặt tiền nhìn ra đường phía bắc
     c = box(rings[BLOCK])
     ne = c[np.argmax(c[:, 0] * 0.417 + c[:, 1] * 0.909 + c[:, 0] * 0.5)]
@@ -53,7 +53,7 @@ def main():
     rest.sort(key=lambda p: np.hypot(*(p - ne)))
     se, nw = rest[0], rest[1]  # cạnh ngắn 20 m đi vào trong, cạnh dài 23 m dọc phố
     u, z = (nw - ne) / np.hypot(*(nw - ne)), (ne - se) / np.hypot(*(ne - se))
-    polys.append(put("tiem-toc", "Minh Thu Salon Hair & Barber Shop", ne + u * (SALON_W / 2 + 0.05) - z * 1.1, z, SALON_W, SALON_D, 2.6))
+    polys.append(put("tiem-toc", "Tiệm cắt tóc Quốc Barber", ne + u * (SALON_W / 2 + 0.05) - z * 1.1, z, SALON_W, SALON_D, 2.6))
     cut = SALON_W + 0.15
     out["trims"][BLOCK] = np.round([ne + u * cut, nw, nw + se - ne, se + u * cut], 2).tolist()
 

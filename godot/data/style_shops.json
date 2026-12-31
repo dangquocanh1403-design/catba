@@ -2,7 +2,7 @@
  "status": "VERIFIED (Google Maps 12/2026, haiphongreview.com, chỉ xem): Souvenirs CatBa, cửa hàng quần áo, 164b đường 1/4, ghim 20.7266863, 107.0466684;\nMinh Thu Salon Hair & Barber Shop, 119 đường 1/4, ghim 20.7273653, 107.0479652; mặt tiền cửa hàng quần áo và đồ trong tiệm tóc theo ảnh khách chụp.\nESTIMATED: căn nào trên ảnh Esri là cửa hàng nào (ghim lệch vài mét), mọi kích thước, khoảng lùi vỉa hè; mặt tiền tiệm tóc (không có ảnh chụp từ ngoài phố).\nTRANG TRÍ: phòng thử đồ, quầy, ma nơ canh, người, giá tiền.",
  "shops": {
   "cua-hang-quan-ao": {
-   "name": "Cửa hàng quần áo Souvenirs Cát Bà",
+   "name": "Cửa hàng quần áo Quốc Store",
    "o": [
     -83.574,
     -87.922
@@ -16,7 +16,7 @@
    "front": 2.3
   },
   "tiem-toc": {
-   "name": "Minh Thu Salon Hair & Barber Shop",
+   "name": "Tiệm cắt tóc Quốc Barber",
    "o": [
     47.513,
     -11.096
@@ -100,7 +100,7 @@
  "places": [
   {
    "id": "cua-hang-quan-ao",
-   "name": "Cửa hàng quần áo Souvenirs Cát Bà",
+   "name": "Cửa hàng quần áo Quốc Store",
    "game": [
     -85.47,
     -87.75
@@ -112,7 +112,7 @@
   },
   {
    "id": "tiem-toc",
-   "name": "Minh Thu Salon Hair & Barber Shop",
+   "name": "Tiệm cắt tóc Quốc Barber",
    "game": [
     46.6,
     -9.1

@@ -1,6 +1,6 @@
 class_name StyleShops
 extends SchoolCafes
-## Cửa hàng quần áo Souvenirs Cát Bà (164b đường 1/4) và tiệm tóc Minh Thu (119 đường 1/4), tools/style_shops.py -> data/style_shops.json.
+## Cửa hàng quần áo Quốc Store và tiệm tóc Quốc Barber (tên do chủ dự án đặt), tools/style_shops.py -> data/style_shops.json.
 ## Người chơi tới quầy, gương hay ghế cắt để đổi quần áo, tóc, có trả tiền: scripts/style_visit.gd.
 ## Mặt tiền cửa hàng quần áo, cách treo hàng, đồ đạc tiệm tóc: ảnh khách chụp trên Google Maps và haiphongreview.com (chỉ xem, không đưa ảnh vào game; số điện thoại trên biển để trống).
 ## ESTIMATED: mọi kích thước, mặt tiền tiệm tóc. TRANG TRÍ: quầy, phòng thử, ma nơ canh, người, giá tiền.
@@ -60,9 +60,9 @@ func _boutique() -> void:
 	_signbox(-2.1, 2.1, 3.02, 4.55, 0.10, 0.16, Color("8b9298"), Color("4a4e52"))
 	_face_q("trim", -2.07, 2.07, 3.05, 3.30, 0.268, Color("17181b"))
 	for q: Array in [[0.016, -0.014, 0.27, Color("b3202e")], [0.0, 0.0, 0.29, Color("ffffff")]]:
-		_say("Souvenirs Cát Bà", q[0], 4.18 + float(q[1]), q[2], 0.50, 3.9, q[3], 150.0, 9)
+		_say("Quốc Store", q[0], 4.18 + float(q[1]), q[2], 0.50, 3.9, q[3], 150.0, 9)
 	_say("Cửa Hàng Quần Áo", 0.0, 3.62, 0.28, 0.44, 3.5, Color("f7c9cf"), 120.0, 5, true)
-	_say("164 TDP 17 T.T CÁT BÀ", -0.55, 3.175, 0.29, 0.14, 2.6, Color.WHITE, 45.0, 4)
+	_say("ĐƯỜNG 1/4 - CÁT BÀ", -0.55, 3.175, 0.29, 0.14, 2.6, Color.WHITE, 45.0, 4)
 	_sign_lamps(-1.9, 1.9, 4.5, 0.1, 3)
 	# tầng hai: mảng kính sẫm, hai cánh sổ trắng mở hất hai bên
 	_on(Vector3(0, 4.5, 0), 0.0, func() -> void:
@@ -270,10 +270,9 @@ func _salon() -> void:
 	_scissors(Vector3(1.92, 1.32, -0.05), 0.42, Color("f6e7c4"))
 	# biển đen viền vàng
 	_signbox(-3.05, 3.05, 3.02, 4.42, 0.08, 0.14, Color("1b1c20"), GOLD)
-	_say("Minh Thu", -1.55, 3.86, 0.25, 0.66, 2.6, GOLD, 150.0, 6, true)
-	_say("SALON HAIR", 1.35, 4.02, 0.25, 0.36, 2.7, Color("f7f3ea"), 130.0, 8)
-	_say("& BARBER SHOP", 1.35, 3.62, 0.25, 0.28, 2.7, Color("f7f3ea"), 110.0, 6)
-	_say("119 ĐƯỜNG 1/4 - CÁT BÀ", 0.0, 3.20, 0.25, 0.15, 3.4, GOLD, 50.0, 4)
+	_say("Quốc Barber", 0.0, 3.94, 0.25, 0.72, 5.4, GOLD, 150.0, 6, true)
+	_say("CẮT TÓC - UỐN - NHUỘM - GỘI", 0.0, 3.48, 0.25, 0.19, 5.2, Color("f7f3ea"), 70.0, 5)
+	_say("ĐƯỜNG 1/4 - CÁT BÀ", 0.0, 3.20, 0.25, 0.15, 3.4, GOLD, 50.0, 4)
 	_sign_lamps(-2.8, 2.8, 4.38, 0.08, 4)
 	# cột xoay ba màu bên phải cửa: hộp đen, chụp kim loại (thân xoay dựng ở _pole_light)
 	_box3("trim", Vector3(2.86, 1.45, 0.0), Vector3(3.10, 2.65, 0.05), dark)
@@ -400,7 +399,7 @@ func _salon_in() -> void:
 		_chair(Vector3(-1.95, SF, -1.9 - 1.9 * q), -PI * 0.5)
 	# bên phải: quầy cạnh cửa, ghế băng chờ, tranh tóc, đồng hồ, quạt
 	_cafe_counter(2.05, 2.98, -2.4, -1.05, SF, 1.02, Color("2c2d31"), Color("e6e1d6"))
-	_on(Vector3(2.05, 0, -1.72), -PI * 0.5, func() -> void: _say("Minh Thu", 0, SF + 0.58, 0.02, 0.26, 1.1, GOLD, 22.0, 4, true))
+	_on(Vector3(2.05, 0, -1.72), -PI * 0.5, func() -> void: _say("Quốc Barber", 0, SF + 0.58, 0.02, 0.26, 1.1, GOLD, 22.0, 4, true))
 	_on(Vector3(2.6, SF + 1.02, -1.45), PI * 0.5, func() -> void: _monitor(0, 0, 0, 1.0))
 	_bottles(2.2, 2.8, SF + 1.02, -2.2, 5, 2)
 	_box3("plain", Vector3(2.45, SF + 0.40, -4.75), Vector3(2.98, SF + 0.50, -3.05), Color("1f2024"))
