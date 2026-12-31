@@ -6,7 +6,8 @@ extends CharacterBody3D
 
 enum {FIGHT, FLEE, DOWN, HOME}
 const FULL := 100.0
-const BRAVE := {"nam_tre": 0.75, "nam_so_mi": 0.6, "nu_tre": 0.2, "nu_vay": 0.12, "co_cho": 0.4} # khả năng đánh trả thay vì bỏ chạy
+const BRAVE := {"nam_tre": 0.75, "nam_so_mi": 0.6, "nu_tre": 0.2, "nu_vay": 0.12, "co_cho": 0.4,
+	"ca_nam": 1.0, "ca_nu": 1.0, "csgt": 1.0, "bs_nam": 0.1, "bs_nu": 0.05, "dieu_duong": 0.05} # khả năng đánh trả thay vì bỏ chạy
 ## đòn đánh trả: [động tác, giây tới lúc chạm, giây cả cú, máu người chơi mất, tầm với m, nặng, trúng bụng hoặc chân, độ hay dùng]
 const ATTACKS := [["dam_trai", 0.18, 0.55, 5.0, 1.25, false, false, 5.0], ["dam_phai", 0.24, 0.75, 8.0, 1.25, true, false, 3.0], ["moc_trai", 0.24, 0.62, 8.0, 1.15, true, false, 2.0],
 	["da_thap", 0.28, 0.74, 6.0, 1.35, false, true, 2.0], ["da", 0.37, 0.95, 9.0, 1.5, true, true, 1.0], ["len_goi", 0.30, 0.80, 8.0, 1.05, true, true, 1.0]]
@@ -222,7 +223,7 @@ func struck(harm: float, from: Vector3, hard: bool, move := "") -> void:
 		_play("danh/" + ("dau_dau" if move.begins_with("moc") or randf() < 0.6 else "dau_nguc"), 0.05, 0.9)
 	if mood != FIGHT:
 		mood = FIGHT if randf() < float(BRAVE.get(who.kind, 0.0)) and health > 30.0 else FLEE
-	elif health < 28.0 and randf() < 0.4: # đau quá thì bỏ chạy
+	elif health < 28.0 and randf() < 0.4 and not Crowd.is_police(who.kind): # đau quá thì bỏ chạy
 		mood = FLEE
 
 
