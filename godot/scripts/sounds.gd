@@ -185,6 +185,8 @@ func _engine(delta: float) -> void:
 	_goal["chay_xe"] = _burning()
 	if player.riding == null:
 		return
+	if player.riding is GymVisit: # đang tập gym
+		return
 	if player.riding is Vehicle:
 		_car(player.riding, delta)
 		return

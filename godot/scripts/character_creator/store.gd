@@ -90,6 +90,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var v := _num(d.get(n), 0.0, -1.0, 1.0)
 			if v != 0.0:
 				out[k][n] = v
+	out.gym = CharMuscle.clean(raw.get("gym"))
 	for k in ["skin_color", "eye_color", "hair_color", "hair_tip", "brow_color", "beard_color", "lips"]:
 		out[k] = _colour(raw.get(k), out[k], k in ["hair_tip", "brow_color", "beard_color", "lips"])
 	out.face_preset = str(raw.get("face_preset", "")) if not CharLook.item("mat_" + g, str(raw.get("face_preset", ""))).is_empty() else ""

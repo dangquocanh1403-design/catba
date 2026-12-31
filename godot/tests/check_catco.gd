@@ -1,7 +1,7 @@
 extends SceneTree
 ## Đi bộ hết đường nối Cát Cò 1 – Cát Cò 3 bằng nhân vật thật (va chạm thật), cả hai chiều, và các nhánh xuống bãi.
 ## Thêm: ba bãi tắm và trục trung tâm Xanh Island (đài phun, vườn tròn, bậc kênh, các phố lát đá, lối dạo gạch).
-## Chạy: godot --headless --fixed-fps 60 --path . -s res://tests/check_catco.gd [-- --part=amatina|path|beach|axis|mark|town|stadium|fort|port|tung|coast|park|lanha|island|beo|gialuan|civic|petrol|khesau|bar|cafe|style|schools]
+## Chạy: godot --headless --fixed-fps 60 --path . -s res://tests/check_catco.gd [-- --part=amatina|path|beach|axis|mark|town|stadium|fort|port|tung|coast|park|lanha|island|beo|gialuan|civic|petrol|khesau|bar|cafe|style|gym|schools]
 ## mark: Chợ Cát Bà và ba trường (cổng, sân, bậc, hành lang). town: mọi ngõ của tổ dân phố 3. stadium: khu thể thao. fort: Pháo đài Thần công. tung: bãi Tùng Thu. coast: đường ven biển. park: Vườn quốc gia Cát Bà. civic: trụ sở công an và bệnh viện. petrol: hai cây xăng.
 ## --only=chữ: chỉ lối có chữ đó trong tên. --share=k/n: chỉ phần k (đếm từ 0) trong n phần, để chạy song song.
 ## Lối đi giữa lòng đường: thêm --no-traffic, nếu không xe NPC tông ngã người đi thử và mọi lượt sau đều báo lỗi oan.
@@ -58,7 +58,7 @@ func _build() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--part="):
 			part = a.get_slice("=", 1)
-	if part in ["beach", "axis", "mark", "town", "stadium", "fort", "port", "tung", "coast", "park", "lanha", "island", "beo", "gialuan", "civic", "petrol", "khesau", "bar", "cafe", "style", "amatina", "schools"]:
+	if part in ["beach", "axis", "mark", "town", "stadium", "fort", "port", "tung", "coast", "park", "lanha", "island", "beo", "gialuan", "civic", "petrol", "khesau", "bar", "cafe", "style", "gym", "amatina", "schools"]:
 		_runs = []
 	var extra: Array = []
 	if part in ["", "beach"]:
@@ -118,6 +118,9 @@ func _build() -> void:
 			extra.append([w[0], _dense(w[1])])
 	if part in ["", "style"]: # cửa hàng quần áo, tiệm tóc: cửa, quầy, gương, ghế
 		for w in _main.style_shops.walk_paths:
+			extra.append([w[0], _dense(w[1])])
+	if part in ["", "gym"]: # phòng gym Quốc Fitness: cửa, dọc lối đi giữa
+		for w in _main.gym.walk_paths:
 			extra.append([w[0], _dense(w[1])])
 	if part in ["", "khesau"]: # khu tập thể Khe Sâu: ngõ, cổng, sân từng căn
 		for w in _main.khe_sau.walk_paths:
