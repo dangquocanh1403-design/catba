@@ -4,8 +4,8 @@ extends Node
 ## Tệp ở sounds/ (nguồn: sounds/NGUON.md, dựng lại bằng tools/make-sounds.py). Âm lượng từng nhóm do người chơi chỉnh (scripts/settings.gd).
 
 const LOOPS := {"bien": "MoiTruong", "chim": "MoiTruong", "de": "MoiTruong", "gio": "MoiTruong", "may_thuyen": "DongCo", "may_ca_no": "DongCo",
-	"may_oto": "DongCo", "may_xe_may": "DongCo", "may_xe_dien": "DongCo", "lan_banh": "DongCo", "truot_banh": "DongCo", "chay_xe": "DongCo"}
-const PEAK := {"bien": 0.75, "chim": 0.8, "de": 0.7, "gio": 0.7, "may_thuyen": 0.9, "may_ca_no": 0.8, "may_oto": 0.75, "may_xe_may": 0.7, "may_xe_dien": 0.6, "lan_banh": 0.7, "truot_banh": 0.6, "chay_xe": 0.75} # độ to nhất (tuyến tính)
+	"may_oto": "DongCo", "may_xe_may": "DongCo", "may_xe_dien": "DongCo", "may_bom_xang": "HanhDong", "lan_banh": "DongCo", "truot_banh": "DongCo", "chay_xe": "DongCo"}
+const PEAK := {"bien": 0.75, "chim": 0.8, "de": 0.7, "gio": 0.7, "may_thuyen": 0.9, "may_ca_no": 0.8, "may_oto": 0.75, "may_xe_may": 0.7, "may_xe_dien": 0.6, "may_bom_xang": 0.6, "lan_banh": 0.7, "truot_banh": 0.6, "chay_xe": 0.75} # độ to nhất (tuyến tính)
 const RINGS := [[12.0, 0.4], [35.0, 0.3], [80.0, 0.2], [160.0, 0.1]] # nghe sóng: [bán kính dò nước m, trọng số]
 const RAYS := 12
 ## Lúc bàn chân chạm đất trong mỗi vòng động tác (đo từ xương bàn chân của characters/player.glb).

@@ -196,15 +196,25 @@ func _hose(ctrl: Array, r := 0.017, col := Color("191a1c")) -> void:
 		_tube(pts[i], pts[i + 1], r, r, col, "steel", 6, false)
 
 
-## Vòi bơm cắm trong hốc: gốc hốc `p`, hướng ra ngoài +z của khung.
-func _nozzle(p: Vector3, col: Color) -> void:
+var holsters: Array = [] # vòi, súng sạc nhấc ra được: scripts/refuel.gd dựng vòi, dây và cho người chơi dùng
+var _digits: Array = [] # số tiền, số lít của ô vừa vẽ
+
+
+## Hốc cắm vòi, gốc `p`, hướng ra ngoài +z của khung. Vòi và dây (`line`: từ đuôi vòi tới chỗ dây ra khỏi trụ) là vật riêng để nhấc ra được.
+func _nozzle(p: Vector3, hue: Color, grade: String, show: Array, line: Array) -> void:
 	_box3("trim", p + Vector3(-0.075, -0.17, 0.0), p + Vector3(0.075, 0.17, 0.012), Color("0f1012"))
 	_box3("trim", p + Vector3(-0.09, -0.20, 0.0), p + Vector3(0.09, -0.17, 0.09), Color("5d6368"))
-	_strut(p + Vector3(0.0, 0.10, 0.05), p + Vector3(0.0, -0.04, 0.10), 0.055, col)
-	_strut(p + Vector3(0.0, -0.04, 0.10), p + Vector3(0.0, -0.15, 0.07), 0.05, col.darkened(0.08))
-	_tube(p + Vector3(0, 0.10, 0.05), p + Vector3(0, 0.17, 0.015), 0.014, 0.012, Color("c3c8ca"), "steel", 6)
-	_strut(p + Vector3(0.0, 0.05, 0.11), p + Vector3(0.0, -0.10, 0.125), 0.016, Color("2a2d30"))
-	_tube(p + Vector3(0, -0.15, 0.07), p + Vector3(0, -0.21, 0.06), 0.02, 0.02, Color("b9bec1"), "steel", 6)
+	var z := Vector3(0, -0.94, 0.34).normalized() # đầu vòi chúc lên vào hốc, cò quay ra ngoài
+	var y := Vector3(0, -0.34, -0.94).normalized()
+	var at := Transform3D(Basis(y.cross(z), y, z), p + Vector3(0, 0.15, 0.035))
+	_holster("dau" if grade.begins_with("DO") else "xang", grade, hue, at, Vector3(0, -0.03, 0.43), show, line)
+
+
+func _holster(fuel: String, grade: String, hue: Color, at: Transform3D, tail: Vector3, show: Array, line: Array) -> void:
+	var pts := [_xf * (at * tail)]
+	for q: Vector3 in line:
+		pts.append(_xf * q)
+	holsters.append({"fuel": fuel, "grade": grade, "hue": hue, "at": _xf * at, "show": show, "hose": pts})
 
 
 ## Trụ bơm khung đen mặt trắng, mặt trước +z. grades: [tên xăng, màu nhãn, số vòi] từng ô; `holster` = "front" (vòi mặt trước) hoặc "side" (vòi hai hông).
@@ -224,6 +234,7 @@ func _pump_face(w: float, z: float, h: float, grades: Array, holster: String) ->
 	var r := w * 0.5
 	var f := z + 0.004
 	var n := grades.size()
+	_digits.clear()
 	# bảng quy trình bán hàng
 	_face_q("trim", -r, r, h * 0.735, h * 0.925, f, Color("f2f3f1"))
 	_face_q("trim", -r + 0.02 + (w * 0.13 if n > 2 else 0.0), r - 0.02, h * 0.745, h * 0.895, f + 0.003, BLUE)
@@ -240,7 +251,9 @@ func _pump_face(w: float, z: float, h: float, grades: Array, holster: String) ->
 		_face_q("glass", x - cw * 0.40, x + cw * 0.12, h * 0.655, h * 0.708, f + 0.004, Color("6f7f74"))
 		_face_q("glass", x - cw * 0.40, x + cw * 0.12, h * 0.595, h * 0.642, f + 0.004, Color("6f7f74"))
 		_label(["158.300", "240.150", "96.420"][k], Vector3(x - cw * 0.14, h * 0.682, f + 0.012), Vector3.BACK, 0.05, cw * 0.46, Color("15191a"), 9.0)
+		_digits.append(get_child(-1))
 		_label(["7,85", "11,92", "4,63"][k], Vector3(x - cw * 0.14, h * 0.618, f + 0.012), Vector3.BACK, 0.05, cw * 0.46, Color("15191a"), 9.0)
+		_digits.append(get_child(-1))
 		for q in 2:
 			_face_q("trim", x + cw * 0.17, x + cw * 0.40, h * (0.665 - 0.06 * q), h * (0.698 - 0.06 * q), f + 0.004, Color("f2f3f1"))
 		var yy := h - 0.07 if n > 2 else h * 0.565
@@ -268,18 +281,16 @@ func _pump_face(w: float, z: float, h: float, grades: Array, holster: String) ->
 			var x := -r + w * (k + 0.5) / n + (-0.02 if k != 1 else 0.0) * w
 			var hue: Color = grades[k][3]
 			_face_q("trim", x - 0.17, x - 0.10, h * 0.275, h * 0.475, f + 0.005, grades[k][1])
-			_nozzle(Vector3(x, h * 0.40, f + 0.004), hue)
 			var zz := f + 0.07
-			_hose([Vector3(x, h * 0.31, zz), Vector3(x + 0.03, 0.42, zz + 0.10), Vector3(x + 0.12, 0.20, zz + 0.16), Vector3(x + 0.18, 0.40, zz + 0.09), Vector3(x + 0.15, h * 0.62, z + 0.05), Vector3(x + 0.13, h - 0.03, z + 0.03)])
+			_nozzle(Vector3(x, h * 0.40, f + 0.004), hue, str(grades[k][0]).trim_prefix("XĂNG "), _digits.slice(k * 2, k * 2 + 2), [Vector3(x + 0.03, 0.42, zz + 0.10), Vector3(x + 0.12, 0.20, zz + 0.16), Vector3(x + 0.18, 0.40, zz + 0.09), Vector3(x + 0.15, h * 0.62, z + 0.05), Vector3(x + 0.13, h - 0.03, z + 0.03)])
 	else:
 		_on(Vector3(w * 0.5 + 0.05, 0, 0), PI * 0.5, func() -> void:
 			_box3("trim", Vector3(-0.13, h * 0.36, 0.0), Vector3(0.13, h * 0.56, 0.02), Color("2b2f33"))
-			_nozzle(Vector3(0, h * 0.46, 0.018), grades[n - 1][3])
 			_face_q("trim", -0.12, 0.12, h * 0.60, h * 0.68, 0.006, Color("3b4045"))
 			for a in 3:
 				for b in 4:
 					_face_q("trim", -0.02 + 0.045 * a, 0.015 + 0.045 * a, h * (0.61 + 0.017 * b), h * (0.622 + 0.017 * b), 0.01, Color("e3e6e8"))
-			_hose([Vector3(0, h * 0.36, 0.08), Vector3(0.02, 0.46, 0.22), Vector3(0.05, 0.10, 0.34), Vector3(0.12, 0.16, 0.30), Vector3(0.16, 0.75, 0.13), Vector3(0.15, h * 0.75, 0.06), Vector3(0.13, h - 0.06, 0.03)]))
+			_nozzle(Vector3(0, h * 0.46, 0.018), grades[n - 1][3], str(grades[n - 1][0]).trim_prefix("XĂNG "), _digits.slice(n * 2 - 2, n * 2), [Vector3(0.02, 0.46, 0.22), Vector3(0.05, 0.10, 0.34), Vector3(0.12, 0.16, 0.30), Vector3(0.16, 0.75, 0.13), Vector3(0.15, h * 0.75, 0.06), Vector3(0.13, h - 0.06, 0.03)]))
 
 
 func _qr(x: float, y: float, z: float, s: float) -> void:
