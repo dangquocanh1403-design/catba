@@ -15,7 +15,6 @@ const LEDGE := Color("efe6c4")
 const TERRACOTTA := Color("c06a43")
 const YARD_PINK := Color("b98a80")
 const CLOTH_RED := Color("b3161b")
-const UNIFORM := Color("66704a") # cảnh phục xanh lá
 
 var _yy := 0.0
 
@@ -818,18 +817,20 @@ func _plants_here() -> void:
 
 
 func _folk() -> void:
-	var stand := func(kind: String, at: Vector3, yaw: float, shirt: Color, talk := false) -> void:
+	var stand := func(kind: String, at: Vector3, yaw: float, shirt := Color.WHITE, talk := false) -> void:
 		Crowd.add(kind, PackedVector3Array([at]), yaw, talk, shirt)
 	var f := G0 + FL + 0.012
-	stand.call("nam_so_mi", _w(-6.3, FL + 0.6 - 2.72, 6.2) * Vector3(1, 0, 1) + Vector3(0, _h(Vector2(64.2, -375.9)) + 0.17, 0), -PI * 0.5, UNIFORM) # trong chốt gác
-	stand.call("nam_so_mi", Vector3(66.4, _h(Vector2(66.4, -384.9)) + 0.03, -386.0), -PI * 0.5, UNIFORM)
-	stand.call("nam_so_mi", Vector3(O.x - 4.5, f, -(O.y - 7.0)), -PI * 0.5, UNIFORM)
-	stand.call("nu_tre", Vector3(O.x - 5.6, f, -(O.y + 3.6)), -PI * 0.75, UNIFORM, true)
+	stand.call("ca_nam", _w(-6.3, FL + 0.6 - 2.72, 6.2) * Vector3(1, 0, 1) + Vector3(0, _h(Vector2(64.2, -375.9)) + 0.17, 0), -PI * 0.5) # trong chốt gác
+	stand.call("ca_nam", Vector3(66.4, _h(Vector2(66.4, -384.9)) + 0.03, -386.0), -PI * 0.5)
+	stand.call("ca_nam", Vector3(O.x - 4.5, f, -(O.y - 7.0)), -PI * 0.5)
+	stand.call("ca_nu", Vector3(O.x - 5.6, f, -(O.y + 3.6)), -PI * 0.75, Color.WHITE, true)
 	stand.call("nam_tre", Vector3(O.x - 4.4, f, -(O.y + 2.3)), PI * 0.25, Color("35689f"), true)
-	stand.call("nam_so_mi", Vector3(O.x - 4.0, f, -(O.y + 7.8)), -PI * 0.5, UNIFORM)
-	Crowd.add("nam_so_mi", PackedVector3Array([Vector3(40.4, 32.63, -390.0), Vector3(40.4, 32.63, -402.0)]), 0.0, false, UNIFORM)
-	Crowd.add("nam_so_mi", PackedVector3Array([Vector3(34.0, 32.63, -390.0), Vector3(34.0, 32.63, -368.0)]), 0.0, false, UNIFORM)
-	Crowd.add_group(Vector3(60.6, _h(Vector2(60.6, -389.0)) + 0.03, -396.2), 2, _rng, ["nam_so_mi"])
+	stand.call("ca_nam", Vector3(O.x - 4.0, f, -(O.y + 7.8)), -PI * 0.5)
+	Crowd.add("ca_nam", PackedVector3Array([Vector3(40.4, 32.63, -390.0), Vector3(40.4, 32.63, -402.0)]), 0.0)
+	Crowd.add("ca_nam", PackedVector3Array([Vector3(34.0, 32.63, -390.0), Vector3(34.0, 32.63, -368.0)]), 0.0)
+	stand.call("ca_nam", Vector3(60.6, _h(Vector2(60.6, -389.0)) + 0.03, -396.7), PI, Color.WHITE, true)
+	stand.call("csgt", Vector3(60.6, _h(Vector2(60.6, -389.0)) + 0.03, -395.6), 0.0)
+	stand.call("csgt", Vector3(70.3, _h(Vector2(70.3, -396.6)) + 0.03, -396.6), -PI * 0.5) # đứng vỉa hè trông ra đường 1/4
 	Crowd.add("nu_tre", PackedVector3Array([Vector3(68.7, _h(Vector2(68.7, -368.0)) + 0.03, -368.0), Vector3(70.2, _h(Vector2(70.2, -398.0)) + 0.03, -398.0)]), 0.0, false, Color("d59ab0"))
 
 

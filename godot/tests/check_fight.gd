@@ -160,6 +160,21 @@ func _run() -> void:
 		await _shot("don_" + n)
 		await _wait(0.08)
 		_ok("Đòn " + n, got == n and _c.brawlers.size() == 1 and _c.brawlers[0].health < 90.0 and _c.brawlers[0]._doll.falling == (n in ["da", "da_vong"]), "%s, máu %.0f" % [got, _c.brawlers[0].health if _c.brawlers.size() else -1.0])
+	# công an ở gần chạy tới can thiệp, bác sĩ thì bỏ chạy
+	await _fresh([["co_cho", Vector3(0, 0, -1.0)], ["ca_nam", Vector3(4, 0, -14)], ["bs_nu", Vector3(-4, 0, -4)]])
+	_p.fight.punch()
+	await _wait(0.5)
+	var cop: Brawler = null
+	var doc: Brawler = null
+	for b in _c.brawlers:
+		if b.who.kind == "ca_nam":
+			cop = b
+		elif b.who.kind == "bs_nu":
+			doc = b
+	_ok("Công an thấy đánh nhau thì can thiệp, bác sĩ tránh xa", cop != null and cop.mood == Brawler.FIGHT and doc != null and doc.mood == Brawler.FLEE)
+	await _wait(3.0)
+	await _shot("cong_an_can_thiep")
+	_ok("Công an chạy tới sát nơi", cop != null and is_instance_valid(cop) and cop.global_position.distance_to(_p.global_position) < 3.0)
 	# vừa đấm vừa đi: tới, lùi, ngang; chân phải bước, tay vẫn đấm
 	for e: Array in [["move_forward", Vector3.FORWARD], ["move_back", Vector3.BACK], ["move_right", Vector3.RIGHT]]:
 		var side: bool = e[0] == "move_right" # đi ngang thì thử lúc thủ thế, mặt vẫn nhìn đối thủ
