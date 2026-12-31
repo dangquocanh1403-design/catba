@@ -22,6 +22,15 @@ const START_BANK := 5_000_000
 const DAILY := 500_000 # mỗi ngày thật được chuyển một lần, để không bao giờ kẹt vì hết tiền
 const ONCE := 50_000_000 # mức chuyển khoản tối đa một lần
 
+## Người nhận có sẵn trong game (số tài khoản tự đặt, không phải số thật): số tài khoản -> [tên, lời đáp]. Có server thì thay bằng danh sách người chơi.
+const PAYEES := {
+	"190010000001": ["Tiệm tạp hóa chợ Cát Bà", "Cô nhận được rồi, cảm ơn cháu nhé!"],
+	"190010000002": ["Thợ sửa xe", "Anh nhận được rồi nhé, xe hỏng cứ gọi."],
+	"190010000003": ["Quán nước mía Hà Sen", "Quán nhận được rồi, cảm ơn bạn!"],
+	"190010000004": ["Thuyền Bến Bèo", "Nhà thuyền nhận được tiền rồi, hẹn gặp ở bến."],
+	"190010000005": ["Quỹ dọn rác vịnh Lan Hạ", "Cảm ơn bạn đã góp tiền giữ vịnh sạch!"],
+}
+
 static var me: Wallet # ví của người đang chơi ở máy này
 
 var cash := 0
@@ -52,7 +61,7 @@ func start(keep: bool) -> void:
 	if not restore():
 		cash = START_CASH
 		bank = START_BANK
-		account = "%s%07d" % ["1900", randi_range(0, 9_999_999)]
+		account = "1900%08d" % randi_range(20_000_000, 99_999_999)
 		last_gift = Time.get_date_string_from_system()
 		_later()
 
@@ -126,10 +135,18 @@ func deposit(amount: int, where := "Nộp tiền ở ATM") -> bool:
 	return amount > 0 and _commit({"kind": "nop", "cash": -amount, "bank": amount, "what": where})
 
 
+## Tên chủ tài khoản, "" nếu không có tài khoản này.
+func owner_of(number: String) -> String:
+	return PAYEES[number][0] if PAYEES.has(number) else ""
+
+
 ## Chuyển khoản. Trả về "" nếu xong, không thì là lý do.
-func transfer(to: String, who: String, amount: int, note := "") -> String:
+func transfer(to: String, amount: int, note := "") -> String:
 	if to == account:
 		return "Đây là tài khoản của bạn"
+	var who := owner_of(to)
+	if who == "":
+		return "Không tìm thấy tài khoản này"
 	if amount < 1000:
 		return "Chuyển ít nhất %s" % vnd(1000)
 	if amount > ONCE:

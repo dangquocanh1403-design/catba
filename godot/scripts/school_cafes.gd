@@ -14,7 +14,7 @@ const T := 0.16 # dày tường
 const DRINKS := [Color("e6a93a"), Color("c98d5a"), Color("d9573f"), Color("8fb84a"), Color("ead9bd"), Color("b8623a"), Color("e58fa6")]
 
 var cafes := {}
-var counters := [] # quầy lấy đồ uống bỏ balo (scripts/bag_world.gd); món lấy trong Items, miễn phí như các quầy khác
+var counters := [] # quầy lấy đồ uống bỏ balo (scripts/bag_world.gd); món và giá lấy trong Items
 var _slanted: FontVariation
 
 

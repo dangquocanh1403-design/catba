@@ -88,6 +88,7 @@ var hud: GameHud # thanh trạng thái, minimap, bảng phím F1 (scripts/game_h
 var guide: Guide # điểm đến và chỉ đường (scripts/guide.gd)
 var bag_world: BagWorld # balo (scripts/bag.gd, bag_world.gd, bag_panel.gd, items.gd)
 var phone: Phone # điện thoại (scripts/phone.gd)
+var atm: Atm # cây ATM (scripts/atm.gd)
 var wallet: Wallet # tiền (scripts/wallet.gd); nơi khác gọi Wallet.me
 var vitals: Vitals # máu, thể lực, độ no, độ khát (scripts/vitals.gd)
 var locations: Array = []
@@ -958,6 +959,16 @@ func _ready() -> void:
 	phone.name = "Phone"
 	phone.setup(self, not _args.has("new-bag"))
 	hud.phone = phone
+	atm = Atm.new() # cây ATM rút, nộp tiền (scripts/atm.gd)
+	atm.name = "Atm"
+	add_child(atm)
+	atm.setup(self)
+	hud.map.atms = atm.dots()
+	hud.big.atms = hud.map.atms
+	hud.money.setup(wallet)
+	var gift := wallet.daily()
+	if gift > 0:
+		hud.say("Hôm nay bạn nhận %s tiền sinh hoạt vào tài khoản" % Wallet.vnd(gift), 10.0)
 	if petrol != null:
 		refuel = Refuel.new() # tự tay đổ xăng, sạc pin (scripts/refuel.gd)
 		refuel.name = "Refuel"
@@ -1443,6 +1454,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if refuel != null and refuel.take(event): # cầm vòi, cắm vòi, bơm; đang cầm vòi thì chặn điện thoại, lên xe
 		return
+	if atm != null and atm.take(event): # đứng trước cây ATM
+		return
 	if walking and fleet != null and fleet.riding() != null: # phím riêng lúc lái xe, xét trước vì dùng chung nút với việc khác
 		if event.is_action_pressed("coi"):
 			fleet.honk()
@@ -1649,6 +1662,9 @@ func _update_hud() -> void:
 			now = buses.prompt()
 	if walking and bag_world != null and (now == "" or bag_world.looking):
 		var tip := bag_world.prompt()
+		now = tip if tip != "" else now
+	if walking and atm != null and not bag_world.looking:
+		var tip := atm.prompt()
 		now = tip if tip != "" else now
 	if walking and refuel != null and not bag_world.looking:
 		var tip := refuel.prompt()
