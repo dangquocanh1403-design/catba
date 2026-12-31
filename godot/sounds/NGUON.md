@@ -47,3 +47,5 @@ Tiếng va chạm (v63), dựng bằng `tools/make-crash-sounds.py`, đoạn ghi
 | `chay_xe` | 4-182369-A, 4-181563-A (kingsrow) |
 | `truot_banh` | tổng hợp hoàn toàn |
 | `dam_trung`, `vung_tay` (đánh nhau, v66) | gõ gỗ 1-81001-A (payattention) hạ tông; phần còn lại là tổng hợp |
+
+Tiếng đổ xăng (v89), dựng bằng `tools/make-pump-sounds.py`: `may_bom_xang` (máy bơm), `voi_nhac` (nhấc, treo vòi), `voi_cam` (cắm, rút), `voi_ngat` (đầy bình, cò tự nhả). Tổng hợp hoàn toàn, không phải bản ghi âm.

@@ -32,7 +32,7 @@ const LIST := [
 	["uong", "Uống nước", "Hành động", KEY_Q, WALK | DRIVE],
 	["balo", "Mở balo", "Hành động", KEY_TAB, WALK | DRIVE],
 	["dien_thoai", "Điện thoại", "Hành động", KEY_UP, WALK | DRIVE],
-	["nhat_do", "Nhặt đồ, lấy đồ ở quầy", "Hành động", KEY_G, WALK],
+	["nhat_do", "Nhặt đồ, lấy đồ ở quầy, cầm vòi xăng", "Hành động", KEY_G, WALK],
 	["thuyen", "Lên / rời thuyền", "Hành động", KEY_X, WALK],
 	["ban_do", "Bản đồ, chỉ đường", "Hành động", KEY_M, ALL],
 	["bang_phim", "Bảng phím và thông số", "Màn hình", KEY_F1, ALL],
