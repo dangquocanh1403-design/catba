@@ -24,6 +24,7 @@ const APPS := [
 	["suc_khoe", "Sức khỏe", "#f0525f", '<path d="M12 20C6.500 15.500 4 12.800 4 9.500A4.300 4.300 0 0 1 12 7.300a4.300 4.300 0 0 1 8 2.200c0 3.300-2.500 6-8 10.500z"/>'],
 	["den_pin", "Đèn pin", "#2f3a52", '<path d="M7 4h10v3.500L14.500 11v9h-5v-9L7 7.500z"/>'],
 	["cai_dat", "Cài đặt", "#7d879b", '<path d="M4 6.500h9v2H4zM17 6.500h3v2h-3zM13.500 5h3v5h-3zM4 15.500h3v2H4zM11 15.500h9v2h-9zM7.500 14h3v5h-3z"/>'],
+	["ngan_hang", "Ngân hàng", "#0f7a5a", '<path d="M12 4 20.500 8.500V10.500H3.500V8.500zM5 12h2.500v5H5zM10.750 12h2.500v5h-2.500zM16.500 12H19v5h-2.500zM3.500 18.500h17v2h-17z"/>'],
 ]
 ## [tên, dòng phụ, lời đáp, việc làm khi bấm nút, chữ trên nút]
 const CONTACTS := {
@@ -56,6 +57,8 @@ var _items: Array[Button] = []
 var _pick := -1 # nút đang chọn bằng phím
 var _clock: Label
 var _live: Label # dòng chữ cập nhật liên tục của ứng dụng đang mở
+var _pay := {} # lần chuyển khoản đang làm: to, amount
+var _typing := Callable() # trang đang chờ gõ số: gọi với "0".."9", "000", "<", "ok"
 var _tick := 0.0
 var _turn := 0 # đổi màn hình thì các hẹn giờ cũ bỏ đi
 var _last := Vector3.INF
@@ -323,6 +326,7 @@ func _show(app: String) -> void:
 	_items.clear()
 	_pick = -1
 	_live = null
+	_typing = Callable()
 	_back = home
 	if _screen:
 		_screen.queue_free()
@@ -421,6 +425,134 @@ func _say(text: String, px := 13.0, color := SOFT) -> Label:
 func _app_goi() -> void:
 	for id: String in CONTACTS:
 		_row(CONTACTS[id][0], CONTACTS[id][1], _call.bind(id))
+
+
+# ---------- ngân hàng ----------
+## Dọn danh sách để dựng trang con; quay lại thì về `back`.
+func _sub_page(back: Callable) -> void:
+	_show("ngan_hang")
+	for n in _list.get_children():
+		n.queue_free()
+	_items.resize(1)
+	_back = back
+
+
+func _app_ngan_hang() -> void:
+	var w := Wallet.me
+	_say("Số dư tài khoản", 12.5)
+	_say(Wallet.vnd(w.bank), 25, Color.WHITE)
+	_say("Số tài khoản %s\nTiền mặt trong ví: %s" % [w.account, Wallet.vnd(w.cash)], 12.5)
+	_row("Chuyển khoản", "", _bank_payees, Color("0f7a5a"))
+	_row("Lịch sử giao dịch", "", _bank_log)
+	if main.atm != null:
+		var q: Dictionary = main.atm.nearest_to(main.player.global_position)
+		_row("Chỉ đường tới ATM gần nhất", "%s, cách %s" % [q.name, Guide.metres((q.at as Vector3).distance_to(main.player.global_position))], func() -> void:
+			_guide({"game": [q.at.x, -q.at.z], "name": q.name}))
+
+
+func _bank_payees() -> void:
+	_sub_page(_show.bind("ngan_hang"))
+	_say("Chuyển tới ai?", 15, Color.WHITE)
+	_row("Nhập số tài khoản", "", _bank_number)
+	for number: String in Wallet.PAYEES:
+		_row(Wallet.PAYEES[number][0], number, _bank_amount.bind(number))
+
+
+## Bàn phím số 3 cột; `act` nhận từng phím.
+func _pad(act: Callable) -> void:
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", roundi(6.0 * _u))
+	g.add_theme_constant_override("v_separation", roundi(6.0 * _u))
+	_list.add_child(g)
+	for t: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "<"]:
+		var b := _button(g, Color(1, 1, 1, 0.09), 10, act.bind(t))
+		b.text = "Xóa" if t == "<" else t
+		b.custom_minimum_size = Vector2(74.6, 38) * _u
+		b.add_theme_font_size_override("font_size", roundi(16.0 * _u))
+	_typing = act
+
+
+func _bank_number() -> void:
+	_sub_page(_bank_payees)
+	_pay = {"typed": ""}
+	_say("Nhập số tài khoản người nhận")
+	var line := _say(" ", 22, Color.WHITE)
+	var who := _say(" ", 13, TEAL)
+	var next := func() -> void:
+		var name_ := Wallet.me.owner_of(_pay.typed)
+		if name_ == "":
+			who.text = "Đây là tài khoản của bạn" if _pay.typed == Wallet.me.account else "Không tìm thấy tài khoản này"
+			_beep("ui_loi")
+		else:
+			_bank_amount(_pay.typed)
+	_pad(func(t: String) -> void:
+		if t == "ok":
+			next.call()
+			return
+		_pay.typed = (_pay.typed as String).left(-1) if t == "<" else (_pay.typed + t).left(14)
+		line.text = _pay.typed if _pay.typed != "" else " "
+		who.text = Wallet.me.owner_of(_pay.typed) if Wallet.me.owner_of(_pay.typed) != "" else " ")
+	_row("Tiếp tục", "", next, Color("0f7a5a"))
+
+
+func _bank_amount(number: String) -> void:
+	_sub_page(_bank_payees)
+	_pay = {"typed": "", "to": number}
+	_say("Chuyển tới", 12.5)
+	_say(Wallet.me.owner_of(number), 16, Color.WHITE)
+	var line := _say("0 đ", 25, Color.WHITE)
+	var hint := _say("Tài khoản còn %s" % Wallet.vnd(Wallet.me.bank), 12.5)
+	var next := func() -> void:
+		var n := int(_pay.typed)
+		if n < 1000 or n > Wallet.me.bank or n > Wallet.ONCE:
+			hint.text = "Chuyển ít nhất %s" % Wallet.vnd(1000) if n < 1000 else ("Tài khoản không đủ tiền" if n > Wallet.me.bank else "Mỗi lần tối đa %s" % Wallet.vnd(Wallet.ONCE))
+			hint.add_theme_color_override("font_color", Color("ff9c94"))
+			_beep("ui_loi")
+		else:
+			_bank_confirm(number, n)
+	_pad(func(t: String) -> void:
+		if t == "ok":
+			next.call()
+			return
+		_pay.typed = (_pay.typed as String).left(-1) if t == "<" else (_pay.typed + t).left(10).lstrip("0")
+		line.text = Wallet.vnd(int(_pay.typed)))
+	_row("Tiếp tục", "", next, Color("0f7a5a"))
+
+
+func _bank_confirm(number: String, n: int) -> void:
+	_sub_page(_bank_amount.bind(number))
+	_say("Kiểm tra trước khi chuyển", 15, Color.WHITE)
+	_say(Wallet.vnd(n), 25, TEAL)
+	_say("Tới: %s\nSố tài khoản: %s\nPhí: 0 đ\nCòn lại: %s" % [Wallet.me.owner_of(number), number, Wallet.vnd(Wallet.me.bank - n)], 13)
+	_row("Chuyển tiền", "", _bank_send.bind(number, n), GREEN)
+	_row("Hủy", "", _show.bind("ngan_hang"), RED)
+
+
+func _bank_send(number: String, n: int) -> void:
+	var why := Wallet.me.transfer(number, n)
+	_sub_page(_show.bind("ngan_hang"))
+	_say("Chuyển tiền thành công" if why == "" else "Chưa chuyển được", 18, Color("8df0a4") if why == "" else Color("ff9c94"))
+	_beep("ui_xong" if why == "" else "ui_loi")
+	if why == "":
+		var t: Dictionary = Wallet.me.log_[0]
+		_say(Wallet.vnd(n), 25, Color.WHITE)
+		_say("Tới: %s\nSố tài khoản: %s\nLúc: %s\nMã: %s" % [Wallet.me.owner_of(number), number, AtmPanel.when(t.time), t.id], 13)
+		_say("“%s”" % Wallet.PAYEES[number][1], 13, TEAL)
+	else:
+		_say(why)
+	_row("Xong", "", _show.bind("ngan_hang"), Color("0f7a5a"))
+
+
+func _bank_log() -> void:
+	_sub_page(_show.bind("ngan_hang"))
+	_say("Giao dịch gần đây", 15, Color.WHITE)
+	if Wallet.me.log_.is_empty():
+		_say("Chưa có giao dịch nào.")
+	for t: Dictionary in Wallet.me.log_.slice(0, 25):
+		var sum := int(t.cash) + int(t.bank) if t.kind in ["mua", "nhan", "chuyen"] else absi(int(t.cash))
+		var from := "tiền mặt" if int(t.bank) == 0 else "tài khoản"
+		_row(t.what, "%s   %s%s" % [AtmPanel.when(t.time), "+" if t.kind == "nhan" else "", Wallet.vnd(sum) + ("" if t.kind in ["rut", "nop"] else ", " + from)], func() -> void: pass)
 
 
 func _call(id: String) -> void:
@@ -755,7 +887,14 @@ func _input(event: InputEvent) -> void:
 		return
 	var code := k.physical_keycode if k.physical_keycode != 0 else k.keycode
 	var way: Vector2 = {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}.get(code, Vector2.ZERO)
-	if way != Vector2.ZERO:
+	var digit: int = code - KEY_0 if code >= KEY_0 and code <= KEY_9 else (code - KEY_KP_0 if code >= KEY_KP_0 and code <= KEY_KP_9 else -1)
+	if _typing.is_valid() and digit >= 0: # gõ số tiền: không để phím số đưa đi địa danh
+		_typing.call(str(digit))
+	elif _typing.is_valid() and code == KEY_BACKSPACE and not (_pay.get("typed", "") == ""):
+		_typing.call("<")
+	elif _typing.is_valid() and _pick < 0 and code in [KEY_ENTER, KEY_KP_ENTER] and not k.is_echo():
+		_typing.call("ok")
+	elif way != Vector2.ZERO:
 		_step(way)
 	elif k.is_echo():
 		return

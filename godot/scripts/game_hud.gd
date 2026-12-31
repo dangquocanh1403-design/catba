@@ -14,6 +14,7 @@ var safety: SafetyLamp # đèn báo mũ bảo hiểm, dây an toàn cạnh đồ
 var speed: SpeedDial # đồng hồ tốc độ góc phải dưới, chỉ hiện khi lái xe (scripts/hud_speed.gd)
 var pump: PumpPanel # mặt số trụ bơm, hiện khi đổ xăng (scripts/hud_pump.gd)
 var bus: BusPanel # bảng trạm xe buýt, trạm kế khi ngồi xe (scripts/hud_bus.gd)
+var money: MoneyTag # tiền mặt, tiền trong tài khoản góc phải trên (scripts/hud_money.gd)
 var big: BigMap # bản đồ lớn (scripts/big_map.gd)
 var nav: NavTip # lời dẫn đường trên minimap (scripts/hud_nav.gd)
 var on_big_map := Callable() # main.gd gán: mở bản đồ lớn ở đúng chỗ người chơi
@@ -62,6 +63,9 @@ func _init(state: Vitals) -> void:
 	bus.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bus.visible = false
 	add_child(bus)
+	money = MoneyTag.new()
+	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(money)
 	help = _text(HORIZONTAL_ALIGNMENT_LEFT)
 	help.visible = false
 	prompt = _text(HORIZONTAL_ALIGNMENT_CENTER)
@@ -127,6 +131,8 @@ func _layout() -> void:
 	gear.icon = HudKit.svg(GEAR, 24.0, roundf(30.0 * screen))
 	gear.size = Vector2(38, 38) * screen
 	gear.position = Vector2(area.x - gear.size.x - 14.0 * screen, 14.0 * screen).round()
+	money.resize_to(_unit)
+	money.position = Vector2(area.x - money.size.x - 16.0 * screen, gear.position.y + gear.size.y + 6.0 * screen).round()
 	_fps.add_theme_font_size_override("font_size", roundi(16.0 * screen))
 	_fps.add_theme_constant_override("outline_size", roundi(5.0 * screen))
 	_fps.size = Vector2(110.0 * screen, 0)

@@ -26,8 +26,6 @@ func _ok(what: String, good: bool) -> void:
 
 
 func _shot(n: String) -> void:
-	if "--tiem" in OS.get_cmdline_user_args() and not n.begins_with("6"): # chỉ thử phần cửa hàng cho nhanh
-		return
 	RenderingServer.render_loop_enabled = true
 	for i in 3:
 		await process_frame
@@ -59,6 +57,15 @@ func _view(turn: float, far := 3.4) -> void:
 
 
 func _run() -> void:
+	if "--tiem" in OS.get_cmdline_user_args(): # chỉ thử hai cửa hàng, không qua intro (bỏ --intro)
+		_m = load("res://scenes/main.tscn").instantiate()
+		root.add_child(_m)
+		while _m.player == null or _m.style_visit == null or _m.hud == null:
+			await process_frame
+		_p = _m.player
+		await _shops()
+		_end()
+		return
 	root.add_child(load("res://scenes/intro.tscn").instantiate())
 	var c := await _creator()
 	_ok("Mở game lần đầu: màn hình tạo nhân vật hiện ra", c != null)
@@ -98,6 +105,20 @@ func _run() -> void:
 	_ok("Đổi sang nam ngay trong game", _p.look.gender == "nam" and not paused)
 	await _view(150.0)
 	await _shot("4-nam")
+	await _shops()
+	_p.hide()
+	await _shot("5-khong-nguoi")
+	_end()
+
+
+func _end() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CharStore.file))
+	print("XONG: %d hỏng" % _bad)
+	quit(1 if _bad else 0)
+
+
+func _shops() -> void:
+	var c: CharCreator
 	# hai cửa hàng: đứng trước gương, ghế cắt tóc bấm G, chọn, trả tiền
 	for shop: Array in [["quan_ao", "gương thử đồ", StyleShops.CLOTH], ["toc", "ghế cắt tóc", StyleShops.HAIR]]:
 		var desk: Dictionary = _m.style_shops.desks.filter(func(d: Dictionary) -> bool: return d.shop == shop[2] and d.name == shop[1])[0]
@@ -106,8 +127,9 @@ func _run() -> void:
 		for i in 60:
 			await physics_frame
 		_ok("%s: có lời mời bấm phím" % shop[1], _m.style_visit.prompt() != "")
-		var press := InputEventAction.new()
-		press.action = "nhat_do"
+		var press := InputEventKey.new()
+		press.physical_keycode = KEY_G
+		press.keycode = KEY_G
 		press.pressed = true
 		Input.parse_input_event(press)
 		c = await _creator()
@@ -125,8 +147,3 @@ func _run() -> void:
 		_ok("%s: trả %s, mặc ngay" % [shop[1], Wallet.vnd(due)], due > 0 and had - Wallet.me.cash - Wallet.me.bank == due and JSON.stringify(_p.look) == want and not paused)
 		await _view(150.0, 2.2)
 		await _shot("6-" + shop[0])
-	_p.hide()
-	await _shot("5-khong-nguoi")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(CharStore.file))
-	print("XONG: %d hỏng" % _bad)
-	quit(1 if _bad else 0)

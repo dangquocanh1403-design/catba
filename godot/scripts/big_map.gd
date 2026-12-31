@@ -20,6 +20,7 @@ var self_yaw := 0.0
 var boats: Array = []
 var cars: Array = [] # chỗ xe đậu lái được
 var stops: Array = [] # trạm xe buýt
+var atms: Array = [] # cây ATM
 var buses: Array = [] # xe buýt đang chạy: [chỗ, màu tuyến]
 var _view: SubViewport
 var _pic: TextureRect
@@ -157,6 +158,7 @@ func resize_to(area: Vector2, unit: float) -> void:
 		"boat": HudKit.svg('<circle cx="12" cy="12" r="10.500" fill="#171a2b" fill-opacity="0.850"/><path d="M4.500 13.500h15l-2.400 4.500H6.900zM11.300 4.500v7.700H6.200zM12.700 6.300l4.700 5.900h-4.700z" fill="#ffffff"/>', 24.0, 24.0 * unit),
 		"car": MiniMap.car_icon(24.0 * unit),
 		"stop": MiniMap.stop_icon(24.0 * unit),
+		"atm": MiniMap.atm_icon(24.0 * unit),
 		"goal": MiniMap.goal_pin(36.0 * unit),
 	}
 
@@ -288,6 +290,9 @@ func _draw_marks() -> void:
 		for q: Vector2 in stops:
 			if area.has_point(to_screen(q)):
 				_stamp("stop", to_screen(q), 15.0 * _unit)
+	for q: Vector2 in atms:
+		if area.has_point(to_screen(q)):
+			_stamp("atm", to_screen(q), 16.0 * _unit)
 	for b: Array in buses:
 		if area.has_point(to_screen(b[0])):
 			MiniMap.bus_mark(_over, to_screen(b[0]), b[1], _unit)

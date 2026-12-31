@@ -35,8 +35,10 @@ var _boats: Array = []
 var cars: Array = [] # chỗ xe đậu lái được (Vector2), main.gd đặt trước khi gọi follow
 var _car: ImageTexture
 var stops: Array = [] # trạm xe buýt
+var atms: Array = [] # cây ATM (scripts/atm.gd)
 var buses: Array = [] # xe buýt đang chạy: [chỗ, màu tuyến]
 var _stop: ImageTexture
+var _atm: ImageTexture
 var _pose := []
 var _at := Vector2.ZERO
 var _facing := 0.0
@@ -96,6 +98,7 @@ func resize_to(scale_: float) -> void:
 	_boat = HudKit.svg('<circle cx="12" cy="12" r="10.500" fill="#171a2b" fill-opacity="0.850"/><path d="M4.500 13.500h15l-2.400 4.500H6.900zM11.300 4.500v7.700H6.200zM12.700 6.300l4.700 5.900h-4.700z" fill="#ffffff"/>', 24.0, 24.0 * unit)
 	_car = car_icon(24.0 * unit)
 	_stop = stop_icon(24.0 * unit)
+	_atm = atm_icon(24.0 * unit)
 	_goal_pin = goal_pin(24.0 * unit)
 	_pose = []
 
@@ -122,6 +125,11 @@ static func huddle(spots: Array, gap: float) -> Array:
 ## Trạm xe buýt: ô vuông xanh có hình xe.
 static func stop_icon(px: float) -> ImageTexture:
 	return HudKit.svg('<rect x="2" y="2" width="20" height="20" rx="4" fill="#1f57a6" stroke="#ffffff" stroke-width="1.6"/><path fill="#ffffff" fill-rule="evenodd" d="M7 5.500h10a1.500 1.500 0 0 1 1.500 1.500v9.500h-1.300v1.500h-2.200v-1.500H9v1.500H6.800v-1.500H5.500V7A1.500 1.500 0 0 1 7 5.500zM7.200 8v4.500h9.600V8z"/>', 24.0, px)
+
+
+## Cây ATM: ô vuông xanh lá có tờ tiền.
+static func atm_icon(px: float) -> ImageTexture:
+	return HudKit.svg('<rect x="2" y="2" width="20" height="20" rx="4" fill="#1f8a4c" stroke="#ffffff" stroke-width="1.6"/><path fill="#ffffff" fill-rule="evenodd" d="M4.500 7.500h15v9h-15zM12 9.200a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600z"/>', 24.0, px)
 
 
 static func bus_mark(on: Control, at: Vector2, hue: Color, u: float) -> void:
@@ -293,6 +301,10 @@ func _draw_marks() -> void:
 		var p := _to_view * s
 		if _seen(p):
 			_stamp(_stop, p, 13.0 * unit)
+	for s: Vector2 in atms:
+		var p := _to_view * s
+		if _seen(p):
+			_stamp(_atm, p, 15.0 * unit)
 	for b: Array in buses:
 		var p: Vector2 = _to_view * (b[0] as Vector2)
 		if _seen(p):
