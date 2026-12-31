@@ -791,7 +791,8 @@ func _vehicles() -> void:
 		duty.append([t, q[4]])
 	for q: Array in [[41.6, 369.8, "d7d9d8", 0], [41.6, 372.8, "3c4247", 1], [41.6, 375.8, "f0f0ec", 0], [41.6, 378.8, "8c2f2c", 2]]:
 		cars.append([_car_at(q[0], q[1], gy.call(q[0], q[1]), Vector2(-1, 0)), Color(q[2]), q[3]])
-	_cars_fine(cars, car_mat)
+	_cars_fine(cars.slice(0, duty.size()), car_mat, true) # xe tuần tra trong sân, gara
+	_cars_fine(cars.slice(duty.size()), car_mat)
 	_mass("HqLivery", func() -> void:
 		for q: Array in duty:
 			_livery(q[0], q[1], "police"), 160.0, 120.0)

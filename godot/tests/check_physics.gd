@@ -13,6 +13,7 @@ var _stage: Node3D
 
 class Garage extends RefCounted:
 	var cars: Array[Vehicle] = []
+	var extra: Array[Vehicle] = [] # như Fleet.extra
 
 
 func _initialize() -> void:

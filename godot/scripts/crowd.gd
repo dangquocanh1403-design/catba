@@ -201,8 +201,11 @@ func _step(delta: float) -> void:
 				moving = false
 			else:
 				_walk(p, delta)
-		if car or p.has("dodge"):
-			moving = _make_way(p, car, delta) or moving
+		var by: Vehicle = p.get("beware") # xe NPC đang tới gần (scripts/traffic.gd)
+		if car and (by == null or car.global_position.distance_squared_to(p.pos) < by.global_position.distance_squared_to(p.pos)):
+			by = car
+		if by or p.has("dodge"):
+			moving = _make_way(p, by, delta) or moving
 		var pos: Vector3 = p.pos + p.get("dodge", Vector3.ZERO)
 		var far := pos.distance_to(eye)
 		if far > RANGES[2]:
@@ -285,6 +288,8 @@ func may_attack(who: Brawler) -> bool:
 
 
 func rejoin(b: Brawler) -> void:
+	if b.who.has("car"): # tài xế xe NPC về tới xe
+		(b.who.car as TrafficCar).back(b)
 	b.who.erase("solo")
 	brawlers.erase(b)
 	b.queue_free()

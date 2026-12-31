@@ -1256,11 +1256,13 @@ func _things(leaf_mat: Material, car_mat: Material) -> void:
 	var cars: Array = []
 	for k in 4:
 		cars.append(_stand(_g([1786.5 - 1.2 * k, 6261 - 9.0 * k]).lerp(_g([1770, 6232]), 0.15), Vector2(0.4, 0.92), 1.76))
-	_multi("XeDien", _model(_buggy_model), cars, 480.0, 0.0, 500.0)
+	if StreetDetails.MODELS:
+		_multi("XeDien", _model(_buggy_model), cars, 480.0, 0.0, 500.0)
 	var bikes: Array = []
 	for k in 7:
 		bikes.append(_stand(_g([1741.5 - 0.95 * k, 6226.8 + 0.35 * k]), Vector2(0.2, -1.0), 1.76))
-	_multi("XeMayVietHai", CarModels.scooter(), bikes, 480.0, 0.0, 260.0, true, PackedColorArray(), PackedColorArray([Color("b23a30"), Color("2f5f9c"), Color("e0e0dc"), Color("3a3a3c"), Color("2f7a4e"), Color("c9a03a"), Color("7c8a94")]), car_mat)
+	if StreetDetails.MODELS:
+		_multi("XeMayVietHai", CarModels.scooter(), bikes, 480.0, 0.0, 260.0, true, PackedColorArray(), PackedColorArray([Color("b23a30"), Color("2f5f9c"), Color("e0e0dc"), Color("3a3a3c"), Color("2f7a4e"), Color("c9a03a"), Color("7c8a94")]), car_mat)
 	# dừa sau bãi
 	if palm.size() == 2:
 		var list: Array = []

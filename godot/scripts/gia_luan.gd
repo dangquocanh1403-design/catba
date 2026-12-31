@@ -902,10 +902,14 @@ func _vehicles(car_mat: Material) -> void:
 		var shape := CollisionShape3D.new()
 		shape.shape = box
 		shape.transform = t.translated_local(Vector3(0, box.size.y * 0.5, 0))
-		body.add_child(shape)
-	var coach := HeavyModels.heavy(HeavyModels.COACH)
-	coach.surface_set_material(0, car_mat)
-	_multi("GiaLuanCoach", coach, at, 60.0, 0.0, 1100.0, true, PackedColorArray(), paint)
+		if StreetDetails.MODELS:
+			body.add_child(shape)
+		else:
+			shape.free()
+	if StreetDetails.MODELS:
+		var coach := HeavyModels.heavy(HeavyModels.COACH)
+		coach.surface_set_material(0, car_mat)
+		_multi("GiaLuanCoach", coach, at, 60.0, 0.0, 1100.0, true, PackedColorArray(), paint)
 	_y = keep
 	var maker := StreetDetails.new()
 	var cars := []
@@ -920,9 +924,11 @@ func _vehicles(car_mat: Material) -> void:
 		cars.append([Transform3D(Basis(side.cross(Vector3.UP).cross(side).normalized() if false else Vector3.UP.cross(d).normalized(), d.cross(Vector3.UP.cross(d)).normalized(), d), p), maker._car_color(_rng), [1, 0, 2, 1][k]])
 	var t2 := _touch()
 	var f := _stand(t2[0], t2[1], -0.25)
+	_cars_fine(cars, car_mat)
+	cars = []
 	for q: Array in [[-6.0, -1.9, 1], [0.5, -1.9, 0], [7.2, -1.9, 2], [1.5, 1.9, 1]]: # xe trên phà
 		cars.append([f * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(q[0], 1.47, q[1])), maker._car_color(_rng), q[2]])
-	_cars_fine(cars, car_mat)
+	_cars_fine(cars, car_mat, true)
 	maker.free()
 	var bikes: Array = []
 	for k in 15: # xe máy dựng trước dãy nhà vàng

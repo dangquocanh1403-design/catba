@@ -1016,7 +1016,8 @@ func _vehicles() -> void:
 		duty.append(t)
 	for q: Array in [[-463.2, 872.2, 1.0, -0.35, "c9cdd0", 0], [-516.0, 870.4, 0.2, -1.0, "39424b", 1], [-476.6, 846.4, 0.05, 1.0, "8f2f2a", 2]]:
 		cars.append([_car_at(q[0], q[1], Vector2(q[2], q[3])), Color(q[4]), q[5]])
-	_cars_fine(cars, car_mat)
+	_cars_fine(cars.slice(0, duty.size()), car_mat, true) # xe cấp cứu trong sân
+	_cars_fine(cars.slice(duty.size()), car_mat)
 	_mass("BvLivery", func() -> void:
 		for t: Transform3D in duty:
 			_livery(t, 4, "ambulance"), 180.0, 140.0)

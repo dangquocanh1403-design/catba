@@ -457,7 +457,7 @@ func _explode(at: Vector3, from: Vehicle) -> void:
 			p.vitals.hurt(130.0 * k)
 		p.fall_down(p.velocity + (away.normalized() + Vector3.UP * 0.6) * (4.0 + 9.0 * k), null)
 	if main.fleet:
-		for v: Vehicle in main.fleet.cars:
+		for v: Vehicle in main.fleet.cars + main.fleet.extra:
 			if v == from:
 				continue
 			var gap := v.global_position + Vector3.UP * 0.6 - at

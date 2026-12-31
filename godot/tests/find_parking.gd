@@ -181,6 +181,9 @@ func _run() -> void:
 	if again != "":
 		await _again(again)
 		return
+	if "--clear-lanes" in OS.get_cmdline_user_args():
+		await _clear_lanes()
+		return
 	var more := "--more" in OS.get_cmdline_user_args()
 	if more:
 		out = Fleet.read()
@@ -259,6 +262,92 @@ func _again(which: String) -> void:
 		print("đổi ", n, " ", e)
 	_save(list)
 	quit()
+
+
+## Xe đậu lấn vào làn ô tô của xe NPC (data/traffic.f32, tính lúc coi như không có xe đậu) thì dời sang chỗ gần nhất không lấn:
+## sát lề đường rộng hoặc trên nền đã lát cạnh đường.
+func _clear_lanes() -> void:
+	var list := Fleet.read()
+	var raw := FileAccess.get_file_as_bytes("res://data/traffic.f32").to_float32_array()
+	var lane := {} # ô 8 m -> điểm làn ô tô
+	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/traffic.json")).segs:
+		if int(s.ok) & 2:
+			for i in range(int(s.at), int(s.at) + int(s.n)):
+				var c := Vector2(raw[i * 5], raw[i * 5 + 2])
+				var key := Vector2i((c / 8.0).floor())
+				if not lane.has(key):
+					lane[key] = []
+				lane[key].append(c)
+	var inside := func(p: Vector2, f: Vector2, h: Vector3, room: float) -> bool:
+		var c := Vector2i((p / 8.0).floor())
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				for q: Vector2 in lane.get(c + Vector2i(x, y), []):
+					var r := q - p
+					if absf(r.dot(f)) < h.z + 1.2 and absf(r.dot(f.orthogonal())) < h.x + room:
+						return true
+		return false
+	var bad := []
+	for i in list.size():
+		var e: Array = list[i]
+		var h: Vector3 = Vehicle.KINDS[e[0]].half
+		var p := Vector2(e[2], -float(e[3]))
+		var a := deg_to_rad(float(e[4]))
+		if inside.call(p, Vector2(sin(a), -cos(a)), h, 1.0):
+			bad.append(i)
+		else:
+			_taken.append([p, h.z])
+	print("lấn làn: ", bad)
+	for i: int in bad:
+		var e: Array = list[i]
+		var spec: Dictionary = Vehicle.KINDS[e[0]]
+		var h: Vector3 = spec.half
+		var at := Vector2(e[2], -float(e[3]))
+		_gather(at, 170.0)
+		var found := []
+		var r := 0.5
+		while r < 170.0 and found.is_empty():
+			var k := 0.0
+			while k < TAU and found.is_empty():
+				var p := at + Vector2.from_angle(k) * r
+				k += 0.9 / r
+				var d := _dist(p)
+				if d < -h.x - 0.3 or d > 7.0:
+					continue
+				var got := _try(p, spec) if d < 0.0 else _beside(p, d, spec)
+				if not got.is_empty() and not inside.call(got[0], got[1], h, 1.25):
+					found = got
+			r += 0.4
+		if found.is_empty():
+			print("HẾT CHỖ ", i, " ", e)
+			continue
+		print("dời %d %s %.0f m" % [i, e[0], at.distance_to(found[0])], "" if _dist(found[0]) < 0.0 else " (cạnh đường)")
+		e[2] = snappedf(found[0].x, 0.01)
+		e[3] = snappedf(-found[0].y, 0.01)
+		e[4] = snappedf(rad_to_deg(atan2(found[1].x, -found[1].y)), 0.1)
+		_taken.append([found[0], h.z])
+	_save(list)
+	quit()
+
+
+## Chỗ trên nền đã lát ngay cạnh lòng đường, xe song song với đường.
+func _beside(p: Vector2, d: float, spec: Dictionary) -> Array:
+	var h: Vector3 = spec.half
+	if d < h.x + 0.25:
+		return []
+	var g := Vector2(_dist(p + Vector2(0.4, 0)) - _dist(p - Vector2(0.4, 0)), _dist(p + Vector2(0, 0.4)) - _dist(p - Vector2(0, 0.4)))
+	if g.length() < 0.4:
+		return []
+	var f := g.normalized().orthogonal()
+	for s: float in [-h.z, 0.0, h.z]:
+		var q := p + f * s
+		var c: Color = Sounds._pixel(_m.sounds._paved, _m.sounds._paved_box, Vector2(q.x, -q.y))
+		if maxf(c.r, c.g) < 0.5 or _dist(q) < h.x + 0.1:
+			return []
+	for b in _bikes:
+		if Vector2(b.x, b.z).distance_to(p) < h.z + 1.3:
+			return []
+	return _room(p, f, spec)
 
 
 func _save(out: Array) -> void:

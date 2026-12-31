@@ -126,7 +126,7 @@ func build(layers: Dictionary, profiles: Dictionary, roof_mat: Material, pool_ma
 	_add("XanhFeatureRoofs", roof, roof_mat, true)
 	if water != null:
 		_add("XanhFountainWater", water, pool_mat, false)
-	print("Công trình theo video: cổng vòm, đài phun, chòi quạt, %d chòi bát giác, %d cầu có lan can, %d xe buýt (trang trí)" % [f.pavilions.size(), nb, int(f.bus_row.count)])
+	print("Công trình theo video: cổng vòm, đài phun, chòi quạt, %d chòi bát giác, %d cầu có lan can, %d chỗ xe buýt" % [f.pavilions.size(), nb, int(f.bus_row.count)])
 
 
 ## Hướng ra ngoài đa giác tại đỉnh b (đã bù độ dài vát góc, tối đa 2 lần).
@@ -842,6 +842,8 @@ func _arch_span(pts: Array, inside: Array, half: float, col: Color) -> void:
 
 ## Hàng xe buýt điện xanh đỗ chéo (TRANG TRÍ, theo video; vị trí bãi theo ảnh vệ tinh).
 func _buses(row: Dictionary) -> void:
+	if not StreetDetails.MODELS:
+		return
 	var h := Vector2(float(row.heading[0]), float(row.heading[1]))
 	var yaw := atan2(h.y, h.x) # x = E, z game = N -> Godot yaw
 	for k in int(row.count):
