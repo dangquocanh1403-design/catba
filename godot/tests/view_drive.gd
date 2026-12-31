@@ -30,6 +30,15 @@ const NEW := [ # các kiểu xe v61: --moi
 	["oto-toc-do", "duong-ven-bien", "oto_gam_cao", 5.0, 0.0, 12.0, -1.0],
 ]
 
+const SAFE := [ # mũ bảo hiểm, dây an toàn: --an-toan; cột cuối là tiến độ đội mũ, thắt dây
+	["chua-doi-mu", "town", "xe_so", 0.0, 0.0, 25.0, -1.0, 0.0],
+	["dang-doi-mu", "small-man-bar", "xe_tay_ga", 0.0, 0.0, 150.0, -1.0, 0.56],
+	["cai-quai", "small-man-bar", "xe_tay_ga", 0.0, 0.0, 150.0, -1.0, 0.84],
+	["da-doi-mu", "small-man-bar", "xe_tay_ga", 2.0, 0.0, 145.0, -1.0, 1.0],
+	["chua-that-day", "town", "oto_bon_cua", 0.0, 0.0, 20.0, -1.0, 0.0],
+	["da-that-day", "cat-co-1", "xe_dien", 0.0, 0.0, 165.0, -1.0, 1.0],
+]
+
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -52,7 +61,7 @@ func _wait(seconds: float) -> void:
 func _run() -> void:
 	await _wait(0.2)
 	_p = _m.player
-	for s: Array in NEW if "--moi" in OS.get_cmdline_user_args() else SCENES:
+	for s: Array in SAFE if "--an-toan" in OS.get_cmdline_user_args() else (NEW if "--moi" in OS.get_cmdline_user_args() else SCENES):
 		if _only != "" and s[0] not in _only.split(","):
 			continue
 		_m.teleport(s[1])
@@ -64,11 +73,20 @@ func _run() -> void:
 		_p.global_position = v.to_global(Vector3(-v.spec.half.x - 0.7, 0.3, 0.6))
 		_p.velocity = Vector3.ZERO
 		await _wait(0.6)
-		_p.cam_distance = maxf(6.0, float(v.spec.cam))
+		_p.cam_distance = maxf(6.0, float(v.spec.cam)) if s.size() < 8 else 3.4
 		if s[3] >= 0.0:
 			v.board(_p)
 			while v.state == Vehicle.COMING or (v.state == Vehicle.ENTERING and (s[6] < 0.0 or v._u < s[6])):
 				await physics_frame
+			if v.state == Vehicle.DRIVING:
+				if s.size() < 8 or s[7] >= 1.0:
+					_p.gear.finish()
+				elif s[7] > 0.0:
+					_p.gear.start(true)
+					while _p.gear._u < s[7]:
+						await physics_frame
+				if s.size() > 7:
+					_p.cam_distance = 3.4 # ngồi xong xe tự đẩy camera ra xa
 			if s[3] > 0.0:
 				Input.action_press("move_forward")
 				if s[4] > 0.0:

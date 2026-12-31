@@ -40,7 +40,7 @@ var traffic: Traffic # xe NPC chạy trong thành phố (scripts/traffic.gd)
 var beo_town: Neighbourhood
 var cai_vieng: CaiVieng
 var lan_ha: LanHa
-const BAY_TREES := [0.6, 0.8, 1.0] # tầm nhìn cây trong vịnh Lan Hạ theo mức đồ họa
+const BAY_TREES := [0.45, 0.6, 1.0] # tầm nhìn cây trong vịnh Lan Hạ theo mức đồ họa
 const ANIMAL_REACH := [0.7, 1.0, 1.25] # tầm nhìn động vật theo mức đồ họa
 var _bay_stop := -1
 var _park_stop := -1
@@ -916,6 +916,7 @@ func _ready() -> void:
 	fleet.build(self, Fleet.read())
 	hud.fuel.ride = fleet.riding
 	hud.speed.ride = fleet.riding
+	hud.safety.ride = fleet.riding
 	for loc: Dictionary in locations:
 		if str(loc.get("id", "")).begins_with("cay-xang"):
 			fleet.garages.append(Geo.game_to_godot(Vector2(loc.game[0], loc.game[1])))
@@ -935,6 +936,12 @@ func _ready() -> void:
 	phone.name = "Phone"
 	phone.setup(self, not _args.has("new-bag"))
 	hud.phone = phone
+	if petrol != null:
+		refuel = Refuel.new() # tự tay đổ xăng, sạc pin (scripts/refuel.gd)
+		refuel.name = "Refuel"
+		add_child(refuel)
+		refuel.setup(self, petrol.holsters, petrol)
+		hud.pump.refuel = refuel
 	quality_level = Quality.load_level()
 	if _args.has("quality"):
 		quality_level = clampi(int(_args.quality), 0, 2)
@@ -1214,6 +1221,7 @@ func _make_hud(layers: Dictionary) -> void:
 
 
 var settings_panel: SettingsPanel
+var refuel: Refuel
 var sounds: Sounds
 
 
@@ -1388,12 +1396,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if bag_world.looking and not event.is_action_pressed("chup_anh"): # đang nhìn ống nhòm: phím nào cũng là cất ống nhòm
 		bag_world.look(false)
 		return
+	if refuel != null and refuel.take(event): # cầm vòi, cắm vòi, bơm; đang cầm vòi thì chặn điện thoại, lên xe
+		return
 	if walking and fleet != null and fleet.riding() != null: # phím riêng lúc lái xe, xét trước vì dùng chung nút với việc khác
 		if event.is_action_pressed("coi"):
 			fleet.honk()
 			return
 		if event.is_action_pressed("den_xe"):
 			fleet.switch_lights()
+			return
+		if event.is_action_pressed("an_toan"):
+			fleet.secure()
 			return
 	if event.is_action_pressed("xe") and walking and fleet != null:
 		if not (player.riding is Boat) and not fleet.toggle():
@@ -1511,7 +1524,9 @@ func _measure(delta: float) -> void:
 	if way < 0 or way > 0 and _tune_last > 0: # chậm thì hạ ngay; dư sức thì phải dư hai lần liền mới tăng
 		vp.scaling_3d_scale = s
 	elif way == 0:
-		Quality.ease_off(quality_level, _gpu_ms, sun_light, moon_light, vegetation)
+		Quality.ease_off(quality_level, _gpu_ms, environment, sun_light, moon_light, vegetation)
+	if way >= 0:
+		Quality.ease_back(quality_level, vp.scaling_3d_scale, environment, sun_light, moon_light, vegetation)
 	_tune_last = way
 
 
@@ -1578,6 +1593,9 @@ func _update_hud() -> void:
 	if walking and bag_world != null and (now == "" or bag_world.looking):
 		var tip := bag_world.prompt()
 		now = tip if tip != "" else now
+	if walking and refuel != null and not bag_world.looking:
+		var tip := refuel.prompt()
+		now = tip if tip != "" else now
 	if walking and player.fight and player.fight.prompt() != "":
 		now = player.fight.prompt()
 	hud.set_prompt(now, walking)
@@ -1605,7 +1623,7 @@ func _update_hud() -> void:
 	var k := func(a: String) -> String: return Keys.text(a)
 	var move: String = "%s %s %s %s" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")]
 	if walking:
-		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ăn  %s: uống  %s: balo  %s: điện thoại  %s: nhặt đồ  %s: lên/xuống xe  Chuột: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("an"), k.call("uong"), k.call("balo"), k.call("dien_thoai"), k.call("nhat_do"), k.call("xe")])
+		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ngồi  %s: ăn  %s: uống  %s: balo  %s: điện thoại  %s: nhặt đồ  %s: lên/xuống xe  Chuột: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("ngoi"), k.call("an"), k.call("uong"), k.call("balo"), k.call("dien_thoai"), k.call("nhat_do"), k.call("xe")])
 	else:
 		lines.append("BAY  %s: bay  %s / %s: lên, xuống  %s: nhanh  Chuột: xoay  Lăn: tốc độ" % [move, k.call("move_up"), k.call("move_down"), k.call("chay_nhanh")])
 	lines.append("Esc: cài đặt, đổi phím, âm thanh  %s: bản đồ, chỉ đường  %s: đổi đi bộ/bay  %s %s: giờ  %s: đồ họa  %s: chụp ảnh  %s: ẩn bảng này" % [k.call("ban_do"), k.call("bay"), k.call("gio_lui"), k.call("gio_tien"), k.call("do_hoa"), k.call("chup_anh"), k.call("bang_phim")])

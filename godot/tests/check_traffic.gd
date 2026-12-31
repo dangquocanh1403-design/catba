@@ -309,6 +309,7 @@ func _crashes() -> void:
 	_ok("Xe đổ, không người: lên được", _reach(c) == c)
 	c.board(_p)
 	var up := await _until(func() -> bool: return c.state == Vehicle.DRIVING, 9.0)
+	_p.gear.finish()
 	_ok("Người chơi lái được xe đó", up and c.rider == _p)
 	await _wait(1.0)
 	c.leave()

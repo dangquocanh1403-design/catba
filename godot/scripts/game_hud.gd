@@ -10,7 +10,9 @@ var vitals: Vitals
 var map: MiniMap
 var bars: StatusBars
 var fuel: FuelRing # đồng hồ xăng tròn trên minimap, chỉ hiện khi lái xe (scripts/hud_fuel.gd)
+var safety: SafetyLamp # đèn báo mũ bảo hiểm, dây an toàn cạnh đồng hồ xăng (scripts/hud_safety.gd)
 var speed: SpeedDial # đồng hồ tốc độ góc phải dưới, chỉ hiện khi lái xe (scripts/hud_speed.gd)
+var pump: PumpPanel # mặt số trụ bơm, hiện khi đổ xăng (scripts/hud_pump.gd)
 var big: BigMap # bản đồ lớn (scripts/big_map.gd)
 var nav: NavTip # lời dẫn đường trên minimap (scripts/hud_nav.gd)
 var on_big_map := Callable() # main.gd gán: mở bản đồ lớn ở đúng chỗ người chơi
@@ -43,10 +45,18 @@ func _init(state: Vitals) -> void:
 	fuel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fuel.visible = false
 	add_child(fuel)
+	safety = SafetyLamp.new()
+	safety.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safety.visible = false
+	add_child(safety)
 	speed = SpeedDial.new()
 	speed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	speed.visible = false
 	add_child(speed)
+	pump = PumpPanel.new()
+	pump.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pump.visible = false
+	add_child(pump)
 	help = _text(HORIZONTAL_ALIGNMENT_LEFT)
 	help.visible = false
 	prompt = _text(HORIZONTAL_ALIGNMENT_CENTER)
@@ -98,7 +108,10 @@ func _layout() -> void:
 	nav.resize_to(_unit, map.size.x)
 	nav.position = Vector2(edge, map.position.y - nav.size.y - roundf(13.0 * _unit)) # chừa chỗ chữ N trên viền
 	fuel.resize_to(_unit)
+	safety.resize_to(_unit)
 	speed.resize_to(_unit)
+	pump.resize_to(_unit)
+	pump.position = (area - pump.size - Vector2.ONE * edge).round()
 	big.resize_to(area, _unit)
 	for l: Label in [help, prompt, _faint]:
 		var big := 34.0 if l == _faint else (15.0 if l == help else 18.0)
@@ -129,6 +142,8 @@ func _place_fuel(delta: float) -> void:
 		elif map.visible:
 			under = map.position.y - roundf(13.0 * _unit)
 		fuel.position = Vector2(map.position.x, under - fuel.size.y)
+	safety.follow(delta)
+	safety.position = fuel.position + Vector2(fuel.size.x + roundf(8.0 * _unit), 0)
 
 
 func _place_speed(delta: float) -> void:
@@ -220,11 +235,12 @@ func _place_prompt() -> void:
 	var gap := 16.0 * _unit
 	var left := maxf((area.x - prompt.size.x) * 0.5, map.position.x + map.size.x + gap)
 	var low := area.y - 40.0 * _unit
-	if speed.visible and left + prompt.size.x > speed.position.x - gap:
-		left = speed.position.x - gap - prompt.size.x
+	var corner: Control = pump if pump.visible else speed
+	if corner.visible and left + prompt.size.x > corner.position.x - gap:
+		left = corner.position.x - gap - prompt.size.x
 		if left < map.position.x + map.size.x + gap:
 			left = maxf((area.x - prompt.size.x) * 0.5, gap)
-			low = minf(speed.position.y, fuel.position.y if fuel.visible else speed.position.y) - gap
+			low = minf(corner.position.y, fuel.position.y if fuel.visible else corner.position.y) - gap
 			if phone != null and phone.visible:
 				left = maxf(minf(left, phone.position.x - gap - prompt.size.x), gap)
 	prompt.position = Vector2(left, low - prompt.size.y).round()
@@ -233,6 +249,7 @@ func _place_prompt() -> void:
 func _process(delta: float) -> void:
 	_place_fuel(delta)
 	_place_speed(delta)
+	pump.follow()
 	_place_prompt()
 	_toast_left -= delta
 

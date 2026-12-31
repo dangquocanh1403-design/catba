@@ -34,7 +34,7 @@ var lc_rect := Vector4.ZERO # mép tây, mép bắc (game), rộng, cao (m)
 var blocked := {} # ô 8 m (Vector2i, tọa độ Godot) có nhà hoặc đường
 var dense_count := 0
 var _lods: Array = [[], [], [], []] # các MultiMeshInstance3D theo mức gần, vừa, xa, rất xa
-const THIN_BEGIN := [700.0, 1000.0, 1500.0, 1200.0, 3000.0] # m: từ đây chỉ vẽ nửa số cây, mỗi cây to hơn một chút
+const THIN_BEGIN := [500.0, 620.0, 1100.0, 800.0, 3000.0] # m: từ đây chỉ vẽ nửa số cây, mỗi cây to hơn một chút
 
 
 ## Bậc cây (Quality._reach): tầm của từng mức chi tiết; bóng cây chỉ từ bản gần và vừa, mức Thấp tắt bóng cây.

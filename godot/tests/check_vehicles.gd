@@ -65,7 +65,10 @@ func _get_in(v: Vehicle, side := -1.0) -> bool:
 	_p.velocity = Vector3.ZERO
 	await _wait(0.6)
 	await _tap("xe")
-	return await _until(func() -> bool: return v.state == Vehicle.DRIVING, 9.0) and _p.riding == v
+	if not await _until(func() -> bool: return v.state == Vehicle.DRIVING, 9.0) or _p.riding != v:
+		return false
+	await _tap("an_toan") # đội mũ, thắt dây rồi xe mới chạy
+	return await _until(func() -> bool: return _p.gear.ready_to_go(), 4.0)
 
 
 func _get_out(v: Vehicle) -> bool:

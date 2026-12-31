@@ -172,6 +172,8 @@ var _pose: RidePose
 var _old_cam := 6.0
 var _foot_down := 0.0
 var _played := {}
+var hat_colour := Color("e6e6e2") # mũ bảo hiểm để sẵn trên gương phải (xe máy)
+var _spare: MeshInstance3D
 
 
 func launch(which: String, colour: Variant, at: Transform3D) -> void:
@@ -191,11 +193,9 @@ func launch(which: String, colour: Variant, at: Transform3D) -> void:
 		if part:
 			_parts[n] = part
 			_rest[n] = part.transform
+	VehicleModels.add_far(_shell, which, colour, spec.bike, 170.0 if spec.bike else 260.0)
 	for mi: MeshInstance3D in _shell.find_children("*", "MeshInstance3D", true, false):
-		mi.visibility_range_end = 260.0 if not spec.bike else 170.0
-		mi.visibility_range_end_margin = 8.0
 		if mi.name in ["volang", "chan_chong"]:
-			mi.visibility_range_end = 60.0
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_front_lights = VehicleModels.lights_of(_shell, "den_truoc")
 	_rear_lights = VehicleModels.lights_of(_shell, "den_sau")
@@ -270,6 +270,7 @@ func board(p: Player) -> void:
 	rider = p
 	_cam_yaw = INF
 	p.riding = self
+	SafetyGear.of(p).attach(self)
 	add_collision_exception_with(p)
 	p.velocity = Vector3.ZERO
 	p.swimming = false
@@ -352,6 +353,11 @@ func _step_out() -> void:
 	if spot == Vector3.INF:
 		say("Chỗ này chật quá, không mở được cửa. Nhích xe ra một chút", 3.0)
 		return
+	if not rider.gear.off(): # tháo dây, treo mũ lại lên gương rồi mới xuống
+		_wants_out = true
+		speed = 0.0
+		rider.gear.start(false)
+		return
 	speed = 0.0
 	_exit = spot
 	_stand = Transform3D(Basis(Vector3.UP, _yaw()), spot)
@@ -390,6 +396,8 @@ func release() -> void:
 	if rider == null:
 		return
 	var p := rider
+	if p.gear:
+		p.gear.detach()
 	rider = null
 	p.riding = null
 	remove_collision_exception_with(p)
@@ -683,7 +691,8 @@ func crash(dv: float, at: Vector3, n: Vector3) -> void:
 		if dv > THROW_BIKE:
 			_throw_from_bike(dv, n)
 		return
-	if dv > THROW_CAR and n.dot(-forward()) > 0.7 and randf() < 0.3 and not spec.has("box"): # hiếm, như GTA V
+	var belted := p.gear != null and p.gear.belted() # có thắt dây thì không văng qua kính, đau nhẹ hơn
+	if not belted and dv > THROW_CAR and n.dot(-forward()) > 0.7 and randf() < 0.3 and not spec.has("box"): # hiếm, như GTA V
 		var v := forward() * dv * 0.75 + Vector3.UP * 2.5
 		damage.glass = 2
 		break_glass(2)
@@ -691,7 +700,7 @@ func crash(dv: float, at: Vector3, n: Vector3) -> void:
 		if p.vitals:
 			p.vitals.knock(pow(dv - CABIN, 2.0) * HURT_CAR)
 	elif dv > CABIN and p.vitals:
-		p.vitals.knock(pow(dv - CABIN, 2.0) * HURT_CAR)
+		p.vitals.knock(pow(dv - CABIN, 2.0) * HURT_CAR * (SafetyGear.SPARE_BELT if belted else 1.0))
 
 
 ## Máu mất khi thân người chịu thẳng cú va `dv` m/s: nhẹ thì xước, mạnh thì nặng dần theo bình phương lực đâm.
@@ -706,7 +715,7 @@ func _throw_from_bike(dv: float, n: Vector3) -> void:
 	var who := rider
 	throw_rider(on.limit_length(45.0) * 0.8 + Vector3.UP * clampf(dv * 0.22, 1.6, 5.5))
 	if who.vitals: # va vào ghi đông, đầu xe trước khi bay đi
-		who.vitals.knock(body_blow(dv))
+		who.vitals.knock(body_blow(dv) * (SafetyGear.SPARE_HELMET if who.gear and who.gear.helmeted() else 1.0))
 	who.padded = 0.35
 	var side := 1.0 if randf() < 0.5 else -1.0
 	if loose == null:
@@ -789,6 +798,7 @@ func explode() -> void:
 		p.shake(1.0)
 		if p.vitals:
 			p.vitals.hurt(200.0)
+	show_hat(false)
 	set_lights(false)
 	for mi: MeshInstance3D in _shell.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
@@ -931,6 +941,14 @@ func _physics_process(delta: float) -> void:
 			hand = hold
 			rush = Input.is_action_pressed("chay_nhanh")
 		helm = Input.get_axis("move_left", "move_right")
+	if state == DRIVING:
+		rider.gear.tick(delta)
+		if not rider.gear.ready_to_go() and not loose and not sunk: # chưa đội mũ, chưa thắt dây: máy chưa nổ
+			if absf(gas) > 0.1:
+				rider.gear.nag()
+			gas = 0.0
+			hold = true
+			hand = false
 	drive(delta, gas, helm, rush, hold)
 	if rider:
 		rider.velocity = planar() if state == DRIVING else Vector3.ZERO
@@ -967,28 +985,31 @@ func _come(delta: float) -> void:
 	p._play("chay_cham", 0.15, pace / float(Player.STRIDE["chay_cham"]))
 
 
-## Tiếng cửa, tiếng nổ máy đúng lúc trong động tác.
+## Tiếng cửa đúng lúc trong động tác. Tiếng nổ máy: SafetyGear.tick, sau khi đội mũ, thắt dây xong.
 func _cues(entering: bool) -> void:
 	var list := []
 	if spec.door:
-		list = [["cua_xe_mo", 0.06], ["cua_xe_dong", 0.80], [spec.start, 0.86]] if entering else [["cua_xe_mo", 0.05], ["cua_xe_dong", 0.84]]
-	elif spec.start != "" and entering:
-		list = [[spec.start, 0.80]]
+		list = [["cua_xe_mo", 0.06], ["cua_xe_dong", 0.80]] if entering else [["cua_xe_mo", 0.05], ["cua_xe_dong", 0.84]]
 	for c: Array in list:
 		if _u >= float(c[1]) and not _played.has(c[0]):
 			_played[c[0]] = true
 			Sounds.play(c[0], "DongCo", 0.8)
 
 
+## Máy còn nổ được: chưa chìm, còn xăng, chưa hỏng hẳn.
+func can_run() -> bool:
+	return not sunk and fuel > 0.0 and (damage == null or damage.power() > 0.0)
+
+
 func electric() -> bool:
-	return kind == "xe_dien"
+	return Refuel.CAPS[kind].fuel == "dien"
 
 
 func _burn(delta: float, rush: bool) -> void:
 	var had := fuel
 	fuel = maxf(fuel - absf(speed) * delta / 1000.0 * FUEL_KM * (FUEL_RUSH if rush else 1.0) - FUEL_IDLE / 60.0 * delta, 0.0)
 	if had > FUEL_LOW and fuel <= FUEL_LOW:
-		say("Sắp hết %s, ghé cây xăng nhé" % ("pin" if electric() else "xăng"), 5.0)
+		say("Sắp hết pin, ghé trạm sạc ở cây xăng Hùng Sơn nhé" if electric() else "Sắp hết xăng, ghé cây xăng nhé", 5.0)
 
 
 ## Một bước lái. `gas`, `helm` từ -1 tới 1 (helm dương: rẽ phải); `hold`: phanh.
@@ -1006,7 +1027,8 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 	braking = false
 	var able := damage.power() if damage else 1.0
 	if state == DRIVING:
-		_burn(delta, rush and gas > 0.0)
+		if rider == null or rider.gear == null or rider.gear.ready_to_go():
+			_burn(delta, rush and gas > 0.0)
 		if fuel <= 0.0:
 			able = 0.0
 	var top := float(spec.top) / 3.6 * lerpf(0.35, 1.0, able)
@@ -1402,6 +1424,7 @@ func go_home() -> void:
 	sunk = false
 	if damage:
 		repair()
+	show_hat(true)
 	_pitch = 0.0
 	_roll = 0.0
 	_bank = 0.0
@@ -1450,6 +1473,33 @@ func _draw(t: float) -> void:
 	if _parts.has("cua"):
 		(_parts.cua as Node3D).transform = Transform3D(Basis(Vector3.UP, -1.12 * _door), (_rest.cua as Transform3D).origin)
 	_tail(2 if braking and state == DRIVING else (1 if lights_on else 0))
+	if _spare and _spare.visible:
+		_spare.global_transform = at * hat_rest()
+
+
+## Để một chiếc mũ bảo hiểm trên xe máy đang đậu.
+func keep_hat(colour: Color) -> void:
+	hat_colour = colour
+	_spare = MeshInstance3D.new()
+	_spare.mesh = SafetyGear.hat(colour)
+	_spare.top_level = true
+	_spare.visibility_range_end = 45.0
+	_spare.visibility_range_end_margin = 4.0
+	add_child(_spare)
+	_draw(1.0)
+
+
+func show_hat(on: bool) -> void:
+	if _spare and _spare.visible != on:
+		_spare.visible = on and not ruined()
+		if _spare.visible:
+			_spare.global_transform = _shell.global_transform * hat_rest()
+
+
+## Mũ úp trên gương phải, hệ xe; quay theo tay lái.
+func hat_rest() -> Transform3D:
+	var bar: Transform3D = (_parts.co_lai as Node3D).transform
+	return bar * Transform3D(Basis.from_euler(Vector3(0.10, PI + 0.25, -0.16)), SafetyGear.MIRROR)
 
 
 func _steer_angle() -> float:
@@ -1539,6 +1589,8 @@ func _figure(_delta: float) -> void:
 			_pose.hands[k] = wheel.origin + tilt * Vector3(cos(a), sin(a), 0) * float(spec.wheel)
 			_pose.reach[k] = tilt * Vector3(-s * 0.35, 0.55, -0.75)
 			_pose.press[k] = tilt * Vector3(-s * 1.0, 0.0, -0.45)
+	if state == DRIVING:
+		p.gear.hands(_pose)
 
 
 ## Camera tự về sau lưng xe khi người chơi thôi xoay chuột; chạy nhanh thì góc nhìn rộng ra.
@@ -1612,6 +1664,8 @@ func status() -> String:
 		return "Đang lên %s" % spec.name
 	if state == LEAVING:
 		return "Đang xuống xe"
+	if rider and rider.gear and not rider.gear.ready_to_go() and not loose and not sunk:
+		return "%s   %s: xuống xe\n%s" % [str(spec.name).to_upper(), Keys.text("xe"), rider.gear.words()]
 	var text := "%s   %s: xuống xe" % [str(spec.name).to_upper(), Keys.text("xe")] # tốc độ nằm ở đồng hồ góc phải dưới (hud_speed.gd)
 	var worry := damage.words() if damage else ""
 	if fuel <= 0.0:

@@ -363,8 +363,11 @@ func _charge_69() -> void:
 			_face_q("trim", x - hw * 0.62, x + hw * 0.62, h * 0.40, h * 0.60, 0.955, Color("2c8f62"))
 			_label("180 kW" if fast else "60 kW", Vector3(x, h * 0.50, 0.97), Vector3.BACK, 0.09, hw * 1.2, Color.WHITE, 18.0, 4)
 			for s: float in [-1.0, 1.0]:
-				_strut(Vector3(x + s * (hw + 0.04), h * 0.55, 0.72), Vector3(x + s * (hw + 0.10), h * 0.42, 0.80), 0.06, Color("22262a"))
-				_hose([Vector3(x + s * (hw + 0.08), h * 0.42, 0.78), Vector3(x + s * (hw + 0.24), 0.32, 0.90), Vector3(x + s * (hw + 0.14), 0.18, 0.70), Vector3(x + s * hw, 0.5, 0.66)], 0.02)
+				_box3("trim", Vector3(x + s * (hw + 0.045) - 0.045, h * 0.52, 0.66), Vector3(x + s * (hw + 0.045) + 0.045, h * 0.60, 0.78), Color("22262a")) # móc treo súng sạc
+				var back := Vector3(0, -0.90, 0.44).normalized()
+				var top := Vector3(0, -0.44, -0.90).normalized()
+				_holster("dien", "SẠC ĐIỆN", Color.WHITE, Transform3D(Basis(top.cross(back), top, back), Vector3(x + s * (hw + 0.05), h * 0.55, 0.79)), Vector3(0, -0.045, 0.40), [],
+					[Vector3(x + s * (hw + 0.24), 0.32, 0.98), Vector3(x + s * (hw + 0.20), 0.17, 0.72), Vector3(x + s * hw, 0.5, 0.66)])
 			_box3("trim", Vector3(x - 0.9, 0.0, 1.35), Vector3(x + 0.9, 0.12, 1.5), Color("e2b52c") if k % 2 else Color("2b2d30")) # chặn bánh
 			for e: float in [-1.85, 1.85]:
 				if e < 0.0 or fast:
