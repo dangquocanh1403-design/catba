@@ -136,6 +136,8 @@ func build(layers: Dictionary, beaches: Array, trunk_mat: Material, frond_mat: M
 			if lod == 1:
 				mmi.add_to_group("far_shadow")
 			add_child(mmi)
+			if lod == 0:
+				Quality.lean_shadow(mmi, meshes[1])
 
 
 func _index_houses(buildings: Array) -> void:

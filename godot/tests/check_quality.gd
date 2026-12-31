@@ -70,7 +70,7 @@ func _run() -> void:
 		_ok("Chưa rút hết thì không xuống dưới 70 %", is_equal_approx(Quality.tune(1, 0.7, 60.0), 0.7))
 		_ok("Mức Cân bằng tự rút rồi tự trả lại", least < 120.0 and kept == Quality.RELIEF_MAX and Quality.relief == 0 and _main.sun_light.directional_shadow_max_distance > 155.0, "%.0f m, trả lại %.0f m" % [least, _main.sun_light.directional_shadow_max_distance])
 	root.disable_3d = false
-	for i in 2:
+	for i in 8: # chờ các shader dịch ngầm lúc mới bật 3D xong hẳn (trong game đã xong từ lúc logo còn che)
 		await process_frame
 	var order := [0, 2, 1]
 	if Quality.strong: # lần đầu lên mức Cao có card rời phải dịch thêm lớp pháp tuyến cho SSAO; từ lần sau thì không
