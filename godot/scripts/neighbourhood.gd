@@ -168,6 +168,8 @@ func _house(h: Dictionary) -> void:
 		ground.append(hi)
 
 	var paint := Color(str(PAINT[rng.randi() % PAINT.size()]))
+	if h.has("paint"): # màu đặt riêng (tools/tdp3_fill.py)
+		paint = Color(str(h.paint))
 	var accent := Color(str(ACCENT[rng.randi() % ACCENT.size()]))
 	var frame := Color(str(FRAMES[rng.randi() % FRAMES.size()]))
 	var side_col := CEMENT.lightened(rng.randf_range(-0.05, 0.12)) if rng.randf() < 0.34 and floors > 1 else paint.darkened(0.04)
@@ -799,8 +801,9 @@ func _edge_walls() -> void:
 				_post(a, ya + 0.4, ya + 0.98, 0.06, Color("6d7479"), "trim")
 				_solid(_v(a, ya - 0.5), _v(b, yb - 0.5), _v(b, yb + 1.1), _v(a, ya + 1.1))
 			else:
-				var ha := clampf(float(pts[i][3]) - ya, 0.8, 2.6)
-				var hb := clampf(float(pts[i + 1][3]) - yb, 0.8, 2.6)
+				var high := 6.5 if w.kind == "stone" else 2.6 # stone: tường chắn cuối ngõ (tools/tdp3_fill.py)
+				var ha := clampf(float(pts[i][3]) - ya, 0.8, high)
+				var hb := clampf(float(pts[i + 1][3]) - yb, 0.8, high)
 				var h := maxf(ha, hb)
 				_bar("brick", _v(a, ya - 0.5), _v(b, yb - 0.5), 0.35, h + 0.6, Color("8f8a7e"))
 				_solid(_v(a, ya - 0.5), _v(b, yb - 0.5), _v(b, yb + h), _v(a, ya + h))
