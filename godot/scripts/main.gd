@@ -1601,6 +1601,11 @@ class Meter extends Node:
 
 ## Đo thời gian dựng hình thật trên máy và tự chỉnh độ phân giải 3D (scripts/quality.gd).
 func _measure(delta: float) -> void:
+	if get_viewport().disable_3d: # màn hình tạo nhân vật che kín map: số đo lúc này không nói gì về map, đừng tăng độ phân giải theo nó
+		_gpu_ms = 0.0
+		_tune_wait = 1.5
+		_tune_run = 0
+		return
 	var rid := get_viewport().get_viewport_rid()
 	var k := 1.0 - exp(-delta * 3.0) if _gpu_ms > 0.0 else 1.0
 	_gpu_ms = lerpf(_gpu_ms, RenderingServer.viewport_get_measured_render_time_gpu(rid), k)

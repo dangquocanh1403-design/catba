@@ -24,6 +24,10 @@ Vị trí và số người là trang trí, không phải dữ liệu.
 | Động tác đứng, nói chuyện, đi | Universal Animation Library như trên | CC0 1.0 |
 | Nón lá, cặp sách, khăn quàng đỏ | tự dựng trong `tools/make-crowd.py` | của dự án |
 
+# Nguồn bác sĩ, điều dưỡng, công an, cảnh sát giao thông (characters/crowd_bs_*, crowd_dieu_duong, crowd_ca_*, crowd_csgt)
+
+Dựng bằng `tools/make-staff.py`: thân hình, da, tóc, giày, động tác cùng nguồn CC0 với người đi dạo ở trên; áo sơ mi male_casualsuit03, female_elegantsuit01, quần female_casualsuit01 (cùng gói CC0) cắt và nhuộm lại. Vạt áo blouse, mũ, thắt lưng, cầu vai, ve áo, ống nghe, gậy chỉ huy tự dựng. Mặt chung, không theo người thật nào; phù hiệu giản lược, không có tên hay số hiệu.
+
 # Nguồn tượng pháo thủ (characters/fort_soldiers.glb)
 
 Dựng bằng `tools/make-soldiers.py` từ `characters/player.glb` (CC0, nguồn ở trên): 6 tư thế, quân phục và mũ tự dựng trong công cụ, sơn xanh như tượng thật ở Pháo đài Thần công. Không theo người thật nào.

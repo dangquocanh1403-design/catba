@@ -5,6 +5,7 @@ extends CanvasLayer
 ## Chạy kèm tham số dòng lệnh (chụp ảnh, thử nghiệm) thì vào thẳng map; thêm --intro để vẫn xem intro.
 
 const MAIN := "res://scenes/main.tscn"
+const WarmUp := preload("res://scripts/warm_up.gd")
 const LOGO := "res://textures/intro/logo.webp"
 const APPEAR := 0.25 # giây logo hiện lên từ màn hình Godot
 const SHOW := 1.5 # giây logo ở trên màn hình trước khi mờ, tính cả APPEAR
@@ -63,20 +64,29 @@ func _play() -> void:
 	await tree.process_frame # logo rõ hẳn trên màn hình rồi mới bắt đầu việc nặng
 
 	tree.paused = true # map dựng dở dang chưa được chạy
-	tree.root.disable_3d = true # và chưa cần vẽ
+	# Phần 3D vẫn bật nhưng camera chưa nhìn thấy gì (cull_mask 0): nhờ vậy Godot dịch shader trên các nhân CPU rảnh ngay khi từng phần map
+	# được thêm vào. Tắt hẳn 3D tới lúc dựng xong thì mấy trăm shader dồn vào một khung hình, cửa sổ đứng im 20 - 30 giây.
+	var blind := Camera3D.new()
+	blind.cull_mask = 0
+	add_child(blind)
+	blind.make_current()
 	var game: Node = load(MAIN).instantiate()
 	game.staged = true
-	game.progress.connect(func(part: float) -> void: _bar.anchor_right = part)
+	game.progress.connect(func(part: float) -> void:
+		_bar.anchor_right = part
+		_shut_eye())
 	tree.root.add_child(game)
 	tree.current_scene = game
 	if not game.built:
 		await game.finished
-	tree.root.disable_3d = false
+	_shut_eye()
+	blind.queue_free()
 	tree.root.set_disable_input(true) # logo còn che: chưa nhận phím, chuột
+	await _warm(game)
 	tree.paused = false
 	await _settle()
 	if game.perf != null:
-		await game.perf.survey() # vài giây, chỉ lần đầu mở mỗi bản mới
+		await game.perf.survey() # chỉ khi mở game kèm --do
 	var left := SHOW - (Time.get_ticks_msec() - _shown) / 1000.0
 	if left > 0.0:
 		await tree.create_timer(left).timeout
@@ -88,6 +98,73 @@ func _play() -> void:
 	tree.root.set_disable_input(false)
 	await _blend(_page, 0.0, FADE)
 	queue_free()
+
+
+var _eyes := {} # camera của game đang bị bịt -> cull_mask cũ
+
+
+func _shut_eye() -> void:
+	var cam := get_tree().root.get_camera_3d()
+	if cam != null and cam.cull_mask != 0 and not _eyes.has(cam):
+		_eyes[cam] = cam.cull_mask
+		cam.cull_mask = 0
+
+
+func _open_eyes() -> void:
+	for cam: Camera3D in _eyes:
+		if is_instance_valid(cam):
+			cam.cull_mask = _eyes[cam]
+	_eyes.clear()
+
+
+## Khung hình đầu tiên phải dịch hàng trăm shader và nạp hết ảnh lên card: làm một lần thì cửa sổ đứng im cả chục giây (đo 27 giây trên
+## Intel UHD). Dịch sẵn từng kiểu vẽ một (scripts/warm_up.gd), rồi hiện map từng phần, rồi nhìn quanh một vòng; vạch tiến độ vẫn chạy.
+func _warm(game: Node) -> void:
+	var tree := get_tree()
+	var eye := tree.root.get_camera_3d()
+	if eye == null:
+		_open_eyes()
+		return
+	var parts: Array[Node3D] = []
+	for c in game.get_children():
+		if not c is Node3D or c is Light3D or c is Camera3D or c.is_ancestor_of(eye) or not c.visible:
+			continue
+		var kids := c.get_children().filter(func(k: Node) -> bool: return k is VisualInstance3D and k.visible)
+		if kids.size() > 1 and not c is VisualInstance3D:
+			parts.append_array(kids)
+		else:
+			parts.append(c)
+	for p in parts:
+		p.visible = false
+	_open_eyes()
+	await tree.process_frame
+	var kinds: int = await WarmUp.run(game, eye, func(part: float) -> void: _bar.anchor_right = part * 0.8)
+	if game.perf != null:
+		game.perf.note("dich san %d kieu ve" % kinds)
+	var i := 0
+	var least := maxi(parts.size() / 40, 1) # nhiều nhất chừng 40 lượt
+	var batch := least
+	var best := 100000
+	while i < parts.size():
+		var t := Time.get_ticks_msec()
+		for k in range(i, mini(i + batch, parts.size())):
+			if is_instance_valid(parts[k]):
+				parts[k].visible = true
+		i += batch
+		_bar.anchor_right = 0.8 + 0.15 * mini(i, parts.size()) / parts.size()
+		await tree.process_frame
+		await tree.process_frame
+		var took := Time.get_ticks_msec() - t
+		best = mini(best, took)
+		batch = mini(batch * 2, 256) if took < best + 60 else maxi(batch / 2, least)
+	var look := eye.global_transform
+	eye.top_level = true
+	for k in 6: # những thứ sau lưng cũng nạp luôn
+		eye.global_transform = Transform3D(Basis(Vector3.UP, TAU * (k + 1) / 6.0) * look.basis, look.origin)
+		_bar.anchor_right = 0.95 + 0.05 * (k + 1) / 6.0
+		await tree.process_frame
+	eye.top_level = false
+	eye.global_transform = look
 
 
 ## Những khung hình đầu rất nặng (dịch shader, nạp ảnh lên card đồ họa): để chúng chạy hết sau logo.

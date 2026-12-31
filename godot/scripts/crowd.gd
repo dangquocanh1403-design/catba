@@ -13,6 +13,12 @@ const SHIRTS := [Color("f2f2ee"), Color("b23a3a"), Color("35689f"), Color("d8b04
 
 const ADULTS := ["nam_tre", "nu_tre", "nam_so_mi", "nu_vay", "nam_tre", "nu_tre", "co_cho"]
 
+const POLICE := ["ca_nam", "ca_nu", "csgt"]
+const CALLED := 22.0 # m: công an trong tầm này chạy tới can thiệp khi có đánh nhau
+## Công an đi tuần trong phố: [kiểu, x, z (thế giới)]. Người đi dạo gần điểm đó nhất đổi thành công an, nên lối đi đã thử sẵn và không thêm người nào.
+const BEAT := [["ca_nam", -90.8, 591.1], ["ca_nu", 50.5, 447.4], ["ca_nam", -17.1, 864.4], ["ca_nam", 185.7, 346.1], # trục Xanh ra biển, đài phun nước
+	["csgt", -673.7, -1086.9], ["csgt", -704.9, -235.1], ["ca_nu", -869.4, -305.8], ["ca_nam", 1132.4, -500.4]] # Cái Giá, Tùng Thu, bãi Tùng Thu, Bến Bèo
+
 static var _queue: Array = []
 
 const CROWDED := 9 # nhiều nhất bấy nhiêu người tách riêng cùng lúc
@@ -42,7 +48,28 @@ static func add_group(at: Vector3, n: int, rng: RandomNumberGenerator, kinds := 
 		add(kinds[rng.randi() % kinds.size()], PackedVector3Array([p]), a, rng.randf() < 0.6, SHIRTS[rng.randi() % SHIRTS.size()])
 
 
+static func is_police(kind: String) -> bool:
+	return kind in POLICE
+
+
+static func _post_police() -> void:
+	for b: Array in BEAT:
+		var best := -1
+		var near := 40.0
+		for i in _queue.size():
+			var path: PackedVector3Array = _queue[i][1]
+			var walks := path[0].distance_to(path[-1]) > 6.0
+			var d := Vector2(path[0].x - b[1], path[0].z - b[2]).length()
+			if d < near and walks and _queue[i][0] in ADULTS and _queue[i][5] == 1.0:
+				near = d
+				best = i
+		if best >= 0:
+			_queue[best][0] = b[0]
+			_queue[best][4] = Color.WHITE
+
+
 func build() -> void:
+	_post_police()
 	_info = JSON.parse_string(FileAccess.get_file_as_string("res://data/crowd.json"))
 	var raw := FileAccess.get_file_as_bytes("res://data/crowd.u8")
 	var mx: Dictionary = _info.matrix
@@ -263,13 +290,13 @@ func alarm(hit: Brawler) -> void:
 		if p.has("solo") or brawlers.size() >= CROWDED:
 			continue
 		var d := (p.pos as Vector3).distance_to(hit.global_position)
-		if d < 9.0:
+		if d < (CALLED if is_police(p.kind) else 9.0):
 			var b := _solo(p)
-			var help: bool = not b.child and d < 5.0 and String(p.kind).begins_with("nam") and randf() < 0.35 and _angry() < 3
+			var help: bool = is_police(p.kind) or (not b.child and d < 5.0 and String(p.kind).begins_with("nam") and randf() < 0.35 and _angry() < 3)
 			b.mood = Brawler.FIGHT if help else Brawler.FLEE
 	for b in brawlers:
 		if b != hit and b.mood == Brawler.HOME and b.standing() and b.global_position.distance_to(hit.global_position) < 9.0:
-			b.mood = Brawler.FLEE
+			b.mood = Brawler.FIGHT if is_police(b.who.kind) else Brawler.FLEE
 			b._calm = 0.0
 
 

@@ -1055,26 +1055,27 @@ func _plants_here() -> void:
 
 func _folk() -> void:
 	var white := Color("f4f6f6")
-	var mint := Color("a9d9cf")
 	_main()
 	var spot := func(x: float, z: float) -> Vector3: return _xf * Vector3(x, F + 0.012, z)
 	var at := func(kind: String, p: Vector3, out: Vector2, shirt: Color, talk := false) -> void: # out: hướng nhìn (game)
 		Crowd.add(kind, PackedVector3Array([p]), atan2(-out.x, out.y), talk, shirt)
-	at.call("nu_tre", spot.call(-7.7, 1.55), Vector2(0, -1), white)
-	at.call("nu_tre", spot.call(-4.9, 1.55), Vector2(0, -1), mint, true)
+	at.call("dieu_duong", spot.call(-7.7, 1.55), Vector2(0, -1), white)
+	at.call("bs_nu", spot.call(-4.9, 1.55), Vector2(0, -1), white, true)
 	at.call("nam_tre", spot.call(-4.9, -0.35), Vector2(0, 1), Color("c9a24a"), true)
 	at.call("nu_vay", spot.call(-7.6, -0.4), Vector2(0, 1), Color("b9626f"))
-	at.call("nu_tre", spot.call(3.4, -3.7), Vector2(0, 1), white)
+	at.call("dieu_duong", spot.call(3.4, -3.7), Vector2(0, 1), white)
 	at.call("nam_so_mi", spot.call(3.4, -2.05), Vector2(0, -1), Color("6f8fb5"))
-	at.call("nam_so_mi", spot.call(-10.3, -6.5), Vector2(-0.4, -1), white, true)
-	at.call("nu_tre", spot.call(-8.3, -7.0), Vector2(-1, 0), mint)
-	Crowd.add("nu_tre", PackedVector3Array([spot.call(-12.0, -1.6), spot.call(11.8, -1.6)]), 0.0, false, white)
+	at.call("bs_nam", spot.call(-10.3, -6.5), Vector2(-0.4, -1), white, true)
+	at.call("dieu_duong", spot.call(-8.3, -7.0), Vector2(-1, 0), white)
+	Crowd.add("dieu_duong", PackedVector3Array([spot.call(-12.0, -1.6), spot.call(11.8, -1.6)]))
+	Crowd.add("bs_nam", PackedVector3Array([spot.call(11.4, -0.95), spot.call(-3.0, -0.95)]))
 	_xf = Transform3D.IDENTITY
 	var g := func(x: float, z: float) -> Vector3: return Vector3(x, _h(Vector2(x, -z)) + 0.03, -z)
 	Crowd.add("nam_so_mi", PackedVector3Array([g.call(-452.0, 865.6), g.call(-484.0, 867.8), g.call(-512.0, 870.0)]), 0.0, false, Color("d9d2bf"))
-	Crowd.add("nu_tre", PackedVector3Array([g.call(-506.0, 869.4), g.call(-470.0, 867.2)]), 0.0, false, white)
-	Crowd.add("nam_so_mi", PackedVector3Array([g.call(-499.4, 840.0), g.call(-499.1, 828.4)]), 0.0, false, white)
-	Crowd.add_group(g.call(-466.0, 868.6), 2, _rng)
+	Crowd.add("dieu_duong", PackedVector3Array([g.call(-506.0, 869.4), g.call(-470.0, 867.2)]))
+	Crowd.add("bs_nu", PackedVector3Array([g.call(-499.4, 840.0), g.call(-499.1, 828.4)]))
+	at.call("bs_nam", g.call(-466.4, 868.6), Vector2(1, 0), white, true) # dặn dò người nhà bệnh nhân
+	at.call("nu_vay", g.call(-465.3, 868.6), Vector2(-1, 0), Color("d59ab0"))
 	Crowd.add_group(g.call(-494.6, 852.0), 3, _rng)
 	at.call("nam_so_mi", g.call(-456.0, 862.8), Vector2(1, 0.1), Color("5f7fa8")) # bảo vệ cổng
 

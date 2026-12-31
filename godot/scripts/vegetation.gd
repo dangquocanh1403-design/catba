@@ -1,7 +1,7 @@
 class_name Vegetation
 extends Node3D
 ## Cây rừng: vị trí lấy từ data/vegetation.json. Đây là tán cây MINH HỌA sinh trên vùng rừng OSM và đồi DEM
-## (provenance: "not a verified forest inventory"), không phải từng cây thật. Chia khối 250 m, 4 mức chi tiết (gần, vừa, xa, rất xa: thưa một nửa).
+## (provenance: "not a verified forest inventory"), không phải từng cây thật. Chia khối 250 m, 5 mức chi tiết (gần, vừa, xa, rất xa: thưa một nửa, tít xa: bốn cây gộp một).
 
 const CHUNK := 250.0
 ## Tầm (m) của bản gần và bản vừa theo bậc: Thấp / Cân bằng / Cao trên card tích hợp / như trên đã rút một nấc / Cao trên card rời.
@@ -33,14 +33,19 @@ var landcover_b: Image
 var lc_rect := Vector4.ZERO # mép tây, mép bắc (game), rộng, cao (m)
 var blocked := {} # ô 8 m (Vector2i, tọa độ Godot) có nhà hoặc đường
 var dense_count := 0
-var _lods: Array = [[], [], [], []] # các MultiMeshInstance3D theo mức gần, vừa, xa, rất xa
+var _level := -1
+var _lods: Array = [[], [], [], [], []] # các MultiMeshInstance3D theo mức gần, vừa, xa, rất xa, tít xa
+const HILL_BEGIN := [1000.0, 1300.0, 2200.0, 1800.0, 8000.0] # m: từ đây mỗi cây chỉ cao vài điểm ảnh, bốn cây gộp thành một tán to
 const THIN_BEGIN := [420.0, 480.0, 1100.0, 800.0, 3000.0] # m: từ đây chỉ vẽ nửa số cây, mỗi cây to hơn một chút
 
 
 ## Bậc cây (Quality._reach): tầm của từng mức chi tiết; bóng cây chỉ từ bản gần và vừa, mức Thấp tắt bóng cây.
 func set_quality(level: int) -> void:
-	var ends := [NEAR_ENDS[level], MID_ENDS[level], THIN_BEGIN[level], [3000.0, 4500.0, 6000.0, 5000.0, FAR_END][level]]
-	for lod in 4:
+	if level == _level: # đổi tầm của hàng nghìn cụm cây làm game khựng 0,2 - 0,3 giây: chỉ làm khi bậc thật sự đổi
+		return
+	_level = level
+	var ends := [NEAR_ENDS[level], MID_ENDS[level], THIN_BEGIN[level], HILL_BEGIN[level], [3000.0, 4500.0, 6000.0, 5000.0, FAR_END][level]]
+	for lod in 5:
 		for m: MultiMeshInstance3D in _lods[lod]:
 			m.visibility_range_begin = 0.0 if lod == 0 else ends[lod - 1]
 			m.visibility_range_end = ends[lod]
@@ -108,6 +113,7 @@ func build(data: Dictionary, trunk_mat: Material, leaf_mat: Material, dense_cent
 		for lod in 3:
 			meshes.append(_tree_mesh(lod, trunk_mat, leaf_mat, form))
 	var thin_mesh := _tree_mesh(3, trunk_mat, leaf_mat)
+	var hill_mesh := _tree_mesh(4, trunk_mat, leaf_mat)
 	var chunks := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261220 # cố định để lần chạy nào cũng giống nhau
@@ -254,6 +260,18 @@ func build(data: Dictionary, trunk_mat: Material, leaf_mat: Material, dense_cent
 				tmi.multimesh = thin
 				add_child(tmi)
 				_lods[3].append(tmi)
+				var hill := MultiMesh.new()
+				hill.transform_format = MultiMesh.TRANSFORM_3D
+				hill.mesh = hill_mesh
+				hill.instance_count = (thin.instance_count + 1) / 2
+				for i in hill.instance_count:
+					var t: Transform3D = list[i * 4]
+					hill.set_instance_transform(i, Transform3D(t.basis * Basis.from_scale(Vector3(1.85, 1.3, 1.85)), t.origin))
+				var hmi := MultiMeshInstance3D.new()
+				hmi.name = "TreesHill_%d_%d" % [key.x, key.y]
+				hmi.multimesh = hill
+				add_child(hmi)
+				_lods[4].append(hmi)
 	set_quality(1)
 
 
@@ -282,11 +300,13 @@ static func _tree_mesh(lod: int, trunk_mat: Material, leaf_mat: Material, form :
 	if form == 1:
 		near = [[Vector3(0.1, 9.6, 0.0), Vector3(1.5, 1.5, 1.5)], [Vector3(0.9, 8.0, 0.5), Vector3(1.7, 1.2, 1.6)], [Vector3(-1.0, 7.2, -0.4), Vector3(1.8, 1.2, 1.7)], [Vector3(0.3, 5.9, 1.2), Vector3(1.7, 1.1, 1.6)], [Vector3(0.4, 5.3, -1.2), Vector3(1.6, 1.0, 1.6)]]
 		far = [[Vector3(0.1, 8.6, 0.1), Vector3(2.1, 2.3, 2.1)], [Vector3(0.0, 6.2, 0.0), Vector3(2.7, 1.8, 2.6)]]
+	if lod == 4: # tít xa: một tán duy nhất
+		far = [[Vector3(0.0, 6.1, 0.0), Vector3(3.2, 2.7, 3.2)]]
 	var hi := 9.0 if form == 0 else 11.0
 	for i in (near if detailed else far).size():
 		var b: Array = (near if detailed else far)[i]
-		crown(leaves, b[0], b[1], [4, 3, 2, 2][lod], [7, 5, 4, 4][lod], 4.0, hi)
-		cards(leaves, b[0], b[1], [11, 6, 2, 2][lod], [1.9, 3.4, 4.6, 4.6][lod], 4.0, hi, 100 * form + i)
+		crown(leaves, b[0], b[1], [4, 3, 2, 2, 2][lod], [7, 5, 4, 4, 4][lod], 4.0, hi)
+		cards(leaves, b[0], b[1], [11, 6, 2, 2, 2][lod], [1.9, 3.4, 4.6, 4.6, 5.2][lod], 4.0, hi, 100 * form + i)
 	leaves.index()
 	mesh = leaves.commit(mesh)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, leaf_mat)
