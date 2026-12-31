@@ -123,7 +123,7 @@ func _ready() -> void:
 	sun.directional_shadow_split_2 = 0.12
 	sun.directional_shadow_split_3 = 0.4
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 1.2
+	sun.shadow_blur = 1.0
 	sun.light_angular_distance = 0.5
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	add_child(sun)
@@ -804,6 +804,12 @@ func _ready() -> void:
 	add_child(solids)
 	solids.build(self, not _args.has("no-solids")) # --no-solids: để tools/solids.py dò lại từ đầu
 	print("Va chạm thêm: %d thân cây, %d khối, cột, biển báo" % [solids.trunk_count, solids.part_count])
+	if not _args.has("no-occlusion"): # thứ khuất sau núi, sau nhà thì khỏi vẽ (scripts/occlusion.gd)
+		var hide := Occlusion.new()
+		hide.name = "Occlusion"
+		add_child(hide)
+		hide.cover(buildings)
+		get_viewport().use_occlusion_culling = true
 
 	day_night = DayNight.new()
 	day_night.sun = sun
@@ -959,6 +965,9 @@ func _ready() -> void:
 	_apply_quality()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	add_child(Meter.new(self))
+	if not OS.get_cmdline_user_args() or _args.has("perf-log"): # chạy thử, chụp hình thì không ghi
+		perf = PerfLog.new(self)
+		add_child(perf)
 	print("Bản đồ: %d nhà hiển thị, %d đường, %d cột đèn (lit=yes), %d cây rừng thêm, %d cây dừa trang trí" % [layers.buildings.size(), layers.roads.size(), lights.count, veg.dense_count, palms.count])
 	if _args.has("check-objects"):
 		_check_objects()
@@ -1499,17 +1508,18 @@ func _apply_quality() -> void:
 	day_night.live_sky = full
 	environment.sky.radiance_size = Sky.RADIANCE_SIZE_256 if full else Sky.RADIANCE_SIZE_64
 	_tune_wait = 1.5
-	_tune_last = 0
+	_tune_run = 0
 	_gpu_ms = 0.0
 
 
 var _bench_t := 0
 var moon_light: DirectionalLight3D
+var perf: PerfLog # nhật ký tốc độ (scripts/perf_log.gd)
 var _gpu_ms := 0.0
 var _cpu_ms := 0.0
 var _hud_wait := 0.0
 var _tune_wait := 3.0
-var _tune_last := 0 # chiều muốn đổi ở lần xét trước (-1, 0, 1)
+var _tune_run := 0 # số lần đo liền nhau cùng thấy chậm (âm) hoặc dư sức (dương)
 
 
 ## Đồng hồ riêng cho _measure: bảng Cài đặt dừng cả game, nhưng chính lúc đó mới cần tự chỉnh theo mức đồ họa vừa chọn.
@@ -1538,13 +1548,16 @@ func _measure(delta: float) -> void:
 	var vp := get_viewport()
 	var s := Quality.tune(quality_level, vp.scaling_3d_scale, _gpu_ms)
 	var way := signi(roundi((s - vp.scaling_3d_scale) * 100.0))
-	if way < 0 or way > 0 and _tune_last > 0: # chậm thì hạ ngay; dư sức thì phải dư hai lần liền mới tăng
+	# Mỗi lần đổi độ phân giải là cấp lại bộ đệm hình, khựng một nhịp: chậm vừa phải thì chờ thấy hai lần liền, chậm hẳn thì hạ ngay,
+	# dư sức thì phải dư bốn lần liền (6 giây) mới tăng.
+	_tune_run = _tune_run + way if signi(_tune_run) == way else way
+	if way < 0 and (_tune_run <= -2 or _gpu_ms > Quality.TARGET_MS[quality_level] * 1.35) or _tune_run >= 4:
 		vp.scaling_3d_scale = s
+		_tune_run = 0
 	elif way == 0:
 		Quality.ease_off(quality_level, _gpu_ms, environment, sun_light, moon_light, vegetation)
 	if way >= 0:
 		Quality.ease_back(quality_level, vp.scaling_3d_scale, environment, sun_light, moon_light, vegetation)
-	_tune_last = way
 
 
 ## Lúc chơi thì ẩn con trỏ, rê chuột là xoay camera. Con trỏ chỉ hiện khi có thứ cần bấm: bảng (cài đặt, balo, bản đồ), điện thoại, hoặc đang ở cửa sổ khác.

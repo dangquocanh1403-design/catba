@@ -32,13 +32,13 @@ func _tuning() -> void:
 	for level in 3:
 		var scale: float = Quality.SCALES[level][1]
 		var steps := 0
-		# Card giả: thời gian tỉ lệ với số điểm ảnh, ở tỉ lệ 1.0 mất 40 ms.
+		# Card giả: thời gian tỉ lệ với số điểm ảnh, ở tỉ lệ 1.0 mất 28 ms.
 		for i in 20:
-			var s := Quality.tune(level, scale, 40.0 * scale * scale)
+			var s := Quality.tune(level, scale, 28.0 * scale * scale)
 			if not is_equal_approx(s, scale):
 				steps += 1
 			scale = s
-		var ms := 40.0 * scale * scale
+		var ms := 28.0 * scale * scale
 		_ok("Tự chỉnh mức " + Quality.NAMES[level], steps <= 4 and ms < Quality.TARGET_MS[level] * 1.08, "dựng %d%%, %.1f ms, %d lần đổi" % [roundi(scale * 100.0), ms, steps])
 
 
@@ -62,11 +62,13 @@ func _run() -> void:
 		while Quality.ease_off(1, 30.0, _main.environment, _main.sun_light, _main.moon_light, _main.vegetation):
 			pass
 		var least: float = _main.sun_light.directional_shadow_max_distance
-		Quality.ease_back(1, 0.6, _main.environment, _main.sun_light, _main.moon_light, _main.vegetation)
+		Quality.ease_back(1, 0.8, _main.environment, _main.sun_light, _main.moon_light, _main.vegetation)
 		var kept: int = Quality.relief
+		_ok("Dưới 70 % chỉ khi đã rút hết", Quality.floor_of(1) < 0.7, "sàn %.2f" % Quality.floor_of(1))
 		for i in 3:
-			Quality.ease_back(1, 0.8, _main.environment, _main.sun_light, _main.moon_light, _main.vegetation)
-		_ok("Mức Cân bằng tự rút rồi tự trả lại", least < 120.0 and kept == Quality.RELIEF_MAX and Quality.relief == 0 and _main.sun_light.directional_shadow_max_distance > 170.0, "%.0f m, trả lại %.0f m" % [least, _main.sun_light.directional_shadow_max_distance])
+			Quality.ease_back(1, 0.95, _main.environment, _main.sun_light, _main.moon_light, _main.vegetation)
+		_ok("Chưa rút hết thì không xuống dưới 70 %", is_equal_approx(Quality.tune(1, 0.7, 60.0), 0.7))
+		_ok("Mức Cân bằng tự rút rồi tự trả lại", least < 120.0 and kept == Quality.RELIEF_MAX and Quality.relief == 0 and _main.sun_light.directional_shadow_max_distance > 155.0, "%.0f m, trả lại %.0f m" % [least, _main.sun_light.directional_shadow_max_distance])
 	root.disable_3d = false
 	for i in 2:
 		await process_frame

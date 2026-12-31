@@ -186,7 +186,7 @@ func _build_coast() -> void:
 		for part in 3: # gần, xa, bóng đổ
 			arrays[Mesh.ARRAY_INDEX] = fine_i if part == 0 else far_i
 			var mesh := ArrayMesh.new()
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], MeshLod.of(arrays))
 			mesh.surface_set_material(0, material)
 			var mi := MeshInstance3D.new()
 			mi.name = "%s_%d_%d" % [["Coast", "CoastFar", "CoastShade"][part], key.x, key.y]
@@ -968,7 +968,7 @@ func _add_fine_mesh(key: Vector2i, fc: Array, coarse: PackedVector3Array, normal
 	arrays[Mesh.ARRAY_COLOR] = fc[2]
 	arrays[Mesh.ARRAY_INDEX] = fc[3]
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], MeshLod.of(arrays))
 	mesh.surface_set_material(0, material)
 	var mi := MeshInstance3D.new()
 	mi.name = "Fine_%d_%d" % [key.x, key.y]
@@ -1181,7 +1181,7 @@ func _add_mesh(mesh_name: String, verts: PackedVector3Array, normals: PackedVect
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], MeshLod.of(arrays))
 	mesh.surface_set_material(0, material)
 	var mi := MeshInstance3D.new()
 	mi.name = mesh_name

@@ -1010,7 +1010,7 @@ func _street_trees() -> void:
 		mesh.surface_set_material(0, bark)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, crown.surface_get_arrays(0))
 		mesh.surface_set_material(1, leaf)
-		_multi("AmatinaTree%d" % lod, mesh, list, [72.0, 72.0][lod], [0.0, 70.0][lod], [70.0, 1500.0][lod], true, hue)
+		_multi("AmatinaTree%d" % lod, mesh, list, [72.0, 72.0][lod], [0.0, 70.0][lod], [70.0, 900.0][lod], true, hue)
 	_posts(list, 0.16)
 	var pit := _whole(func() -> void:
 		_box3("granite", Vector3(-0.62, -0.2, -0.62), Vector3(0.62, 0.015, 0.62), Color("8c8a83"))
