@@ -131,8 +131,8 @@ func build(layers: Dictionary, beaches: Array, trunk_mat: Material, frond_mat: M
 			var mmi := MultiMeshInstance3D.new()
 			mmi.name = "Palms_%d_%d_lod%d" % [key.x, key.y, lod]
 			mmi.multimesh = mm
-			mmi.visibility_range_begin = 0.0 if lod == 0 else 105.0
-			mmi.visibility_range_end = 105.0 if lod == 0 else (1400.0 if Quality.strong else 950.0)
+			mmi.visibility_range_begin = 0.0 if lod == 0 else (105.0 if Quality.strong else 75.0)
+			mmi.visibility_range_end = (105.0 if Quality.strong else 75.0) if lod == 0 else (1400.0 if Quality.strong else 950.0)
 			if lod == 1:
 				mmi.add_to_group("far_shadow")
 			add_child(mmi)
