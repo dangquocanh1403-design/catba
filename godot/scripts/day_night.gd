@@ -1,7 +1,14 @@
 class_name DayNight
 extends Node
-## Chu kỳ ngày đêm theo giờ thật tại Cát Bà (công thức thiên văn rút gọn, sai số < 1°, giống DayNight.ts bản web).
-## Chỉ ảnh hưởng ánh sáng/bầu trời, không đổi dữ liệu bản đồ.
+## Đồng hồ và lịch riêng của game (v100), không theo đồng hồ máy. Mặt trời tính đúng vị trí Cát Bà theo giờ game (sai số < 1°).
+## Đồng hồ chỉ chạy khi đang chơi; thoát ra vào lại thì chạy tiếp từ giờ cũ. Chỗ nào cần giờ game thì hỏi unix_now() hoặc DayNight.stamp().
+
+const DAY_MINUTES := 48.0 # một ngày đêm trong game dài bấy nhiêu phút thật
+const START := "2027-06-01T07:00:00" # giờ Việt Nam lúc mở game lần đầu
+const FILE := "user://gio-game.cfg"
+const SAVE_EVERY := 30.0 # giây thật, để tắt ngang cũng chỉ mất nửa phút
+
+static var me: DayNight
 
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
@@ -13,9 +20,12 @@ var street_lights: StreetLights
 
 var lon := 107.049
 var lat := 20.724
-## Giờ Việt Nam đang hiển thị (0..24). -1 = theo đồng hồ thật.
+## Giờ game, tính bằng giây unix. Máy chủ sau này chỉ cần gán số này cho mọi người chơi.
+var clock := first_clock()
+var keep := false # main.gd bật khi chơi thật: đọc, ghi giờ vào FILE
+## Đứng yên ở giờ này (0..24), dùng cho bài kiểm và --time. -1 = đồng hồ game chạy.
 var override_hours := -1.0
-var time_scale := 0.0 # giờ game trôi thêm mỗi giây thật (phím [ ])
+var time_scale := 0.0 # giờ game trôi thêm (hoặc lùi) mỗi giây thật (phím [ ])
 var _offset_hours := 0.0
 var sun_dir := Vector3.UP # hướng tới mặt trời, hệ Godot
 var day := 1.0
@@ -23,28 +33,73 @@ var night := 0.0
 
 
 var _since := 0.0
-var live_sky := true # false: mây đứng yên, trời cập nhật mỗi 20 giây
+var live_sky := true # false: mây đứng yên, trời cập nhật mỗi 5 giây
 var _cloud := Vector2.ZERO
 
 
+var _unsaved := 0.0
+
+
+static func first_clock() -> float:
+	return Time.get_unix_time_from_datetime_string(START) - Geo.UTC_OFFSET_HOURS * 3600.0
+
+
+## Giờ game để ghi vào giao dịch, tin nhắn. Chưa vào map thì lấy giờ bắt đầu.
+static func stamp() -> int:
+	return int(me.unix_now() if me != null else first_clock())
+
+
+func _enter_tree() -> void:
+	me = self
+	if keep:
+		var cfg := ConfigFile.new()
+		if cfg.load(FILE) == OK:
+			var v: Variant = cfg.get_value("gio", "clock", clock)
+			if (v is float or v is int) and is_finite(float(v)) and float(v) > 0.0: # tệp hỏng thì bắt đầu lại
+				clock = float(v)
+
+
+func _exit_tree() -> void:
+	save()
+	if me == self:
+		me = null
+
+
+func save() -> void:
+	_unsaved = 0.0
+	if not keep:
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("gio", "clock", clock)
+	var err := cfg.save(FILE)
+	if err != OK:
+		push_warning("Không lưu được giờ game: " + error_string(err))
+
+
 func _process(delta: float) -> void:
-	_offset_hours += time_scale * delta
+	if override_hours >= 0.0:
+		_offset_hours += time_scale * delta
+	else:
+		clock += delta * (1440.0 / DAY_MINUTES + time_scale * 3600.0)
+	_unsaved += delta
+	if _unsaved >= SAVE_EVERY:
+		save()
 	_since += delta
 	if live_sky:
 		_cloud += Vector2(0.0016, 0.0006) * delta
 	# Ánh sáng/trời đổi chậm: cập nhật 2 lần mỗi giây (mỗi khung hình nếu đang tua giờ) để đỡ tốn GPU.
+	# Mức khác 5 giây một lần: mặt trời nhích khoảng 0,6° mỗi lần.
 	# Mỗi lần đổi trời là phải tính lại ảnh phản chiếu: chỉ mức Cao mới cho mây trôi liên tục.
-	if _since >= (0.5 if live_sky else 20.0) or time_scale != 0.0:
+	if _since >= (0.5 if live_sky else 5.0) or time_scale != 0.0:
 		_since = 0.0
 		apply()
 
 
 func unix_now() -> float:
-	var now := Time.get_unix_time_from_system()
-	if override_hours >= 0.0:
-		var day_start := floorf((now + Geo.UTC_OFFSET_HOURS * 3600.0) / 86400.0) * 86400.0 - Geo.UTC_OFFSET_HOURS * 3600.0
-		now = day_start + override_hours * 3600.0
-	return now + _offset_hours * 3600.0
+	if override_hours < 0.0:
+		return clock
+	var day_start := floorf((clock + Geo.UTC_OFFSET_HOURS * 3600.0) / 86400.0) * 86400.0 - Geo.UTC_OFFSET_HOURS * 3600.0
+	return day_start + (override_hours + _offset_hours) * 3600.0
 
 
 func local_time_text() -> String:

@@ -209,3 +209,10 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 - Mã: `scripts/style_shops.gd` (nhà, nội thất, người), `scripts/style_visit.gd` (bấm G), `scripts/character_creator/prices.gd` (giá, hóa đơn), `CharCreator.open(..., mode)` với `"quan_ao"`, `"toc"`, `"nguoi"`. Thêm món mới vào catalog thì món đó tự có giá chung của ô; giá riêng ghi ở `ITEM`.
 - Dữ liệu: `tools/style_shops.py` → `data/style_shops.json`, rồi chạy lại `tools/solids.py`. Ma-nơ-canh: `tools/nhan_vat/ma_no_canh.gd`. Vị trí, nội thất và giá là tự đặt (chủ dự án đồng ý).
 - Thử: `tests/check_style.gd`, `tests/check_catco.gd -- --part=style`, `tests/view_person.gd`; xem nhanh: `tests/view_port.gd -- --scene=style`.
+
+## Giờ trong game (v100)
+
+- Game có đồng hồ và lịch riêng, không theo giờ máy: một ngày đêm trong game dài 48 phút thật (1 phút game = 2 giây thật), mở lần đầu là 07:00 ngày 01/06/2027. Trời, đèn đường, đèn xe, tiếng gà và dế, đồng hồ điện thoại, giờ giao dịch đều theo đồng hồ này. Tiền sinh hoạt vẫn là mỗi ngày thật một lần.
+- Đồng hồ chỉ chạy khi đang chơi, lưu ở `user://gio-game.cfg`. Xóa tệp đó thì bắt đầu lại từ đầu.
+- Chỉnh nhanh chậm và ngày bắt đầu: `DAY_MINUTES`, `START` ở đầu `scripts/day_night.gd`. Mã cần giờ game thì dùng `day_night.unix_now()` hoặc `DayNight.stamp()`, không dùng `Time.get_unix_time_from_system()`.
+- `--time=HH:MM` và `override_hours` giữ giờ đứng yên để chụp ảnh, thử; lúc đó không ghi tệp. Thử: `tests/check_clock.gd`.
