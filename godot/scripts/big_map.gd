@@ -19,6 +19,8 @@ var self_at := Vector2.ZERO
 var self_yaw := 0.0
 var boats: Array = []
 var cars: Array = [] # chỗ xe đậu lái được
+var stops: Array = [] # trạm xe buýt
+var buses: Array = [] # xe buýt đang chạy: [chỗ, màu tuyến]
 var _view: SubViewport
 var _pic: TextureRect
 var _over: Control
@@ -154,6 +156,7 @@ func resize_to(area: Vector2, unit: float) -> void:
 		"dot": HudKit.svg('<circle cx="12" cy="12" r="8" fill="#ff86bb" stroke="#1a1626" stroke-width="2.600"/>', 24.0, 24.0 * unit),
 		"boat": HudKit.svg('<circle cx="12" cy="12" r="10.500" fill="#171a2b" fill-opacity="0.850"/><path d="M4.500 13.500h15l-2.400 4.500H6.900zM11.300 4.500v7.700H6.200zM12.700 6.300l4.700 5.900h-4.700z" fill="#ffffff"/>', 24.0, 24.0 * unit),
 		"car": MiniMap.car_icon(24.0 * unit),
+		"stop": MiniMap.stop_icon(24.0 * unit),
 		"goal": MiniMap.goal_pin(36.0 * unit),
 	}
 
@@ -281,6 +284,13 @@ func _draw_marks() -> void:
 			taken.append(Rect2(s - Vector2(7, 7) * _unit, Vector2(14, 14) * _unit))
 	for b: Vector2 in boats:
 		_stamp("boat", to_screen(b), 20.0 * _unit)
+	if _mpp < 9.0: # thu nhỏ quá thì trạm chồng lên nhau
+		for q: Vector2 in stops:
+			if area.has_point(to_screen(q)):
+				_stamp("stop", to_screen(q), 15.0 * _unit)
+	for b: Array in buses:
+		if area.has_point(to_screen(b[0])):
+			MiniMap.bus_mark(_over, to_screen(b[0]), b[1], _unit)
 	for g: Array in MiniMap.huddle(cars, 19.0 * _unit * _mpp):
 		var c: Vector2 = g[0]
 		if area.has_point(to_screen(c)):

@@ -8,6 +8,9 @@ Tự dựng bằng `tools/make-vehicles.py` (Blender bpy, kèm `tools/vehicle_ki
 | `oto_gam_cao`, `oto_bon_cua` | ô tô gầm cao, ô tô bốn cửa | dáng chung, không theo hãng nào |
 | `xe_tay_ga`, `xe_so` | xe tay ga, xe số | hai loại xe máy hay cho thuê ở Cát Bà, dáng chung, không theo hãng nào |
 | `xe_khach` | xe khách 10,6 m | xe chạy tuyến Hà Nội – Cát Bà trên catbaexpress.com; ảnh Kia Granbird trên Wikimedia Commons |
+| `xe_buyt_hong` | xe buýt sàn thấp số 14, hồng, trắng, dải xanh, hai cửa | ảnh xe buýt Cát Bà ở catbaduky.vn/xe-buyt-cat-ba và quangthangcatba.com/xe-buyt-cat-ba |
+| `xe_buyt_kem` | xe buýt nhỏ kem, đỏ, xanh than, có rèm, một cửa | ảnh xe buýt Cát Bà – Vườn quốc gia – Gia Luận ở catbaexpress.com và dulichcatba |
+| `xe_buyt_xanh` | xe buýt điện xanh lá, hai cửa | tuoitre.vn, nhandan.vn (xe buýt điện Phù Long – Xanh Island) |
 | `xe_16_cho` | xe 16 chỗ | xe đưa đón trên catbaexpress.com |
 | `oto_taxi` | taxi điện xanh ngọc | ảnh taxi điện VF e34 trên Wikimedia Commons |
 | `oto_nho` | ô tô nhỏ năm cửa | ảnh Kia Morning trên Wikimedia Commons |

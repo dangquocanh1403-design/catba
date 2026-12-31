@@ -4,6 +4,7 @@ extends SceneTree
 ## Sau khi xem ảnh, chỗ nào không đẹp thì tìm lại riêng: --again=4,8 (giữ nguyên các xe khác, né chỗ cũ).
 ## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/find_parking.gd -- [--out=res://data/vehicles.json]
 ## --clear-lanes dời xe lấn làn NPC hoặc vướng cây, --clear-trees chỉ dời xe vướng cây.
+## --slide=37,48 trượt các xe này dọc chỗ cũ cho khỏi vướng làn NPC, đường xe buýt và cửa xe buýt ở trạm.
 const WANT := [ # [địa danh, bán kính tìm, [[kiểu, màu], ...]]
 	["xanh-square", 90.0, [["xe_tay_ga", "#2f6fb0"], ["xe_dien", "xanh"]]],
 	["xanh-square", 90.0, [["xe_dien", "vang"], ["xe_tay_ga", "#b3161b"], ["oto_gam_cao", "#e8e8e4"], ["xe_dien", "xanh"]]],
@@ -214,6 +215,10 @@ func _run() -> void:
 	if "--clear-trees" in OS.get_cmdline_user_args():
 		await _clear_lanes(true)
 		return
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--slide="):
+			await _clear_lanes(true, Array(a.substr(8).split(",")).map(func(t: String) -> int: return int(t)))
+			return
 	var more := "--more" in OS.get_cmdline_user_args()
 	if more:
 		out = Fleet.read()
@@ -296,7 +301,7 @@ func _again(which: String) -> void:
 
 ## Xe đậu lấn vào làn ô tô của xe NPC (data/traffic.f32, tính lúc coi như không có xe đậu) thì dời sang chỗ gần nhất không lấn:
 ## sát lề đường rộng hoặc trên nền đã lát cạnh đường. Xe bị cây mọc xuyên qua cũng dời; `trees`: chỉ dời những xe đó.
-func _clear_lanes(trees := false) -> void:
+func _clear_lanes(trees := false, only := []) -> void:
 	var list := Fleet.read()
 	var raw := FileAccess.get_file_as_bytes("res://data/traffic.f32").to_float32_array()
 	var lane := {} # ô 8 m -> [x, z, hẹp hơn ô tô bao nhiêu] điểm làn
@@ -313,6 +318,28 @@ func _clear_lanes(trees := false) -> void:
 				if not lane.has(key):
 					lane[key] = []
 				lane[key].append(q)
+	var bus := BusLines.read()
+	if not bus.is_empty():
+		var b32 := FileAccess.get_file_as_bytes("res://data/bus.f32").to_float32_array()
+		for r: Dictionary in bus.routes:
+			var doors := {}
+			for st: Dictionary in r.stops:
+				doors[int(st.i)] = true
+			for i in int(r.n):
+				var c := Vector2(b32[(int(r.at) + i) * 4], b32[(int(r.at) + i) * 4 + 2])
+				var b := (int(r.at) + mini(i + 1, int(r.n) - 1)) * 4
+				var a := (int(r.at) + maxi(i - 1, 0)) * 4
+				var way := Vector2(b32[b] - b32[a], b32[b + 2] - b32[a + 2]).normalized()
+				var spots := [Vector3(c.x, c.y, 0.55)]
+				if doors.has(i):
+					for m: float in [-3.5, -1.5, 0.5, 2.5, 4.0]:
+						var w := c + way * m + way.orthogonal() * -2.4
+						spots.append(Vector3(w.x, w.y, -0.4))
+				for q: Vector3 in spots:
+					var key := Vector2i((Vector2(q.x, q.y) / 8.0).floor())
+					if not lane.has(key):
+						lane[key] = []
+					lane[key].append(q)
 	var inside := func(p: Vector2, f: Vector2, h: Vector3, room: float) -> bool:
 		var c := Vector2i((p / 8.0).floor())
 		for x in range(-1, 2):
@@ -329,11 +356,11 @@ func _clear_lanes(trees := false) -> void:
 		var p := Vector2(e[2], -float(e[3]))
 		var a := deg_to_rad(float(e[4]))
 		var f := Vector2(sin(a), -cos(a))
-		if _wooded(p, f, h, 0.0) or (not trees and inside.call(p, f, h, 1.0)):
+		if i in only or only.is_empty() and (_wooded(p, f, h, 0.0) or not trees and inside.call(p, f, h, 1.0)):
 			bad.append(i)
 		else:
 			_taken.append([p, h.z])
-	print("vướng cây: " if trees else "lấn làn, vướng cây: ", bad)
+	print("vướng cây: " if trees and only.is_empty() else "trượt: " if trees else "lấn làn, vướng cây: ", bad)
 	for i: int in bad:
 		var e: Array = list[i]
 		var spec: Dictionary = Vehicle.KINDS[e[0]]
