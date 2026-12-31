@@ -194,7 +194,7 @@ func _process(delta: float) -> void:
 			if _u >= 1.0:
 				phase = RIDE
 				bus.hold = false
-				say("Đã ngồi lên xe. Xe tới từng trạm, vé %s đ (chỉ hiện giá, không trừ tiền)" % bus.line.fare, 6.0)
+				say("Đã ngồi lên xe. Xe tới từng trạm, đã trả vé %s đ" % bus.line.fare, 6.0)
 		RIDE:
 			_sit()
 		STAND:

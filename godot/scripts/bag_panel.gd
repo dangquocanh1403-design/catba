@@ -61,6 +61,12 @@ class Cell extends Control:
 			return
 		var pad := 7.0 * u
 		draw_texture_rect(Items.icon(s.id), r.grow(-pad), false)
+		if index < 0: # giá bán
+			var f := panel._font
+			var px := roundi(12.0 * u)
+			var cost := Wallet.vnd(int(Items.LIST[s.id].price))
+			panel._round(self, Rect2(3.0 * u, size.y - 20.0 * u, size.x - 6.0 * u, 17.0 * u), 5.0 * u, Color(0.03, 0.05, 0.08, 0.85), Color.TRANSPARENT, 0.0)
+			draw_string(f, Vector2(0, size.y - 7.0 * u), cost, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color("8df0b0"))
 		if s.n > 1:
 			var f := panel._font
 			var px := roundi(15.0 * u)
@@ -260,7 +266,7 @@ func _draw() -> void:
 		_say(Vector2(x, y2 - 4.0 * _u), "BALO CỦA BẠN   " + used, 16.0, TEXT)
 	var cw := _font.get_string_size(close, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(14.0 * _u)).x
 	_say(Vector2(f.end.x - PAD * _u - cw, y), close, 14.0, SOFT)
-	var tip := "Bấm vào món của quầy để lấy, miễn phí." if not stand.is_empty() else "Bấm đúp: dùng.  Kéo thả: xếp lại, kéo ra ngoài bảng: bỏ xuống đất."
+	var tip := ("Bấm vào món của quầy để mua.  Tiền mặt %s, tài khoản %s" % [Wallet.vnd(Wallet.me.cash), Wallet.vnd(Wallet.me.bank)] if Wallet.me else "Bấm vào món của quầy để mua.") if not stand.is_empty() else "Bấm đúp: dùng.  Kéo thả: xếp lại, kéo ra ngoài bảng: bỏ xuống đất."
 	_say(Vector2(x, f.end.y - 18.0 * _u), tip, 14.0, SOFT)
 	var s := _shown()
 	var sx := f.end.x - (SIDE + PAD) * _u
@@ -304,10 +310,11 @@ func _get_one(index: int) -> void:
 	var id: String = stand.items[-1 - index]
 	if Items.LIST[id].stack == 1 and world.bag.count(id) > 0:
 		world.hud.say("Bạn đã có %s rồi." % Items.title(id).to_lower(), 2.0)
-	elif world.bag.add(id, 1) > 0:
+	elif world.bag.total() >= Bag.CAPACITY:
 		world.hud.say("Balo đầy rồi, chỉ đựng được %d món." % Bag.CAPACITY, 2.5)
-	else:
-		world.hud.say("Đã lấy 1 %s" % Items.title(id).to_lower(), 1.5)
+	elif Wallet.me == null or Wallet.me.pay(int(Items.LIST[id].price), Items.title(id)):
+		world.bag.add(id, 1)
+		world.hud.say("Đã mua 1 %s, %s" % [Items.title(id).to_lower(), Wallet.vnd(int(Items.LIST[id].price))], 1.5)
 
 
 func _on_use() -> void:

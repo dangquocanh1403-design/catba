@@ -8,7 +8,7 @@ const KIND := {"14": "xe_buyt_hong", "VQG": "xe_buyt_kem", "BIEN": "xe_buyt_xanh
 const PAINT := {"14": "cf3f86", "VQG": "efe7cd", "BIEN": "79b93a"}
 const HUE := {"14": Color("cf3f86"), "VQG": Color("d8362c"), "BIEN": Color("5f9e2b")}
 const NAME := {"14": "Tuyến 14", "VQG": "Tuyến Vườn quốc gia", "BIEN": "Tuyến ven biển"}
-## Giá vé chỉ để hiện: 14 theo catbaduky.vn, quangthangcatba.com; Vườn quốc gia theo catbaexpress.com; ven biển ESTIMATED.
+## Giá vé, trả tiền mặt lúc lên xe: 14 theo catbaduky.vn, quangthangcatba.com; Vườn quốc gia theo catbaexpress.com; ven biển ESTIMATED.
 const FARE := {"14": "13.000", "VQG": "30.000", "BIEN": "10.000"}
 const HEADWAY := 210.0 # giây giữa hai chuyến (thật là 34 tới 45 phút, rút ngắn cho hợp trò chơi)
 const POOL := {"14": 3, "VQG": 2, "BIEN": 3}
@@ -368,7 +368,7 @@ func bound(l: Dictionary, i: int) -> String:
 func prompt() -> String:
 	var b := near_bus()
 	if b:
-		return "%s: LÊN XE BUÝT  %s, đi %s" % [Keys.text("xe"), NAME[b.line.id], bound(b.line, b.next)]
+		return "%s: LÊN XE BUÝT  %s, đi %s, vé %s đ tiền mặt" % [Keys.text("xe"), NAME[b.line.id], bound(b.line, b.next), b.line.fare]
 	var p := near_place()
 	if p.is_empty():
 		return ""
@@ -382,6 +382,8 @@ func toggle() -> bool:
 		return true
 	var b := near_bus()
 	if b:
+		if Wallet.me and not Wallet.me.pay(fare(b.line), "Vé xe buýt " + str(NAME[b.line.id]), Wallet.CASH): # xe buýt chỉ nhận tiền mặt
+			return true
 		ride = BusRide.new()
 		add_child(ride)
 		ride.board(player, b, self)
@@ -391,6 +393,10 @@ func toggle() -> bool:
 		return false
 	call_bus(p)
 	return true
+
+
+static func fare(line: Dictionary) -> int:
+	return int(str(line.fare).replace(".", ""))
 
 
 ## Đợi ở trạm: tối màn hình một nhịp, chuyến gần nhất chạy tới.
