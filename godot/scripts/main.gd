@@ -88,6 +88,7 @@ var hud: GameHud # thanh trạng thái, minimap, bảng phím F1 (scripts/game_h
 var guide: Guide # điểm đến và chỉ đường (scripts/guide.gd)
 var bag_world: BagWorld # balo (scripts/bag.gd, bag_world.gd, bag_panel.gd, items.gd)
 var phone: Phone # điện thoại (scripts/phone.gd)
+var wallet: Wallet # tiền (scripts/wallet.gd); nơi khác gọi Wallet.me
 var vitals: Vitals # máu, thể lực, độ no, độ khát (scripts/vitals.gd)
 var locations: Array = []
 var _args := {}
@@ -941,6 +942,11 @@ func _ready() -> void:
 			hud.bus.lines = buses
 			hud.map.stops = buses.dots()
 			hud.big.stops = hud.map.stops
+	wallet = Wallet.new() # tiền mặt, tài khoản ngân hàng (scripts/wallet.gd)
+	wallet.name = "Wallet"
+	add_child(wallet)
+	wallet.start(not _args.has("new-bag"))
+	wallet.refused.connect(func(text: String) -> void: hud.say(text, 3.5))
 	bag_world = BagWorld.new() # balo, đồ dưới đất, quầy phát đồ (scripts/bag_world.gd)
 	bag_world.name = "BagWorld"
 	add_child(bag_world)
