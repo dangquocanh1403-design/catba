@@ -19,6 +19,8 @@ var hold := false # người chơi đang bước lên, xuống: chưa đóng c�
 var _leaves: Array = [] # [cánh cửa, chiều quay]
 var _cabin: OmniLight3D
 var _full := 0.6
+var _away := 99.0 # giây từ lúc rời trạm
+var _patience := 0.0 # giây còn chịu nhường xe vượt
 
 
 func need() -> int:
@@ -111,6 +113,9 @@ func _rail(delta: float) -> void:
 			if hold:
 				dwell = maxf(dwell, 2.6)
 			dwell -= delta
+			if dwell < 2.2 and _patience > 0.0 and _overtaken(): # xe khác đang vượt ngang hông: chờ nó qua rồi mới đóng cửa chạy
+				dwell = 2.2
+				_patience -= delta
 			if dwell <= 0.0:
 				dwell = 0.0
 				next = (next + 1) % (line.stops as Array).size()
@@ -118,12 +123,19 @@ func _rail(delta: float) -> void:
 		var left := to_stop()
 		if left <= 0.08:
 			speed = 0.0
+			_patience = 20.0
 			dwell = STAY if guest == null else 6.5
 			_cap = 0.0
 			_change_people()
 			lines.arrived(self)
 		else:
 			_cap = maxf(sqrt(2.0 * BRAKE * maxf(left - 0.5, 0.0)), 0.5)
+	_away += delta
+	if dwell > 0.0:
+		_away = 0.0
+	elif _away < 7.0 and _patience > 0.0 and _overtaken(): # vừa lăn bánh mà có xe vượt tới: hãm lại cho nó nhập làn
+		_cap = 0.0
+		_patience -= delta
 	var open_now := dwell > 1.8 and speed < 0.05
 	var was := wide
 	wide = move_toward(wide, 1.0 if open_now else 0.0, delta / DOOR)
@@ -147,6 +159,18 @@ func _cross(nose: float) -> void:
 			break
 		d += float(traffic.segs[k].len)
 	super(nose)
+
+
+## Có xe đang lách ra để vượt, còn ở ngang hông hoặc chưa kịp nhập lại làn trước mũi.
+func _overtaken() -> bool:
+	for c: TrafficCar in traffic.cars:
+		if c == self or c.mode != RAIL or maxf(c.shift, c._goal) < 0.4 or c.global_position.distance_squared_to(global_position) > 1600.0 or c.forward().dot(forward()) < 0.5:
+			continue
+		var at := to_local(c.global_position)
+		var long := float(spec.half.z) + float(c.spec.half.z)
+		if absf(at.x) < 6.0 and at.z < long + 4.0 + maxf(c.speed - speed, 0.0) * 2.5 and at.z > -long - 9.0:
+			return true
+	return false
 
 
 ## Sắp tới trạm của mình thì xếp hàng sau xe buýt đang đỗ, không vượt.
