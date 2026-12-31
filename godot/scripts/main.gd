@@ -1598,7 +1598,7 @@ func _update_hud() -> void:
 	var k := func(a: String) -> String: return Keys.text(a)
 	var move: String = "%s %s %s %s" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")]
 	if walking:
-		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ăn  %s: uống  %s: balo  %s: điện thoại  %s: nhặt đồ  %s: lên/xuống xe  Chuột: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("an"), k.call("uong"), k.call("balo"), k.call("dien_thoai"), k.call("nhat_do"), k.call("xe")])
+		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ngồi  %s: ăn  %s: uống  %s: balo  %s: điện thoại  %s: nhặt đồ  %s: lên/xuống xe  Chuột: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("ngoi"), k.call("an"), k.call("uong"), k.call("balo"), k.call("dien_thoai"), k.call("nhat_do"), k.call("xe")])
 	else:
 		lines.append("BAY  %s: bay  %s / %s: lên, xuống  %s: nhanh  Chuột: xoay  Lăn: tốc độ" % [move, k.call("move_up"), k.call("move_down"), k.call("chay_nhanh")])
 	lines.append("Esc: cài đặt, đổi phím, âm thanh  %s: bản đồ, chỉ đường  %s: đổi đi bộ/bay  %s %s: giờ  %s: đồ họa  %s: chụp ảnh  %s: ẩn bảng này" % [k.call("ban_do"), k.call("bay"), k.call("gio_lui"), k.call("gio_tien"), k.call("do_hoa"), k.call("chup_anh"), k.call("bang_phim")])

@@ -173,7 +173,7 @@ func _run() -> void:
 	ph._start_camera()
 	await _wait(0.3)
 	_ok("Máy ảnh: ẩn giao diện", ph.shooting and ph._cam.current and not _main.hud.visible)
-	await _tap(KEY_C)
+	await _tap(KEY_COMMA)
 	_ok("Phím đến nhanh khóa khi đang ngắm", p.global_position.distance_to(at) < 60.0)
 	await _shot("may-anh")
 	await _tap(KEY_UP)
