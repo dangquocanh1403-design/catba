@@ -67,3 +67,4 @@ Dựng bằng `tools/nhan_vat/`. Mặt mẫu là mặt chung, không theo ngư�
 | Một số hình xăm | biểu tượng của game-icons.net (Lorc, Delapouite và những người đóng góp), đã đổi màu, thêm bóng | **CC BY 3.0**, phải giữ dòng ghi công này: https://game-icons.net, https://creativecommons.org/licenses/by/3.0/ |
 | Chữ trong hình xăm | phông chữ mở từ Fontsource | SIL OFL 1.1 |
 | Ngồi ghế, ngồi xuống, đứng dậy, nói chuyện, nhảy múa | Universal Animation Library (Quaternius) | CC0 1.0 |
+- `tattoos/bang_mau.webp`: tranh treo tường tiệm Quốc Tattoo, ghép từ chính các hình trong `tattoos/` (tools/bang_mau_xam.py), giữ nguyên giấy phép và dòng ghi công của từng hình.

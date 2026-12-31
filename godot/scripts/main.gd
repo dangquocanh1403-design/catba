@@ -64,7 +64,7 @@ var petrol: PetrolStations # hai cây xăng Petrolimex (tools/petrol.py, scripts
 var school_cafes: SchoolCafes # quán nước quanh ba trường (tools/school_cafes.py, scripts/school_cafes.gd)
 var _cafe_stops := {} # phím trường -> lần bấm gần nhất
 var small_man_bar: SmallManBar # quán Small Man Bar đối diện cổng Sun Cát Bà (tools/small_man_bar.py, scripts/small_man_bar.gd)
-var style_shops: StyleShops # cửa hàng quần áo, tiệm tóc (tools/style_shops.py, scripts/style_shops.gd)
+var style_shops: StyleShops # cửa hàng quần áo, tiệm tóc, tiệm xăm (tools/style_shops.py, scripts/style_shops.gd)
 var gym: QuocGym # phòng gym Quốc Fitness (tools/gym.py, scripts/gym.gd)
 var gym_visit: GymVisit # tập máy, cơ to dần (scripts/gym_visit.gd)
 var style_visit: StyleVisit # đổi quần áo, tóc tại cửa hàng, có trả tiền (scripts/style_visit.gd)
@@ -281,7 +281,7 @@ func _ready() -> void:
 	var bar_data := SmallManBar.load_bar()
 	for id in bar_data.get("replaces", []): # nhà The Bigman dựng lại thành quán Small Man Bar (tools/small_man_bar.py)
 		fix_hide[id] = true
-	var style_data := StyleShops.load_shops() # cửa hàng quần áo, tiệm tóc (tools/style_shops.py)
+	var style_data := StyleShops.load_shops() # cửa hàng quần áo, tiệm tóc, tiệm xăm (tools/style_shops.py)
 	for id in style_data.get("replaces", []):
 		fix_hide[id] = true
 	fix_rings.merge(style_data.get("trims", {}), true)
@@ -1319,7 +1319,7 @@ func open_settings() -> void:
 
 
 ## Mở màn hình tạo nhân vật (scripts/character_creator). `first`: chưa có nhân vật nào, phải tạo rồi mới vào game.
-## `mode`: xem CharCreator; ở cửa hàng là "quan_ao" hoặc "toc" (scripts/style_visit.gd).
+## `mode`: xem CharCreator; ở cửa hàng là "quan_ao", "toc" hoặc "xam" (scripts/style_visit.gd).
 func edit_person(first := false, mode := "nguoi") -> CharCreator:
 	if player == null or get_node_or_null("TaoNhanVat"):
 		return null
@@ -1549,9 +1549,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("den_cay_xang") and petrol != null: # bấm tiếp: cây xăng Cửa hàng 69 trên đường ven biển
 		_petrol_stop = (_petrol_stop + 1) % 2
 		teleport(["cay-xang-25", "cay-xang-69"][_petrol_stop])
-	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar, cửa hàng quần áo, tiệm tóc, phòng gym
-		_market_stop = (_market_stop + 1) % (5 if small_man_bar != null and style_shops != null and gym != null else 1)
-		teleport(["cho-cat-ba", "small-man-bar", "cua-hang-quan-ao", "tiem-toc", "quoc-fitness"][_market_stop])
+	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar, cửa hàng quần áo, tiệm tóc, tiệm xăm, phòng gym
+		_market_stop = (_market_stop + 1) % (6 if small_man_bar != null and style_shops != null and gym != null else 1)
+		teleport(["cho-cat-ba", "small-man-bar", "cua-hang-quan-ao", "tiem-toc", "tiem-xam", "quoc-fitness"][_market_stop])
 	elif event.is_action_pressed("den_tung_thu"): # bấm tiếp: khu đô thị Cái Giá, đảo biệt thự
 		_tung_stop = (_tung_stop + 1) % (3 if amatina != null else 1)
 		teleport(["tung-thu", "cai-gia", "cai-gia-dao"][_tung_stop])

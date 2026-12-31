@@ -1,5 +1,5 @@
 extends SceneTree
-## Cửa hàng quần áo, tiệm tóc: hóa đơn, trả tiền, tủ đồ, màn hình chọn ở chế độ cửa hàng. Không dựng map.
+## Cửa hàng quần áo, tiệm tóc, tiệm xăm: hóa đơn, trả tiền, tủ đồ, màn hình chọn ở chế độ cửa hàng. Không dựng map.
 ## Chạy: godot --headless --path . -s res://tests/check_style.gd      Có ảnh: xvfb-run -a godot --path . --resolution 1280x720 -s res://tests/check_style.gd -- --out=/tmp/tiem
 var _bad := 0
 var _out := ""
@@ -130,14 +130,58 @@ func _run() -> void:
 	_ok("ra khỏi tiệm không đổi gì", got[-1].is_empty())
 	await process_frame
 
+	# tiệm xăm
+	purse.cash = 2_000_000
+	purse.bank = 5_000_000
+	var ink: Dictionary = CharStore.clean(worn)
+	ink.tattoos = [{"zone": "tay_trai", "id": "rong", "size": 1.0, "x": 0.0, "y": 0.0, "turn": 0.0}]
+	ink = CharStore.clean(ink)
+	var cheap := CharLook.items("hinh_xam").filter(func(h: Dictionary) -> bool: return StylePrice.ink(h.id) < StylePrice.INK_MIN or StylePrice.ink(h.id) > 5_000_000)
+	_ok("hình xăm nào cũng có giá hợp lý", cheap.is_empty() and StylePrice.ink("rong", 1.5) > StylePrice.ink("rong") and StylePrice.ink("kin_dao") == 4_500_000)
+	c = await _open(ink, "xam", got)
+	_ok("tiệm xăm chỉ có mục hình xăm, hóa đơn trống", c.steps.size() == 1 and c.steps[0][0] == "xam" and c.bill().is_empty())
+	_ok("có nhãn giá và nhãn Đã có", _texts(c.panel._body).contains(Wallet.vnd(StylePrice.ink("ho"))) and _texts(c.panel._body).contains("Đã có"))
+	await _shot("xam")
+	c.remember()
+	c.look.tattoos.append({"zone": "tay_trai", "id": "vong_den", "size": 1.0, "x": 0.0, "y": -0.07, "turn": 0.0})
+	c.touched()
+	c.panel.refresh()
+	_ok("xăm thêm: %s" % str(c.bill()), c.bill().size() == 1 and StylePrice.total(c.bill()) == 500_000)
+	await _shot("xam-chon")
+	c.look.tattoos[0].turn = 30.0
+	_ok("xoay hình cũ là dặm lại", StylePrice.total(c.bill()) == 500_000 + StylePrice.INK_TOUCH)
+	c.look.tattoos[0].size = 2.0
+	_ok("phóng to hình cũ trả phần chênh", StylePrice.total(c.bill()) == 500_000 + StylePrice.ink("rong", 2.0) - StylePrice.ink("rong"))
+	c.look.tattoos.remove_at(0)
+	_ok("xóa hình cũ tính tiền laser: %s" % str(c.bill()), StylePrice.total(c.bill()) == 500_000 + StylePrice.erase_ink(ink.tattoos[0]))
+	c.reset()
+	_ok("Đặt lại đưa về hình lúc vào tiệm", c.bill().is_empty() and c.look.tattoos.size() == 1)
+	c.look.tattoos[0].turn = 90.0
+	_ok("sửa sau khi đặt lại không lẫn vào hình gốc", c.bill().size() == 1)
+	c.reset()
+	c.shuffle()
+	_ok("Ngẫu nhiên không mất hình đã xăm", not c.bill().any(func(l: Array) -> bool: return String(l[0]).begins_with("Xóa")))
+	c.reset()
+	c.look.tattoos.append({"zone": "nguc", "id": "dai_bang", "size": 1.0, "x": 0.0, "y": 0.0, "turn": 0.0})
+	left = purse.cash + purse.bank
+	due = StylePrice.total(c.bill())
+	c.confirm()
+	_ok("trả %s, có hình mới" % Wallet.vnd(due), left - purse.cash - purse.bank == due and got[-1].tattoos.size() == 2)
+	CharStore.save_look(got[-1])
+	worn = CharStore.load_look()
+	_ok("hình xăm được lưu", worn.tattoos.size() == 2)
+	await process_frame
+
 	# Cài đặt: không đổi được tóc, quần áo
 	c = await _open(worn, "nguoi", got)
-	_ok("Cài đặt không còn mục tóc, phụ kiện, quần áo", c.steps.map(func(s: Array) -> String: return s[0]) == ["gioi", "mat", "dang", "xam"])
+	_ok("Cài đặt không còn mục tóc, hình xăm, phụ kiện, quần áo", c.steps.map(func(s: Array) -> String: return s[0]) == ["gioi", "mat", "dang"])
 	c.shuffle()
 	c.look = CharStore.clean(c.look)
-	_ok("Ngẫu nhiên cả người vẫn giữ tóc, quần áo", c.look.hairstyle == worn.hairstyle and c.look.clothing.hash() == worn.clothing.hash())
+	_ok("Ngẫu nhiên cả người vẫn giữ tóc, quần áo, hình xăm", c.look.tattoos.size() == 2 and c.look.hairstyle == worn.hairstyle and c.look.clothing.hash() == worn.clothing.hash())
 	c.reset()
 	_ok("Đặt lại vẫn giữ tóc, quần áo", c.look.hairstyle == worn.hairstyle and c.look.clothing.hash() == worn.clothing.hash())
+	c.set_gender("nu")
+	_ok("đổi giới tính trong Cài đặt không mất hình xăm", c.look.tattoos.size() == 2)
 	await _shot("cai-dat")
 	c.cancel()
 	await process_frame
