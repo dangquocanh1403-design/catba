@@ -64,6 +64,7 @@ var petrol: PetrolStations # hai cây xăng Petrolimex (tools/petrol.py, scripts
 var school_cafes: SchoolCafes # quán nước quanh ba trường (tools/school_cafes.py, scripts/school_cafes.gd)
 var _cafe_stops := {} # phím trường -> lần bấm gần nhất
 var small_man_bar: SmallManBar # quán Small Man Bar đối diện cổng Sun Cát Bà (tools/small_man_bar.py, scripts/small_man_bar.gd)
+var more_schools: MoreSchools # 14 cơ sở mầm non, tiểu học, THCS khắp đảo (tools/more_schools.py, scripts/more_schools.gd)
 var khe_sau: KheSau # khu tập thể 54 căn ở Khe Sâu (tools/khe_sau.py, scripts/khe_sau.gd)
 var amatina: Amatina # khu đô thị Cái Giá ở Tùng Thu
 var port_details: PortDetails
@@ -345,8 +346,16 @@ func _ready() -> void:
 		shown.append({"id": "khesau/%s%d" % [k.row, k.n], "polygons": [[k.ring]], "model": true})
 	if terrain.estate != null: # khu đô thị Cái Giá ở Tùng Thu (tools/amatina.py): minimap vẽ từng nhà, cây và thú tránh ra
 		shown.append_array(Amatina.footprints(terrain.estate.info))
+	var school_data := MoreSchools.load_more_schools() # các trường còn thiếu (tools/more_schools.py): bỏ nhà cũ trên sân, thêm nhà hàng xóm, hình bao cho minimap
+	if not school_data.is_empty():
+		shown.assign(MoreSchools.trim_houses(shown, school_data))
+		shown.append_array(school_data.houses)
+		shown.append_array(MoreSchools.rings(school_data))
+		for k: Dictionary in school_data.sites:
+			for p: Dictionary in k.pads:
+				Neighbourhood.keep_out.append(Geometry2D.offset_polygon(MeshKit._game_ring(p.ring), 0.8)[0])
 	layers.modelled = modelled
-	layers.map_lines = khe_data.get("lines", []) + (terrain.estate.info.lines if terrain.estate != null else []) # ngõ trong khu Khe Sâu, đường trong khu Cái Giá cho minimap
+	layers.map_lines = khe_data.get("lines", []) + (terrain.estate.info.lines if terrain.estate != null else []) + school_data.get("lines", []) # ngõ trong khu Khe Sâu, đường trong khu Cái Giá cho minimap
 	layers.buildings = shown # các lớp sau (cây, xe máy, dừa) tránh đúng các nhà đang hiển thị
 	print("Nhà OSM: %d, ẩn trên sườn núi: %d, nhà trang trí đất bằng (KHÔNG phải dữ liệu): %d" % [osm_total, hidden_hillside, infill_count])
 	_index_blockers(layers.buildings)
@@ -610,6 +619,17 @@ func _ready() -> void:
 				await _breath(0.73)
 			lights._lights.append_array(khe_sau.lamps)
 			locations.append_array(khe_data.places)
+		# Các trường mầm non, tiểu học, THCS khắp đảo (tools/more_schools.py, scripts/more_schools.gd).
+		if not school_data.is_empty():
+			more_schools = MoreSchools.new()
+			more_schools.name = "MoreSchools"
+			more_schools.terrain = terrain
+			more_schools.raise_schools(school_data, leaves, noise, car_mat)
+			add_child(more_schools)
+			if staged:
+				await _breath(0.735)
+			lights._lights.append_array(more_schools.lamps)
+			locations.append_array(school_data.places)
 		# Khu đô thị du lịch Cái Giá ở Tùng Thu (tools/amatina.py, scripts/amatina.gd).
 		if terrain.estate != null:
 			amatina = Amatina.new()
@@ -820,6 +840,8 @@ func _ready() -> void:
 		day_night.night_materials.append_array(school_cafes.night_mats)
 	if small_man_bar != null:
 		day_night.night_materials.append_array(small_man_bar.night_mats)
+	if more_schools != null:
+		day_night.night_materials.append_array(more_schools.night_mats)
 	if khe_sau != null:
 		day_night.night_materials.append_array(khe_sau.night_mats)
 	if amatina != null:
@@ -1338,6 +1360,9 @@ const PLACE_KEYS := {"den_truong_th": "th-nguyen-van-troi", "den_truong_thcs": "
 
 ## Bấm lại phím trường thì sang quán nước gần trường đó.
 const CAFE_KEYS := {"den_truong_th": ["quan-nuoc-mia"], "den_truong_thcs": ["quan-tra-da", "quan-long"], "den_truong_thpt": ["quan-mixue", "quan-kati", "quan-anvat"]}
+## Bấm tiếp nữa: các trường khác trên đảo. V: tiểu học và mầm non; B: các trường liên cấp TH và THCS.
+const SCHOOL_KEYS := {"den_truong_th": ["truong-th-chu-van-an", "truong-th-viet-hai", "truong-mn-son-ca-2", "truong-mn-son-ca-1", "truong-mn-sao-bien", "truong-mn-hien-hao", "truong-mn-phu-long"],
+	"den_truong_thcs": ["truong-th-thcs-ha-sen", "truong-ha-sen-khu-2", "truong-khe-sau", "truong-th-thcs-hoang-thanh-loan", "truong-hien-hao", "truong-phu-long", "truong-gia-luan"]}
 
 
 ## Phím nào làm gì nằm ở scripts/keys.gd (người chơi đổi được); ở đây chỉ so tên hành động.
@@ -1376,7 +1401,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	for a: String in PLACE_KEYS:
 		if event.is_action_pressed(a):
-			var stops: Array = [PLACE_KEYS[a]] + (CAFE_KEYS.get(a, []) if school_cafes != null else [])
+			var stops: Array = [PLACE_KEYS[a]] + (CAFE_KEYS.get(a, []) if school_cafes != null else []) + (SCHOOL_KEYS.get(a, []) if more_schools != null else [])
 			_cafe_stops[a] = (int(_cafe_stops.get(a, -1)) + 1) % stops.size()
 			teleport(stops[_cafe_stops[a]])
 			return

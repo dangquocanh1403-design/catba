@@ -114,7 +114,7 @@ func outpost_at(x: float, z: float) -> Outpost:
 func _load_coast() -> void:
 	_coast_at.resize(width * height)
 	_coast_at.fill(-1)
-	for set_name: String in ["coast", "island", "gia_luan", "khe_sau", "amatina"]: # đường ven biển, đường xuyên đảo (tools/island_road.py), đường ra bến Gia Luận (tools/gia_luan_road.py), khu tập thể Khe Sâu (tools/khe_sau.py), khu đô thị Cái Giá (tools/amatina.py); bộ sau đè lên ô trùng ở chỗ nối
+	for set_name: String in ["coast", "island", "gia_luan", "khe_sau", "amatina", "more_schools"]: # đường ven biển, đường xuyên đảo (tools/island_road.py), đường ra bến Gia Luận (tools/gia_luan_road.py), khu tập thể Khe Sâu (tools/khe_sau.py), khu đô thị Cái Giá (tools/amatina.py), sân các trường (tools/more_schools.py); bộ sau đè lên ô trùng ở chỗ nối
 		var path := "res://data/%s_" % set_name
 		if not FileAccess.file_exists(path + "cells.i16"):
 			continue
@@ -479,7 +479,7 @@ func _load_civic() -> void:
 	civic = JSON.parse_string(FileAccess.get_file_as_string("res://data/civic.json"))
 	var nx := int(focus.nx)
 	var patches: Array = civic.patches.duplicate()
-	for more: String in ["petrol", "small_man_bar"]: # sân cây xăng Hà Sen (tools/petrol.py), nền quán Small Man Bar (tools/small_man_bar.py), cùng cách ghép
+	for more: String in ["petrol", "small_man_bar", "more_schools"]: # sân cây xăng Hà Sen (tools/petrol.py), nền quán Small Man Bar (tools/small_man_bar.py), sân ba trường trong thị trấn (tools/more_schools.py), cùng cách ghép
 		if FileAccess.file_exists("res://data/%s.json" % more):
 			patches.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % more)).patches)
 	for meta: Dictionary in patches:
