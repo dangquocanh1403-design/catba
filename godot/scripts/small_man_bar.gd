@@ -718,7 +718,9 @@ func _ground_room() -> void:
 			for x: float in [g[0], g[1]]:
 				_quad("trim", Vector3(x, 0, 0), Vector3(x, 0, -WALL), Vector3(x, 2.6, -WALL), Vector3(x, 2.6, 0), Vector3(1.0 if x == g[0] else -1.0, 0, 0), DARK_OAK))
 	# trần ô cờ trắng, đèn chùm vàng, quạt
-	_top_q("wall", x0, x1, -D + WALL, -WALL, H, Color("f0ece2"), -1.0)
+	# chừa lỗ cầu thang lên tầng pub: trước đây trần phủ kín lỗ nên lên thang là đầu chui qua trần
+	for q: Array in [[x0, WELL[0], -D + WALL, -WALL], [WELL[0], x1, WELL[1], -WALL]]:
+		_top_q("wall", q[0], q[1], q[2], q[3], H, Color("f0ece2"), -1.0)
 	for k in 5:
 		var x := lerpf(x0, x1, k / 4.0)
 		if k > 0 and k < 4:

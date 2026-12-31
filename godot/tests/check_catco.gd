@@ -4,6 +4,7 @@ extends SceneTree
 ## Chạy: godot --headless --fixed-fps 60 --path . -s res://tests/check_catco.gd [-- --part=amatina|path|beach|axis|mark|town|stadium|fort|port|tung|coast|park|lanha|island|beo|gialuan|civic|petrol|khesau|bar|cafe]
 ## mark: Chợ Cát Bà và ba trường (cổng, sân, bậc, hành lang). town: mọi ngõ của tổ dân phố 3. stadium: khu thể thao. fort: Pháo đài Thần công. tung: bãi Tùng Thu. coast: đường ven biển. park: Vườn quốc gia Cát Bà. civic: trụ sở công an và bệnh viện. petrol: hai cây xăng.
 ## --only=chữ: chỉ lối có chữ đó trong tên. --share=k/n: chỉ phần k (đếm từ 0) trong n phần, để chạy song song.
+## Lối đi giữa lòng đường: thêm --no-traffic, nếu không xe NPC tông ngã người đi thử và mọi lượt sau đều báo lỗi oan.
 ## Lỗi khi: chân lệch khỏi mặt lối đi quá 0,6 m (rơi, bị nâng), hoặc đứng khựng quá 1,5 giây.
 
 var _main: Node
