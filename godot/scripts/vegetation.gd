@@ -217,6 +217,7 @@ func build(data: Dictionary, trunk_mat: Material, leaf_mat: Material, dense_cent
 					chunks[key].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.15), s)), Vector3(x, h - 0.3, z)))
 					dense_count += 1
 	for key in chunks:
+		Solids.trunks(chunks[key], 0.26)
 		# Tách theo dáng cây (3 tròn : 1 cao, xáo theo vị trí) rồi theo mức chi tiết.
 		var forms := [[], []]
 		for t: Transform3D in chunks[key]:

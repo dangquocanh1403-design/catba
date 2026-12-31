@@ -70,7 +70,8 @@ func plant(from: ParkGround, leaves: Material, noise_tex: Texture2D) -> void:
 		_multi("PCrag%d" % v, tall, big, CELL, 0.0, 700.0, true, PackedColorArray(), PackedColorArray(), _mats.rock)
 		_rock_hits(mesh, small.filter(func(t: Transform3D) -> bool: return t.basis.y.length() > 0.7))
 		_rock_hits(tall, big)
-	_trunk_hits(all)
+	Solids.trunks(kinds[0] + kinds[1], 0.26) # mọi thân cây đều chắn, kể cả sâu trong rừng
+	Solids.trunks(kinds[2], 0.19)
 
 
 ## Va chạm cho đá: dùng chung một vỏ lồi.
@@ -88,28 +89,6 @@ func _rock_hits(mesh: ArrayMesh, list: Array) -> void:
 		c.shape = own
 		c.position = t.origin
 		body.add_child(c)
-	add_child(body)
-
-
-## Thân cây sát lối đi (dưới 9 m) có va chạm; sâu trong rừng thì bỏ cho nhẹ.
-func _trunk_hits(all: Array) -> void:
-	var near := {}
-	for k: String in site.trails:
-		for q: Array in site.trails[k]:
-			var c := Vector2i(floori(float(q[0]) / 6.0), floori(-float(q[1]) / 6.0))
-			for dx in range(-1, 2):
-				for dz in range(-1, 2):
-					near[c + Vector2i(dx, dz)] = true
-	var shape := CylinderShape3D.new()
-	shape.radius = 0.24
-	shape.height = 5.0
-	var body := StaticBody3D.new()
-	for t: Transform3D in all:
-		if near.has(Vector2i(floori(t.origin.x / 6.0), floori(t.origin.z / 6.0))):
-			var c := CollisionShape3D.new()
-			c.shape = shape
-			c.position = t.origin + Vector3.UP * 2.3
-			body.add_child(c)
 	add_child(body)
 
 

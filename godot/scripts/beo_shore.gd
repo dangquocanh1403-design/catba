@@ -450,6 +450,7 @@ func _greenery() -> void:
 			var s := _rng.randf_range(0.72, 1.05)
 			spots.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), _v(p, _gh(p) - 0.2)))
 	if palm.size() == 2:
+		Solids.trunks(spots, 0.22, 8.0)
 		for lod in 2:
 			_multi("BeoPalms%d" % lod, palm[lod], spots, 120.0, [0.0, 95.0][lod], [95.0, 1200.0][lod])
 	# đá tảng dọc bờ đá

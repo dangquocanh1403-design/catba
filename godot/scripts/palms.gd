@@ -107,6 +107,7 @@ func build(layers: Dictionary, beaches: Array, trunk_mat: Material, frond_mat: M
 		var g := Vector2(float(q[0]), -float(q[1]))
 		spots.append(Transform3D(Basis(Vector3.UP, float(q[3])).scaled(Vector3.ONE * float(q[2])), Vector3(g.x, terrain.surface_at(g.x, g.y) + 0.1, g.y)))
 	_royal(trunk_mat, frond_mat)
+	Solids.trunks(spots, 0.22, 8.0)
 	count = spots.size()
 	if count == 0:
 		return
@@ -180,6 +181,7 @@ func _royal(trunk_mat: Material, frond_mat: Material) -> void:
 	var at: Array = Landmarks.load_data().get("palms", [])
 	if at.is_empty():
 		return
+	var royal := []
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _palm_mesh(trunk_mat, frond_mat, true, true)
@@ -187,7 +189,9 @@ func _royal(trunk_mat: Material, frond_mat: Material) -> void:
 	for i in at.size():
 		var x := float(at[i][0])
 		var z := -float(at[i][1])
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, x * 1.3).scaled(Vector3.ONE * (1.0 - 0.06 * (i % 3))), Vector3(x, terrain.surface_at(x, z) - 0.15, z)))
+		royal.append(Transform3D(Basis(Vector3.UP, x * 1.3).scaled(Vector3.ONE * (1.0 - 0.06 * (i % 3))), Vector3(x, terrain.surface_at(x, z) - 0.15, z)))
+		mm.set_instance_transform(i, royal[i])
+	Solids.trunks(royal, 0.25, 7.6)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "RoyalPalms"
 	mmi.multimesh = mm

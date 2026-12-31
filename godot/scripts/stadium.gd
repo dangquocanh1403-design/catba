@@ -1121,6 +1121,7 @@ func _things(leaf_mat: Material, car_mat: Material) -> void:
 			bushes.append(_at(rng.randf_range(e[0], e[1]), t, _y + lerpf(0.05, 0.9, (t - 40.8) / 11.3), rng.randf() * TAU, rng.randf_range(0.6, 1.3)))
 	_instances("SvdShrubs", _shrub_mesh(), bushes, leaf_mat, Color.WHITE, 170.0)
 	if small_palm != null:
+		Solids.trunks(palms, 0.22, 8.0)
 		_instances("SvdPalms", small_palm, palms, null, Color.WHITE, 260.0)
 	_walk_list()
 

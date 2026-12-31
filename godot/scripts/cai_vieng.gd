@@ -1508,6 +1508,7 @@ func _copies_all(leaf_mat: Material, car_mat: Material) -> void:
 	for q: Array in site.mangroves:
 		var p := _g(q)
 		trees.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * float(q[2]) * 1.3), _v(p, maxf(terrain.height_at(p.x, p.y), -0.3))))
+	Solids.trunks(trees, 0.1, 2.5)
 	for lod in 3:
 		_multi("Mangrove%d" % lod, _mangrove(lod, bark, mang_leaf), trees, 45.0, [0.0, 55.0, 190.0][lod], [55.0, 190.0, 3500.0][lod], lod < 2)
 	# bụi trên bờ đê
@@ -1532,6 +1533,7 @@ func _copies_all(leaf_mat: Material, car_mat: Material) -> void:
 			[-13999.0, 9843.8, 0.6], [-13983.8, 9778.4, 0.95], [-13978.0, 9774.0, 0.9], [-13972.2, 9771.4, 0.7], [-13960.0, 9764.0, 0.85], [-13952.6, 9759.4, 0.7], [-13882.0, 9801.0, 0.8], [-13884.4, 9808.0, 0.85], [-13880.6, 9816.0, 0.9], [-13884.0, 9793.6, 0.8]]:
 		var p := _g(q)
 		shade.append(_spin(p, terrain.height_at(p.x, p.y) - 0.1, q[2]))
+	Solids.trunks(shade, 0.26)
 	for lod in 3:
 		_multi("Shade%d" % lod, Vegetation._tree_mesh(lod, bark, leaf_mat, 0), shade, 60.0, [0.0, 70.0, 260.0][lod], [70.0, 260.0, 2600.0][lod])
 	# đá hộc chân kè

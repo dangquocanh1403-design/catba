@@ -81,7 +81,7 @@ func build() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3107
 	for q in _queue:
-		var path: PackedVector3Array = q[1]
+		var path := Solids.dodge(q[1])
 		var kind: Dictionary = _info.people[q[0]]
 		var pace := rng.randf_range(0.85, 1.12)
 		var len_ := 0.0
