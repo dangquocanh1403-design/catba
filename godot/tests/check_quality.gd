@@ -54,11 +54,19 @@ func _run() -> void:
 		_main._apply_quality()
 		var far: float = _main.sun_light.directional_shadow_max_distance
 		var eased: int = 0
-		while Quality.ease_off(2, 60.0, _main.sun_light, _main.moon_light, _main.vegetation):
+		while Quality.ease_off(2, 60.0, _main.environment, _main.sun_light, _main.moon_light, _main.vegetation):
 			eased += 1
 		_ok("Mức Cao tự rút tầm bóng khi card chậm", eased == Quality.RELIEF_MAX and _main.sun_light.directional_shadow_max_distance < far, "%.0f m còn %.0f m" % [far, _main.sun_light.directional_shadow_max_distance])
 		_main.quality_level = 1
 		_main._apply_quality()
+		while Quality.ease_off(1, 30.0, _main.environment, _main.sun_light, _main.moon_light, _main.vegetation):
+			pass
+		var least: float = _main.sun_light.directional_shadow_max_distance
+		Quality.ease_back(1, 0.6, _main.environment, _main.sun_light, _main.moon_light, _main.vegetation)
+		var kept: int = Quality.relief
+		for i in 3:
+			Quality.ease_back(1, 0.8, _main.environment, _main.sun_light, _main.moon_light, _main.vegetation)
+		_ok("Mức Cân bằng tự rút rồi tự trả lại", least < 120.0 and kept == Quality.RELIEF_MAX and Quality.relief == 0 and _main.sun_light.directional_shadow_max_distance > 170.0, "%.0f m, trả lại %.0f m" % [least, _main.sun_light.directional_shadow_max_distance])
 	root.disable_3d = false
 	for i in 2:
 		await process_frame
@@ -68,13 +76,15 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		order = [1, 2, 0]
+	# Xe, người vẫn chạy trong lúc đo nên thỉnh thoảng có vật mới lọt vào tầm nhìn, Godot dịch 1-2 shader ở luồng nền cho riêng vật đó, không đứng hình.
+	# Lỗi cần bắt là dịch lại cả loạt (trước v76: 223 shader).
 	for level: int in order:
 		var was := _pipes()
 		var t := Time.get_ticks_msec()
 		_main.set_quality(level)
 		await process_frame
 		await process_frame
-		_ok("Đổi sang " + Quality.NAMES[level], _pipes() == was, "dịch lại %d shader, 2 khung hình hết %d ms" % [_pipes() - was, Time.get_ticks_msec() - t])
+		_ok("Đổi sang " + Quality.NAMES[level], _pipes() - was <= 5, "dịch lại %d shader, 2 khung hình hết %d ms" % [_pipes() - was, Time.get_ticks_msec() - t])
 	Quality.save_level(saved)
 	print("%d lỗi" % _bad)
 	quit(_bad)

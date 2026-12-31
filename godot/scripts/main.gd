@@ -40,7 +40,7 @@ var traffic: Traffic # xe NPC chạy trong thành phố (scripts/traffic.gd)
 var beo_town: Neighbourhood
 var cai_vieng: CaiVieng
 var lan_ha: LanHa
-const BAY_TREES := [0.6, 0.8, 1.0] # tầm nhìn cây trong vịnh Lan Hạ theo mức đồ họa
+const BAY_TREES := [0.45, 0.6, 1.0] # tầm nhìn cây trong vịnh Lan Hạ theo mức đồ họa
 const ANIMAL_REACH := [0.7, 1.0, 1.25] # tầm nhìn động vật theo mức đồ họa
 var _bay_stop := -1
 var _park_stop := -1
@@ -1495,7 +1495,9 @@ func _measure(delta: float) -> void:
 	if way < 0 or way > 0 and _tune_last > 0: # chậm thì hạ ngay; dư sức thì phải dư hai lần liền mới tăng
 		vp.scaling_3d_scale = s
 	elif way == 0:
-		Quality.ease_off(quality_level, _gpu_ms, sun_light, moon_light, vegetation)
+		Quality.ease_off(quality_level, _gpu_ms, environment, sun_light, moon_light, vegetation)
+	if way >= 0:
+		Quality.ease_back(quality_level, vp.scaling_3d_scale, environment, sun_light, moon_light, vegetation)
 	_tune_last = way
 
 

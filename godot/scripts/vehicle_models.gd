@@ -7,6 +7,7 @@ static var _shared: StandardMaterial3D
 static var _paints := {}
 static var _skins := {}
 static var _glass: StandardMaterial3D
+static var _far_glass: StandardMaterial3D
 static var _burnt: Array = []
 static var _dead: StandardMaterial3D
 static var _cracks: Array = []
@@ -32,10 +33,47 @@ static func dress(n: Node3D, paint: Variant) -> void:
 				"son": m = paint_of(paint if paint is Color else Color.WHITE)
 				"vo": m = _skin(str(paint))
 				"kinh": m = glass()
+				"kinh_xa": m = far_glass()
 				"den_truoc": m = lamp(false)
 				"den_sau": m = tail(0)
 				_: m = shared()
 			mi.set_surface_override_material(i, m)
+
+
+## Thêm bản nhẹ để vẽ khi ở xa (vehicles/xa, dựng bằng tools/make-vehicle-lods.gd) và chia tầm nhìn: bản đủ chi tiết tới NEAR,
+## bản vừa tới MID, bản xa tới `end`. Ở cách 30 m một chiếc xe chỉ cao vài chục điểm ảnh, vẽ đủ 40.000 tam giác là phí.
+const NEAR := [30.0, 20.0] # m: ô tô, xe máy
+const MID := [75.0, 48.0]
+
+static func add_far(shell: Node3D, kind: String, paint: Variant, bike: bool, end: float) -> void:
+	var k := 1 if bike else 0
+	var full := shell.find_children("*", "MeshInstance3D", true, false)
+	var ends := [NEAR[k], MID[k], end]
+	if not ResourceLoader.exists("res://vehicles/xa/%s_1.res" % kind):
+		ends = [end]
+	for lod in range(1, ends.size()):
+		var mi := MeshInstance3D.new()
+		mi.name = "xa_%d" % lod
+		mi.mesh = load("res://vehicles/xa/%s_%d.res" % [kind, lod])
+		mi.visibility_range_begin = ends[lod - 1]
+		mi.visibility_range_begin_margin = 1.5
+		mi.visibility_range_end = ends[lod]
+		mi.visibility_range_end_margin = 1.5 if lod == 1 else 8.0
+		shell.add_child(mi)
+	for mi: MeshInstance3D in full:
+		mi.visibility_range_end = ends[0]
+		mi.visibility_range_end_margin = 1.5 if ends.size() > 1 else 8.0
+	dress(shell, paint)
+
+
+## Kính ở xa: đặc, sẫm, để khỏi vẽ lớp trong suốt và khỏi thấy trong xe trống.
+static func far_glass() -> StandardMaterial3D:
+	if _far_glass == null:
+		_far_glass = StandardMaterial3D.new()
+		_far_glass.albedo_color = Color(0.05, 0.065, 0.075)
+		_far_glass.roughness = 0.12
+		_far_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _far_glass
 
 
 ## Vỏ xe cháy đen, kính cháy thì mất hẳn.

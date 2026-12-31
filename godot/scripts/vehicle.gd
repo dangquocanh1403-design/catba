@@ -191,11 +191,9 @@ func launch(which: String, colour: Variant, at: Transform3D) -> void:
 		if part:
 			_parts[n] = part
 			_rest[n] = part.transform
+	VehicleModels.add_far(_shell, which, colour, spec.bike, 170.0 if spec.bike else 260.0)
 	for mi: MeshInstance3D in _shell.find_children("*", "MeshInstance3D", true, false):
-		mi.visibility_range_end = 260.0 if not spec.bike else 170.0
-		mi.visibility_range_end_margin = 8.0
 		if mi.name in ["volang", "chan_chong"]:
-			mi.visibility_range_end = 60.0
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_front_lights = VehicleModels.lights_of(_shell, "den_truoc")
 	_rear_lights = VehicleModels.lights_of(_shell, "den_sau")

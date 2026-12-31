@@ -33,6 +33,8 @@ Cầu trượt, lối đi, hàng rào (v74): cầu trượt nước cạnh hồ 
 
 Đồ họa (v76): đổi mức bằng F3 hoặc Esc > Đồ họa, game không còn đứng hình lúc đổi. Trước đó mỗi lần đổi mức là đổi kiểu lọc bóng đổ, MSAA và mã shader, Godot phải xóa và dịch lại hơn 200 shader. Từ v76 các thứ đó chọn một lần lúc mở game theo card đồ họa (`Quality.prepare`), đừng đưa chúng trở lại `Quality.apply`. Cả ba mức tự chỉnh độ phân giải dựng hình, kể cả khi đang mở bảng Cài đặt. Trên card tích hợp mức Cao là bản nhẹ (bóng 400 m, không SSAO, tự rút bớt nếu card không kham nổi); SSAO, SSIL, bóng 1500 m chỉ bật khi có card rời. Thử: `tests/check_quality.gd`; ép loại card bằng `--card=weak` hoặc `--card=strong`. FPS còn thấp thì chọn "Thấp".
 
+Tăng tốc mức Cân bằng (v84): xe ở xa vẽ bằng mẫu nhẹ trong `vehicles/xa/` (bản vừa từ 30 m, bản xa từ 75 m; xe máy 20 m và 48 m). Thay hay thêm mẫu xe trong `vehicles/` thì chạy lại `godot --headless --path godot -s res://tools/make-vehicle-lods.gd` rồi `--import`, không thì xe ở xa vẫn là hình cũ. Trên card tích hợp, mức Cân bằng giờ cũng tự rút tầm bóng (180, 140, 110 m), tầm cây khi độ phân giải đã xuống sàn mà vẫn chậm, và tự trả lại khi ra chỗ nhẹ. Đã thử occlusion culling: chỉ bớt 9 % tam giác nên không dùng.
+
 Tham số thử nghiệm (Project → Project Settings → Editor → Run → Main Run Args, hoặc dòng lệnh sau `--`):
 `--time=17:30` giờ Việt Nam, `--loc=cat-co-1`, `--at=E,N[,cao]` và `--look=E,N` (UTM 48N).
 
