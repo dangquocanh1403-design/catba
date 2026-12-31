@@ -216,3 +216,10 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 - Giá (`prices.gd`, tự đặt): tính theo cỡ hình (`INK_CM2`), hình màu thêm 30 %, vòng tay và kín tay có giá riêng (`INK_RING`); sửa hình cũ trả tiền dặm lại, xóa hình cũ trả nửa giá xăm. Hình đã có từ trước vẫn giữ nguyên, không mất tiền.
 - Cài đặt > Sửa nhân vật không còn mục Hình xăm (giống tóc, quần áo); tạo nhân vật lần đầu vẫn chọn miễn phí.
 - Mã nằm chung với hai cửa hàng trên (`style_shops.gd` phần "tiệm xăm", `style_visit.gd`, `CharCreator` chế độ `"xam"`). Tranh treo tường: `tools/bang_mau_xam.py` ghép từ `characters/tattoos`. Vị trí, mặt tiền, nội thất, giá là tự đặt.
+
+## Giờ trong game (v100)
+
+- Game có đồng hồ và lịch riêng, không theo giờ máy: một ngày đêm trong game dài 48 phút thật (1 phút game = 2 giây thật), mở lần đầu là 07:00 ngày 01/06/2027. Trời, đèn đường, đèn xe, tiếng gà và dế, đồng hồ điện thoại, giờ giao dịch đều theo đồng hồ này. Tiền sinh hoạt vẫn là mỗi ngày thật một lần.
+- Đồng hồ chỉ chạy khi đang chơi, lưu ở `user://gio-game.cfg`. Xóa tệp đó thì bắt đầu lại từ đầu.
+- Chỉnh nhanh chậm và ngày bắt đầu: `DAY_MINUTES`, `START` ở đầu `scripts/day_night.gd`. Mã cần giờ game thì dùng `day_night.unix_now()` hoặc `DayNight.stamp()`, không dùng `Time.get_unix_time_from_system()`.
+- `--time=HH:MM` và `override_hours` giữ giờ đứng yên để chụp ảnh, thử; lúc đó không ghi tệp. Thử: `tests/check_clock.gd`.

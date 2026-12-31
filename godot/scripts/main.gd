@@ -880,6 +880,7 @@ func _ready() -> void:
 	if _args.has("time"):
 		var hm: PackedStringArray = str(_args.time).split(":")
 		day_night.override_hours = float(hm[0]) + (float(hm[1]) / 60.0 if hm.size() > 1 else 0.0)
+	day_night.keep = not _args.has("time")
 	add_child(day_night)
 	day_night.apply()
 
