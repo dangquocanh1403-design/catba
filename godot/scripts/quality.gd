@@ -10,7 +10,7 @@ extends RefCounted
 const NAMES := ["Thấp", "Cân bằng", "Cao"]
 
 static var strong := false # có card đồ họa rời
-static var relief := 0 # số nấc đã rút bớt ở mức Cao trên card tích hợp (0..RELIEF_MAX)
+static var relief := 0 # số nấc đã rút bớt ở mức Cân bằng, Cao trên card tích hợp (0..RELIEF_MAX)
 const RELIEF_MAX := 2
 
 static func load_level() -> int:
@@ -73,8 +73,7 @@ static func apply(level: int, viewport: Viewport, env: Environment, sun: Directi
 	env.ssao_enabled = full
 	env.ssil_enabled = full
 	env.sdfgi_enabled = false
-	env.glow_enabled = not low
-	_reach(level, sun, moon, veg)
+	_reach(level, env, sun, moon, veg)
 	# Cây: bóng cây, bụi cỏ (tắt ở mức Thấp, xa hơn ở mức Cao).
 	if veg and veg.has_method("set_quality"):
 		for g in veg.get_tree().get_nodes_in_group("far_shadow"): # cây ở xa: bóng chỉ thấy rõ ở mức Cao có card rời
@@ -86,17 +85,18 @@ static func apply(level: int, viewport: Viewport, env: Environment, sun: Directi
 			g.visibility_range_end = 110.0 if full else (60.0 if level == 2 else 35.0)
 
 
-## Tầm bóng đổ và tầm cây chi tiết, tính cả số nấc đã rút bớt.
-static func _reach(level: int, sun: DirectionalLight3D, moon: DirectionalLight3D, veg: Node) -> void:
-	var far: float = [130.0, 220.0, [400.0, 300.0, 220.0][relief]][level]
+## Tầm bóng đổ, tầm cây chi tiết và quầng sáng, tính cả số nấc đã rút bớt.
+static func _reach(level: int, env: Environment, sun: DirectionalLight3D, moon: DirectionalLight3D, veg: Node) -> void:
+	var far: float = [130.0, [180.0, 140.0, 110.0][relief], [400.0, 300.0, 220.0][relief]][level]
 	if level == 2 and strong:
 		far = 1500.0
 	for light: DirectionalLight3D in [sun, moon]:
 		light.directional_shadow_max_distance = far
-		if level == 2 and not strong:
+		if level > 0 and not (level == 2 and strong):
 			light.directional_shadow_split_1 = 44.0 / far # lớp bóng gần luôn phủ 44 m, kéo xa tầm bóng không làm bóng dưới chân thô đi
+	env.glow_enabled = level > 0 and not (level == 1 and relief == RELIEF_MAX)
 	if veg and veg.has_method("set_quality"):
-		veg.set_quality(level if level < 2 else (4 if strong else (2 if relief == 0 else (3 if relief == 1 else 1))))
+		veg.set_quality((1 if relief < 2 else 0) if level == 1 else level if level < 2 else (4 if strong else (2 if relief == 0 else (3 if relief == 1 else 1))))
 
 
 ## Thời gian GPU nhắm tới cho một khung hình (ms): Thấp, Cân bằng 60 FPS; Cao đổi chút tốc độ lấy hình nét (khoảng 45 FPS).
@@ -120,10 +120,17 @@ static func tune(level: int, scale: float, gpu_ms: float) -> float:
 	return clampf(want, SCALES[level][0], SCALES[level][2])
 
 
-## Đã ở độ phân giải thấp nhất mà card vẫn chậm: rút bớt một nấc tầm bóng và tầm cây ở mức Cao. Trả về true nếu có rút.
-static func ease_off(level: int, gpu_ms: float, sun: DirectionalLight3D, moon: DirectionalLight3D, veg: Node) -> bool:
-	if level != 2 or strong or relief >= RELIEF_MAX or gpu_ms < TARGET_MS[level] * 1.15:
+## Đã ở độ phân giải thấp nhất mà card vẫn chậm: rút bớt một nấc tầm bóng và tầm cây ở mức Cân bằng, Cao. Trả về true nếu có rút.
+static func ease_off(level: int, gpu_ms: float, env: Environment, sun: DirectionalLight3D, moon: DirectionalLight3D, veg: Node) -> bool:
+	if level == 0 or strong or relief >= RELIEF_MAX or gpu_ms < TARGET_MS[level] * 1.08:
 		return false
 	relief += 1
-	_reach(level, sun, moon, veg)
+	_reach(level, env, sun, moon, veg)
 	return true
+
+
+## Ra chỗ nhẹ, độ phân giải đã tăng lại cao hơn hẳn mức sàn: trả lại một nấc đã rút.
+static func ease_back(level: int, scale: float, env: Environment, sun: DirectionalLight3D, moon: DirectionalLight3D, veg: Node) -> void:
+	if relief > 0 and scale >= SCALES[level][0] + 0.2:
+		relief -= 1
+		_reach(level, env, sun, moon, veg)
