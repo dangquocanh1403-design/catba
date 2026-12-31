@@ -505,7 +505,7 @@ func _clear_way(v: Vehicle) -> void:
 
 ## Người chơi chắn đường thì bấm còi, chờ lâu thì bấm nữa.
 func _honk_at(delta: float) -> void:
-	var by_player := blocker == traffic.player or blocker is Vehicle and (blocker as Vehicle).rider != null
+	var by_player := is_instance_valid(blocker) and (blocker == traffic.player or blocker is Vehicle and (blocker as Vehicle).rider != null)
 	if not by_player or speed > 1.5:
 		_horn = minf(_horn, 1.6) if _horn > 0.0 else 1.6
 		return

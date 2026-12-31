@@ -913,6 +913,12 @@ func _ready() -> void:
 	phone.name = "Phone"
 	phone.setup(self, not _args.has("new-bag"))
 	hud.phone = phone
+	if petrol != null:
+		refuel = Refuel.new() # tự tay đổ xăng, sạc pin (scripts/refuel.gd)
+		refuel.name = "Refuel"
+		add_child(refuel)
+		refuel.setup(self, petrol.holsters, petrol)
+		hud.pump.refuel = refuel
 	quality_level = Quality.load_level()
 	if _args.has("quality"):
 		quality_level = clampi(int(_args.quality), 0, 2)
@@ -1192,6 +1198,7 @@ func _make_hud(layers: Dictionary) -> void:
 
 
 var settings_panel: SettingsPanel
+var refuel: Refuel
 var sounds: Sounds
 
 
@@ -1362,6 +1369,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if bag_world.looking and not event.is_action_pressed("chup_anh"): # đang nhìn ống nhòm: phím nào cũng là cất ống nhòm
 		bag_world.look(false)
+		return
+	if refuel != null and refuel.take(event): # cầm vòi, cắm vòi, bơm; đang cầm vòi thì chặn điện thoại, lên xe
 		return
 	if walking and fleet != null and fleet.riding() != null: # phím riêng lúc lái xe, xét trước vì dùng chung nút với việc khác
 		if event.is_action_pressed("coi"):
@@ -1552,6 +1561,9 @@ func _update_hud() -> void:
 			now = Keys.text("thuyen") + ": LÊN THUYỀN, tự lái ra vịnh Lan Hạ"
 	if walking and bag_world != null and (now == "" or bag_world.looking):
 		var tip := bag_world.prompt()
+		now = tip if tip != "" else now
+	if walking and refuel != null and not bag_world.looking:
+		var tip := refuel.prompt()
 		now = tip if tip != "" else now
 	if walking and player.fight and player.fight.prompt() != "":
 		now = player.fight.prompt()
