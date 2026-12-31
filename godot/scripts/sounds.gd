@@ -48,7 +48,7 @@ func _init(root: Node) -> void:
 	main = root
 	player = root.player
 	terrain = root.terrain
-	process_mode = Node.PROCESS_MODE_ALWAYS # lúc mở cài đặt game dừng nhưng vẫn nghe được để chỉnh
+	process_mode = Node.PROCESS_MODE_ALWAYS # logo mở đầu, tạo nhân vật dừng game nhưng tiếng nền vẫn chạy
 	_one = self
 
 

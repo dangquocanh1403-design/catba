@@ -1229,7 +1229,6 @@ func _make_hud(layers: Dictionary) -> void:
 	hud.gear.pressed.connect(open_settings)
 	settings_panel.changed.connect(_setting_changed)
 	settings_panel.quality_picked.connect(set_quality)
-	settings_panel.resumed.connect(func() -> void: get_tree().paused = false)
 	settings_panel.quit_asked.connect(func() -> void: get_tree().quit())
 	settings_panel.person_asked.connect(func() -> void:
 		hud.close_modal()
@@ -1248,11 +1247,10 @@ var buses: BusLines # null khi chạy với --no-bus, --no-traffic
 var sounds: Sounds
 
 
-## Mở bảng Cài đặt (Esc hoặc nút bánh răng); game dừng trong lúc chỉnh.
+## Mở bảng Cài đặt (Esc hoặc nút bánh răng). Thế giới vẫn chạy như lúc mở balo, bản đồ (v99); player.busy khóa phím đi, lái, đánh.
 func open_settings() -> void:
 	settings_panel.quality = quality_level
 	hud.open_modal(settings_panel)
-	get_tree().paused = true
 
 
 ## Mở màn hình tạo nhân vật (scripts/character_creator). `first`: chưa có nhân vật nào, phải tạo rồi mới vào game.
@@ -1539,7 +1537,7 @@ var _tune_wait := 3.0
 var _tune_run := 0 # số lần đo liền nhau cùng thấy chậm (âm) hoặc dư sức (dương)
 
 
-## Đồng hồ riêng cho _measure: bảng Cài đặt dừng cả game, nhưng chính lúc đó mới cần tự chỉnh theo mức đồ họa vừa chọn.
+## Đồng hồ riêng cho _measure: màn hình tạo nhân vật dừng cả game mà vẫn phải tự chỉnh độ phân giải.
 class Meter extends Node:
 	var main: Node
 

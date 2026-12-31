@@ -5,7 +5,6 @@ extends Control
 
 signal changed(key: String) # vừa đổi một mục, để main.gd áp dụng (góc nhìn, độ sáng, HUD...)
 signal quality_picked(level: int)
-signal resumed
 signal quit_asked
 signal person_asked # sửa nhân vật
 
@@ -59,7 +58,6 @@ func closed() -> void:
 	_catching = ""
 	Settings.save()
 	Sounds.play("ui_dong", "GiaoDien")
-	resumed.emit()
 
 
 func _u(x: float) -> float:
