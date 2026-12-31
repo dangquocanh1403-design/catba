@@ -1,9 +1,10 @@
 extends SceneTree
 ## Thử xe buýt trên map thật (scripts/bus_lines.gd).
-## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/check_bus.gd -- --new-bag --no-animals --part=di|tuyen|hong|do [--tuyen=14] [--tram=8]
+## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/check_bus.gd -- --new-bag --no-animals --part=di|tuyen|hong|do|vuot [--tuyen=14] [--tram=8]
 ##   di: đợi xe ở trạm, lên, ngồi, chọn trạm, tới luôn, xuống; đang đi mà bay, xe nổ.
 ##   tuyen: ngồi một tuyến, đi thật qua vài trạm rồi nhảy qua hết các trạm còn lại, xe phải dừng đúng chỗ.
 ##   do: xe đậu nào lấn vào đường xe buýt hoặc chắn cửa ở trạm.
+##   vuot: ô tô đang vượt xe buýt ở trạm thì xe buýt không được chạy ra đâm vào hông nó.
 ##   hong: người chơi lấy ô tô tông xe buýt.
 
 var _m: Node
@@ -90,6 +91,8 @@ func _run() -> void:
 			await _whole(str(_args.get("tuyen", "14")), int(_args.get("tram", "3")))
 		"do":
 			_parked()
+		"vuot":
+			await _overtake()
 		"hong":
 			await _crash()
 	print("HỎNG %d" % _bad)
@@ -164,7 +167,9 @@ func _trip() -> void:
 		if await _get_on("14", 5):
 			bus = (_p.riding as BusRide).bus
 			await _wait(4.0)
-			bus.explode()
+			if bus.damage == null:
+				bus._hurt_kit()
+			bus.damage.blow()
 			await _wait(0.5)
 			_ok("xe nổ: văng ra", _p.riding == null and _p._body.visible, _p.global_position.distance_to(bus.global_position))
 
@@ -249,6 +254,13 @@ func _crash() -> void:
 
 
 func _parked() -> void:
+	for p in _b.places: # đứng ở trạm mà với tới xe đậu thì phím F lên xe đó, không đợi xe buýt được
+		for on: Array in p.lines:
+			var l := _b.lines[on[0]]
+			for at: Vector3 in [p.at, _b.beside(l, on[1], 2.6)]:
+				for v: Vehicle in _m.fleet.cars:
+					if v.global_position.distance_to(at) < 8.0 and v.gap(at) < Vehicle.REACH + 0.3:
+						_ok("xe đậu ngay chỗ chờ", false, "%s %s, trạm %s tuyến %s, cách %.1f" % [v.name, v.kind, p.name, l.id, v.gap(at)])
 	for v: Vehicle in _m.fleet.cars:
 		var inv := v.global_transform.affine_inverse()
 		for l in _b.lines:
@@ -273,3 +285,53 @@ func _parked() -> void:
 					var w := inv * (frame * bus.door_out(n))
 					if absf(w.x) < float(v.spec.half.x) + 0.35 and absf(w.z) < float(v.spec.half.z) + 0.35 and absf(w.y) < 2.0:
 						_ok("xe đậu chắn cửa", false, "%s %s, trạm %s tuyến %s cửa %d, sang phải xe buýt %s" % [v.name, v.global_position, l.stops[i].name, l.id, n, frame.basis.x])
+
+
+func _overtake() -> void:
+	var t: Traffic = _m.traffic
+	var done := 0
+	for l in _b.lines:
+		for i in (l.stops as Array).size():
+			if done >= 8 or (l.pts as PackedVector3Array)[int(l.stops[i].i)].distance_to(Vector3(330, 0, -250)) > 700.0:
+				continue
+			var spot := _b.beside(l, i, 9.0)
+			_p.global_position = spot + Vector3.UP * 0.5
+			await _wait(0.3)
+			var bus := _b._bring(l, (l.units as Array).filter(func(u: Dictionary) -> bool: return u.bus == null)[0], i)
+			if bus == null or not await _until(func() -> bool: return bus.boarding(), 25.0):
+				continue
+			bus.dwell = 40.0
+			for c: TrafficCar in t.cars.duplicate():
+				if c != bus:
+					if c is Bus:
+						_b.retire((c as Bus).unit)
+					else:
+						t._stow(c)
+			var car: TrafficCar = t.fleet.filter(func(c: TrafficCar) -> bool: return c.kind == "oto_bon_cua" or c.kind == "oto_nho")[0]
+			var lane := t.snap(bus.global_position - bus.forward() * 24.0, bus.forward(), 2, 4.0)
+			if lane.is_empty():
+				_b.retire(bus.unit)
+				continue
+			t.cars.append(car)
+			_m.fleet.extra.append(car)
+			car.start(lane[0], lane[1])
+			var beside := await _until(func() -> bool: return car.shift > 1.0 and bus.to_local(car.global_position).z < 5.0, 18.0)
+			if beside:
+				done += 1
+				bus.dwell = 2.0
+				if _args.has("cu"): # tắt phần nhường để so
+					bus._patience = 0.0
+				var hit := false
+				for f in 600:
+					await physics_frame
+					var inv := bus.global_transform.affine_inverse() * car.global_transform
+					var a: Vector3 = car.spec.half
+					for x: float in [-1.0, 1.0]:
+						for z: float in [-1.0, 0.0, 1.0]:
+							var q := inv * Vector3(a.x * x, 0, a.z * z)
+							hit = hit or absf(q.x) < float(bus.spec.half.x) and absf(q.z) < float(bus.spec.half.z)
+				_ok("vượt ở trạm %s tuyến %s" % [l.stops[i].name, l.id], not hit and car.mode == TrafficCar.RAIL, "xe buýt chạy %.1f m/s" % bus.speed)
+			if bus.unit:
+				_b.retire(bus.unit)
+			t._stow(car)
+	_ok("có thử được", done > 0, done)

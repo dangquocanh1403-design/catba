@@ -335,6 +335,12 @@ func _clear_lanes(trees := false, only := []) -> void:
 					for m: float in [-3.5, -1.5, 0.5, 2.5, 4.0]:
 						var w := c + way * m + way.orthogonal() * -2.4
 						spots.append(Vector3(w.x, w.y, -0.4))
+						for st: Dictionary in r.stops: # chỗ đứng chờ: không để với tới xe đậu, phím F ở đó là để đợi xe buýt
+							if int(st.i) == i:
+								var wait := c + way.orthogonal() * -2.6
+								spots.append(Vector3(wait.x, wait.y, 2.0))
+								if st.has("pole"):
+									spots.append(Vector3(st.pole[0], st.pole[2], 2.0))
 				for q: Vector3 in spots:
 					var key := Vector2i((Vector2(q.x, q.y) / 8.0).floor())
 					if not lane.has(key):

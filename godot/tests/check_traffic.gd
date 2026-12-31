@@ -125,7 +125,9 @@ func _drive_about(k: String, seconds: float) -> void:
 				continue
 			for j in range(i + 1, _t.cars.size()):
 				if _over(c, _t.cars[j]):
-					clash["%s-%s" % [c.name, _t.cars[j].name]] = _at(c)
+					var o := _t.cars[j]
+					if not clash.has("%s-%s" % [c.name, o.name]):
+						clash["%s-%s" % [c.name, o.name]] = "%s giây %d, lách %.1f / %.1f, tốc độ %.1f / %.1f, chờ %.0f / %.0f, đỗ trạm %.1f" % [_at(c), f / 60, c.shift, o.shift, c.speed, o.speed, c.stuck, o.stuck, (o as Bus).dwell if o is Bus else ((c as Bus).dwell if c is Bus else -1.0)]
 			for v: Vehicle in _m.fleet.cars:
 				if v.global_position.distance_squared_to(c.global_position) < 80.0 and _over(c, v):
 					clash["%s-%s" % [c.name, v.name]] = _at(c)
