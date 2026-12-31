@@ -78,10 +78,6 @@ var _reel := 0.0 # giây còn khựng sau cú tiếp đất nặng, đâm tườ
 var _tumble := 0.0 # giây đang trôi xuống sườn dốc đứng
 var _blow := 0.0 # cú va mạnh nhất vừa rồi khi đang ngã
 var _blow_wait := 0.0
-var _eye := 1.55 # độ cao camera nhìn vào
-var _trauma := 0.0 # rung camera 0..1
-var _rise := {} # đang bám leo: from, to, t, time, edge
-var _grip: RidePose # tay bám mép tường
 var crouching := false # đang ngồi (C)
 var feel: MoveFeel # thân ngả theo đà, chùng gối (scripts/move_feel.gd)
 var _load := -1.0 # giây còn nhún trước khi bật
@@ -92,6 +88,10 @@ var _skid := 0.0 # giây còn chống chân hãm
 var _leap := "" # động tác của cú nhảy này
 var _wide := 0.0 # độ góc nhìn mở thêm lúc chạy nhanh
 var _dip := 0.0 # camera chùng xuống khi tiếp đất
+var _eye := 1.55 # độ cao camera nhìn vào
+var _trauma := 0.0 # rung camera 0..1
+var _rise := {} # đang bám leo: from, to, t, time, edge
+var _grip: RidePose # tay bám mép tường
 var look_age := 99.0 # giây từ lần cuối xoay camera bằng chuột
 
 
