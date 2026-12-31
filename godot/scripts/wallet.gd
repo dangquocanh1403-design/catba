@@ -168,7 +168,7 @@ func _commit(tx: Dictionary) -> bool:
 		return false
 	_count += 1
 	tx["id"] = "%s-%d" % [account, _count]
-	tx["time"] = int(Time.get_unix_time_from_system())
+	tx["time"] = DayNight.stamp() # giờ game, khớp đồng hồ điện thoại
 	_apply(tx)
 	return true
 
