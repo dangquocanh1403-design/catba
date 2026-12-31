@@ -1178,6 +1178,28 @@ func _on_sand(p: Array) -> Transform3D:
 	return Transform3D(Basis(), _v(q, terrain.height_at(q.x, q.y)))
 
 
+## Người tắm ở bãi này (scripts/bathers.gd); đảo xa nên thưa hơn Cát Cò.
+func _bathers(beach: String, line: PackedVector2Array, beds: Array, n: int) -> void:
+	var ground := func(p: Vector2) -> float: return terrain.height_at(p.x, p.y)
+	var sand := func(p: Vector2) -> bool: return terrain.bay.mask(p.x, p.y, "sand") > 110 and terrain.height_at(p.x, p.y) < 2.2
+	var shore: Array = []
+	for q: Array in _walk(line, 1.0, 0.5):
+		var p: Vector2 = q[0]
+		var sea := (q[1] as Vector2).orthogonal()
+		if ground.call(p + sea * 12.0) > ground.call(p - sea * 12.0):
+			sea = -sea
+		shore.append([p, sea])
+	var avoid: Array[Vector2] = [] # cầu gỗ ra phao, kayak xếp trên cát
+	for l: Dictionary in bay.landings:
+		if l.has("shore"):
+			for q: Array in _walk(PackedVector2Array([_g(l.game), _g(l.shore)]), 1.0):
+				avoid.append(q[0])
+	for g: Array in [[3183, 241.5], [3178.5, 243.5], [1600, 3737], [966, 3166]]:
+		avoid.append(_g(g))
+	var seats := beds.map(func(t: Transform3D) -> Transform3D: return t * Transform3D(Basis(Vector3.UP, PI), Vector3.UP * 0.035)) # ghế ở đây quay ngược ghế Cát Cò
+	Bathers.fill(beach, shore, ground, n, seats, sand, 28.0, false, avoid)
+
+
 func _things(leaf_mat: Material, car_mat: Material) -> void:
 	var straw := _proto(_straw_umbrella)
 	var cloth := _proto(_canvas_umbrella)
@@ -1187,7 +1209,8 @@ func _things(leaf_mat: Material, car_mat: Material) -> void:
 	var cloth_col := PackedColorArray()
 	var beds: Array = []
 	# dù và ghế nằm dọc các bãi: [đường men bãi, hướng ra biển, bước, dù lá?]
-	for b: Array in [[[[3148, 243], [3168, 236.5], [3186, 224], [3200, 209], [3211, 195]], 8.0, true], [[[3298, 412], [3306, 436], [3314, 462], [3322, 486], [3334, 508]], 11.0, true], [[[1588, 3731.5], [1615, 3733], [1642, 3729.5], [1668, 3724], [1686, 3718]], 8.5, true], [[[958, 3152], [972, 3168], [990, 3181], [1008, 3192]], 9.0, false], [[[5770, 7044], [5784, 7036], [5796, 7024]], 10.0, false]]:
+	for b: Array in [[[[3148, 243], [3168, 236.5], [3186, 224], [3200, 209], [3211, 195]], 8.0, true, "cat-dua-1", 46], [[[3298, 412], [3306, 436], [3314, 462], [3322, 486], [3334, 508]], 11.0, true, "cat-dua-2", 24], [[[1588, 3731.5], [1615, 3733], [1642, 3729.5], [1668, 3724], [1686, 3718]], 8.5, true, "nam-cat", 34], [[[958, 3152], [972, 3168], [990, 3181], [1008, 3192]], 9.0, false, "sandy-beach", 30], [[[5770, 7044], [5784, 7036], [5796, 7024]], 10.0, false, "ba-trai-dao", 20]]:
+		var first := beds.size()
 		for q: Array in _walk(_line(b[0]), b[1], 2.0):
 			var p: Vector2 = q[0]
 			var y := terrain.height_at(p.x, p.y)
@@ -1205,6 +1228,7 @@ func _things(leaf_mat: Material, car_mat: Material) -> void:
 			for s: float in [-1.0, 1.0]:
 				var g := p + dir * s * 1.15 + sea * 0.3
 				beds.append(Transform3D(Basis(Vector3.UP, atan2(-sea.x, -sea.y)), _v(g, terrain.height_at(g.x, g.y))))
+		_bathers(b[3], _line(b[0]), beds.slice(first), b[4])
 	var thatch: Material = _mats.thatch
 	_multi("DuLa", straw, shades, 480.0, 0.0, 700.0, true, PackedColorArray(), PackedColorArray(), thatch)
 	_multi("DuVai", cloth, cloths, 480.0, 0.0, 700.0, true, cloth_col, PackedColorArray(), _mats.plain)

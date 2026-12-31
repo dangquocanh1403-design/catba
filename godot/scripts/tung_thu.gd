@@ -24,6 +24,7 @@ var palm: Array = [] # lưới cây dừa gần và xa của palms.gd
 var _fr: Array = [] # mặt cắt đường mỗi 2,5 m: x, z, cao, hướng ra biển
 var _leaf_mat: Material
 var _shapes: Beaches
+var _beds: Array[Transform3D] = [] # ghế dù, cho người nằm (scripts/bathers.gd)
 
 
 static func _corners(b: Array, grow := 0.0) -> Array:
@@ -1122,6 +1123,7 @@ func _copies_all() -> void:
 			kit._lounger(0.62, col, frame)
 			kit._bar("_", Vector3(-0.2, 0, -0.3), Vector3(0.2, 0, -0.3), 0.36, 0.42, frame)
 	_instances("TungBeds", kit._proto(pair.call(Color("5a5148"), Color("3a3028"))), beds, _mats.wood, Color.WHITE, 260.0)
+	_beds = beds + pale
 	_instances("TungBedsLight", kit._proto(pair.call(Color("ece8dc"), Color("a48a6b"))), pale, _cloth, Color.WHITE, 260.0)
 	# Chòi lá tròn trong vườn dừa và trước nhà hàng (Esri + ảnh), mỗi chòi một bàn.
 	var straw: Array[Transform3D] = []
@@ -1456,15 +1458,9 @@ func _people() -> void:
 	for e: Array in [[-839.0, 351.0], [-812.0, 398.0], [-738.0, 152.0], [-862.0, 500.0], [-840.0, 436.0]]:
 		var p := _g(e)
 		Crowd.add_group(_v(p, y.call(p)), 2, rng)
-	# Người tắm: ngâm nước tới ngực.
-	var stand: Array = [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
-	for e: Array in _along_shore(3.4, -940.0, -778.0):
-		if rng.randf() < 0.45:
-			var p: Vector2 = Vector2(e[0]) + Vector2(e[1]) * rng.randf_range(3.0, 24.0)
-			stand[rng.randi() % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.88, 1.04)), _v(p, maxf(_gh(p), -1.35))))
-	var skin := Pbr.surface(Pbr.L_PLASTER, 3.0, 0.1, 0.75)
-	for k in 3:
-		_instances("TungSwim%d" % k, _proto(_person.bind([Color("d2433a"), Color("2c62b8"), Color("27292e")][k])), stand[k], skin, Color.WHITE, 170.0)
+	# Người tắm (scripts/bathers.gd). Ảnh hè 2026: đông người lội nước, phao tròn nhiều màu, áo phao, cứu hộ áo vàng.
+	var sand := func(p: Vector2) -> bool: return _gh(p) < 2.6
+	Bathers.fill("tung-thu", _along_shore(1.0, -940.0, -778.0), _gh, 135, _beds, sand)
 
 
 ## Đường cho tests/check_catco.gd đi thử (--part=tung).

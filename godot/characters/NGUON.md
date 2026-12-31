@@ -36,3 +36,13 @@ Chó, mèo, khỉ vàng, gà, bồ câu, chim sẻ, cò trắng, diều hâu đ�
 # Nguồn động tác đánh nhau (characters/fight.res)
 
 Dựng bằng `tools/make-fight-anims.gd`: đấm trái, đấm phải, trúng đòn lấy từ Universal Animation Library (Quaternius, CC0, như trên); đá, né, thủ thế tự đặt.
+
+# Nguồn người tắm biển (characters/bather_*.webp, data/bathers.json, data/bathers.u8)
+
+Dựng bằng `tools/make-bathers.py`, vẽ bằng `scripts/bathers.gd`. Có 9 kiểu người, đều là mặt chung, không theo người thật nào. Vị trí, số người là trang trí.
+
+| Phần | Nguồn | Giấy phép |
+|---|---|---|
+| Thân hình, xương, da, mắt, lông mày, tóc, áo thun, quần (cắt thành quần đùi) | MakeHuman / MPFB và gói `legacy-mh_system_CC0.zip` như trên | CC0 1.0 |
+| Động tác đứng, nói chuyện, đi, chạy, bơi, đứng nước, quỳ | Universal Animation Library như trên | CC0 1.0 |
+| Động tác té nước, tung bóng, ngồi, nằm, vịn phao; áo phao, phao tròn, bóng, khăn, lâu đài cát | tự dựng trong dự án | của dự án |

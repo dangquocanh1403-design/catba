@@ -16,6 +16,8 @@ var data := {}
 var glow: ShaderMaterial # bóng đèn dây, sáng ban đêm
 var walk_paths: Array = [] # [tên, PackedVector3Array] cho tests/check_catco.gd
 var _mats := {}
+var _afloat: Array[Vector2] = [] # kayak, phao chuối, mô tô nước: người tắm tránh ra
+var _beds: Array[Transform3D] = [] # ghế dù, cho người nằm (scripts/bathers.gd)
 
 
 static func load_data() -> Dictionary:
@@ -583,6 +585,7 @@ func _umbrellas(beaches: Array) -> void:
 			_lounger(0.62, col, frame)
 			_bar("_", Vector3(-0.2, 0, -0.3), Vector3(0.2, 0, -0.3), 0.36, 0.42, frame)
 	_instances("LoungersDark", _proto(pair.call(Color("4d4038"), Color("33291f"))), dark, _mats.wood, Color.WHITE, 260.0)
+	_beds = dark + light
 	_instances("LoungersLight", _proto(pair.call(Color("f0ede4"), Color("a48a6b"))), light, cloth, Color.WHITE, 260.0)
 
 
@@ -669,6 +672,8 @@ func _sea_things(beaches: Array) -> void:
 	var ski: Array[Transform3D] = []
 	for p: Vector2 in [Vector2(301, 1372), Vector2(250, 1421), Vector2(624, 1066), Vector2(800, 905)]:
 		ski.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), _v(p, sea_y + 0.03)))
+	for t: Transform3D in kayaks.blue + kayaks.red + banana + ski:
+		_afloat.append(Vector2(t.origin.x, t.origin.z))
 	_instances("JetSki", _proto(_jet_ski), ski, gloss, Color.WHITE, 420.0)
 
 
@@ -729,32 +734,17 @@ func _jet_ski() -> void:
 
 # ---------- người tắm ----------
 
-## Người đơn giản nhưng đủ dáng: thân thon, tay chân, đầu tóc. Dưới nước chỉ nhô từ ngực trở lên.
+## Người tắm (scripts/bathers.gd): chỗ đứng theo mép nước từng bãi; Cát Cò 1 và 3 đông nhất (ảnh, báo Tiền Phong 9/2026).
 func _bathers(beaches: Array) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2026
-	var stand: Array = [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
-	var count := {"cat-co-1": 70, "cat-co-2": 18, "cat-co-2-bac": 24, "cat-co-3": 58}
+	var count := {"cat-co-1": 150, "cat-co-2": 40, "cat-co-2-bac": 45, "cat-co-3": 145}
+	var ground := func(p: Vector2) -> float: return _ground(_v(p, 0))
+	var sand := func(p: Vector2) -> bool: return terrain.fine_mask(p.x, p.y, 1) > 127 and _ground(_v(p, 0)) < 2.3
 	for b in beaches:
 		if not count.has(b.id):
 			continue
-		var shore := _shore(b, 1.0)
-		if shore.is_empty():
-			continue
-		for k in int(count[b.id]):
-			var s: Array = shore[rng.randi() % shore.size()]
-			var d := rng.randf_range(2.0, 22.0) if rng.randf() < 0.62 else -rng.randf_range(1.0, 14.0)
-			var p: Vector2 = s[0] + s[1] * d + Vector2(rng.randfn(), rng.randfn()) * 1.5
-			var g := _ground(_v(p, 0))
-			if g > 2.3 or (d < 0.0 and terrain.fine_mask(p.x, p.y, 1) < 128):
-				continue
-			g = maxf(g, -1.35)
-			var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.86, 1.05)), _v(p, g))
-			stand[rng.randi() % 3].append(t)
-	var skin := Pbr.surface(Pbr.L_PLASTER, 3.0, 0.1, 0.75)
-	var suits := [Color("d2433a"), Color("2c62b8"), Color("27292e")]
-	for i in 3:
-		_instances("Bathers%d" % i, _proto(_person.bind(suits[i])), stand[i], skin, Color.WHITE, 170.0)
+		var ring := Geometry2D.offset_polygon(_line(b.polygon), 14.0)
+		var beds := _beds.filter(func(t: Transform3D) -> bool: return ring.any(func(r: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(Vector2(t.origin.x, t.origin.z), r)))
+		Bathers.fill(b.id, _shore(b, 1.0), ground, count[b.id], beds, sand, 36.0, true, _afloat)
 
 
 # ---------- cây ----------

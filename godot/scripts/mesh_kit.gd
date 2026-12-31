@@ -408,20 +408,6 @@ func _place(p: Vector2, sea: Vector2, y: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, atan2(sea.x, sea.y)), _v(p, y))
 
 
-func _person(suit: Color) -> void:
-	var tan := Color("c08d68")
-	for s: float in [-1.0, 1.0]:
-		_limb(Vector3(0.09 * s, 0.0, 0.06 * s), Vector3(0.095 * s, 0.46, 0.04 * s), 0.045, 0.06, tan)
-		_limb(Vector3(0.095 * s, 0.46, 0.04 * s), Vector3(0.08 * s, 0.86, 0.0), 0.062, 0.088, tan if s > 0 else tan)
-		_limb(Vector3(0.2 * s, 1.36, 0.0), Vector3(0.27 * s, 1.08, 0.03), 0.045, 0.036, tan)
-		_limb(Vector3(0.27 * s, 1.08, 0.03), Vector3(0.25 * s, 0.84, 0.12), 0.036, 0.028, tan)
-	_limb(Vector3(0, 0.78, 0), Vector3(0, 1.0, 0), 0.155, 0.14, suit)
-	_limb(Vector3(0, 1.0, 0), Vector3(0, 1.36, 0), 0.138, 0.175, suit if suit.r > 0.5 else tan)
-	_limb(Vector3(0, 1.36, 0), Vector3(0, 1.5, 0), 0.165, 0.05, tan)
-	_limb(Vector3(0, 1.48, 0), Vector3(0, 1.62, 0), 0.05, 0.095, tan)
-	_limb(Vector3(0, 1.62, 0), Vector3(0, 1.76, -0.01), 0.1, 0.05, Color("201b18"))
-
-
 ## Khúc ống sáu cạnh thon giữa hai điểm.
 func _limb(a: Vector3, b: Vector3, ra: float, rb: float, col: Color) -> void:
 	for k in 6:

@@ -52,6 +52,10 @@ func _ready() -> void:
 	var crowd := Crowd.new()
 	add_child(crowd)
 	crowd.build()
+	var bathers := Bathers.new()
+	add_child(bathers)
+	bathers.build()
+	print(Bathers.beach_count)
 	animals = Animals.new()
 	animals.terrain = terrain
 	add_child(animals)
