@@ -36,6 +36,14 @@ Tiếng xe, dựng bằng `tools/make-vehicle-sounds.py`, cũng là các đoạn
 | `coi_xe_may` (xe máy, xe điện) | 1-17124-A (cognito perceptu) |
 | `cua_xe_dong`, `cua_xe_mo`, `va_cham` | tiếng gõ gỗ 1-81001-A (payattention), tiếng bấm 2-146877-A (tgfcoder), đã hạ tông |
 
+Tiếng đội mũ bảo hiểm, thắt dây an toàn (v86), dựng bằng `tools/make-safety-sounds.py`:
+
+| Tệp | Nguồn |
+|---|---|
+| `day_cai` (khóa dây), `mu_cai` (khóa quai mũ) | 2-146877-A (tgfcoder), 1-81001-A (payattention), ESC-50, CC0, đã đổi tông |
+| `day_keo` (rút dây), `mu_doi` (úp mũ) | 3-117504-A (klangfabrik), ESC-50, CC0, tiếng gió đã lọc |
+| `chuong_day` (chuông nhắc thắt dây) | tự tổng hợp, không phải bản ghi âm |
+
 Tiếng va chạm (v63), dựng bằng `tools/make-crash-sounds.py`, đoạn ghi lấy qua ESC-50, đều CC0:
 
 | Tệp | Nguồn |

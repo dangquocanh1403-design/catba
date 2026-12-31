@@ -78,6 +78,7 @@ func _car(kind: String, at := Vector3.ZERO, yaw := 0.0, drive := true) -> Vehicl
 		v.board(_p)
 		v.state = Vehicle.ENTERING
 		v._u = 0.98
+		_p.gear.finish()
 		await _wait(0.2)
 	return v
 
@@ -211,7 +212,7 @@ func _t_xe_may() -> void:
 			var on := false
 			for i in 400:
 				await physics_frame
-				on = on or v.state == Vehicle.DRIVING
+				on = on or v.state == Vehicle.DRIVING and _p.gear.ready_to_go() # văng ra vẫn đội mũ nên khỏi đội lại
 			_ok("Dựng xe máy đổ dậy và lái tiếp", on and not v.fallen and v.global_basis.y.y > 0.95)
 
 

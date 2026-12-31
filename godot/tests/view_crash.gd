@@ -108,6 +108,7 @@ func _run() -> void:
 		while v.state != Vehicle.DRIVING and n < 600:
 			n += 1
 			await physics_frame
+		_p.gear.finish()
 		var was := v.damage.body
 		v.speed = s[4]
 		Input.action_press("move_forward")

@@ -894,6 +894,7 @@ func _ready() -> void:
 	fleet.build(self, Fleet.read())
 	hud.fuel.ride = fleet.riding
 	hud.speed.ride = fleet.riding
+	hud.safety.ride = fleet.riding
 	for loc: Dictionary in locations:
 		if str(loc.get("id", "")).begins_with("cay-xang"):
 			fleet.garages.append(Geo.game_to_godot(Vector2(loc.game[0], loc.game[1])))
@@ -1378,6 +1379,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.is_action_pressed("den_xe"):
 			fleet.switch_lights()
+			return
+		if event.is_action_pressed("an_toan"):
+			fleet.secure()
 			return
 	if event.is_action_pressed("xe") and walking and fleet != null:
 		if not (player.riding is Boat) and not fleet.toggle():

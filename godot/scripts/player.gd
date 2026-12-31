@@ -66,6 +66,7 @@ var _eye := 1.55 # độ cao camera nhìn vào
 var _trauma := 0.0 # rung camera 0..1
 var _rise := {} # đang bám leo: from, to, t, time, edge
 var _grip: RidePose # tay bám mép tường
+var gear: SafetyGear # mũ bảo hiểm, dây an toàn (scripts/safety.gd), có từ lần lên xe đầu tiên
 var look_age := 99.0 # giây từ lần cuối xoay camera bằng chuột
 
 
@@ -191,7 +192,7 @@ func _fall(delta: float) -> void:
 			_blow_wait = 0.22
 			Sounds.play("nga", "HanhDong", clampf(ragdoll.struck / 14.0, 0.3, 1.0), randf_range(0.9, 1.1))
 			shake(clampf(ragdoll.struck * 0.02, 0.0, 0.5))
-		_blow = maxf(_blow, ragdoll.struck * (1.15 if ragdoll.struck_head else 1.0))
+		_blow = maxf(_blow, ragdoll.struck * ((0.75 if gear and gear.helmeted() else 1.15) if ragdoll.struck_head else 1.0))
 	ragdoll.struck = 0.0
 	_blow_wait -= delta
 	if _blow > 0.0 and _blow_wait <= 0.0:

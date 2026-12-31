@@ -3,6 +3,7 @@ extends SceneTree
 ## Chỉ nhận chỗ phẳng, không đụng khối va chạm, không trùng xe máy đậu, người đứng, có chỗ mở cửa. Xem ảnh lại trước khi dùng: đồ trang trí không có khối va chạm thì công cụ này không thấy.
 ## Sau khi xem ảnh, chỗ nào không đẹp thì tìm lại riêng: --again=4,8 (giữ nguyên các xe khác, né chỗ cũ).
 ## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/find_parking.gd -- [--out=res://data/vehicles.json]
+## --clear-lanes dời xe lấn làn NPC hoặc vướng cây, --clear-trees chỉ dời xe vướng cây.
 const WANT := [ # [địa danh, bán kính tìm, [[kiểu, màu], ...]]
 	["xanh-square", 90.0, [["xe_tay_ga", "#2f6fb0"], ["xe_dien", "xanh"]]],
 	["xanh-square", 90.0, [["xe_dien", "vang"], ["xe_tay_ga", "#b3161b"], ["oto_gam_cao", "#e8e8e4"], ["xe_dien", "xanh"]]],
@@ -121,10 +122,36 @@ func _try(p: Vector2, spec: Dictionary) -> Array:
 	return _room(p, f, spec)
 
 
+## Có thân cây nào trong khung xe không. Thân cây chỉ có va chạm quanh người chơi nên phải hỏi danh sách của Solids.
+func _wooded(p: Vector2, f: Vector2, h: Vector3, room: float) -> bool:
+	var o := Vector3(p.x, _m.terrain.surface_at(p.x, p.y), p.y)
+	var e := Vector3(h.z + 1.0, 0.0, h.z + 1.0)
+	for list: PackedFloat32Array in Solids._around(o - e, o + e):
+		for k in range(0, list.size(), 4):
+			var r := Vector2(list[k], list[k + 1]) - p
+			var wide := list[k + 2] + room
+			if absf(list[k + 3] - o.y) < 3.0 and absf(r.dot(f)) < h.z + wide and absf(r.dot(f.orthogonal())) < h.x + wide:
+				return true
+	return false
+
+
+## Trước mũi xe còn thoáng để lái ra. Xe dài thì hai bên cũng phải thoáng, không chui vào ngõ.
+func _open(p: Vector2, f: Vector2, spec: Dictionary) -> bool:
+	var ways := [f * 2.5]
+	if (spec.half as Vector3).z > 4.0:
+		ways += [f * 7.0, f.orthogonal() * 1.2, -f.orthogonal() * 1.2]
+	for w: Vector2 in ways:
+		if _room(p + w, f, spec).is_empty():
+			return false
+	return true
+
+
 ## Mặt phẳng, không vướng gì, có chỗ mở cửa.
 func _room(p: Vector2, f: Vector2, spec: Dictionary) -> Array:
 	var h: Vector3 = spec.half
 	var g := Vector2(-f.y, f.x)
+	if _wooded(p, f, h, 0.4):
+		return []
 	for t: Array in _taken:
 		if (t[0] as Vector2).distance_to(p) < float(t[1]) + h.z + 1.6:
 			return []
@@ -183,6 +210,9 @@ func _run() -> void:
 		return
 	if "--clear-lanes" in OS.get_cmdline_user_args():
 		await _clear_lanes()
+		return
+	if "--clear-trees" in OS.get_cmdline_user_args():
+		await _clear_lanes(true)
 		return
 	var more := "--more" in OS.get_cmdline_user_args()
 	if more:
@@ -265,26 +295,31 @@ func _again(which: String) -> void:
 
 
 ## Xe đậu lấn vào làn ô tô của xe NPC (data/traffic.f32, tính lúc coi như không có xe đậu) thì dời sang chỗ gần nhất không lấn:
-## sát lề đường rộng hoặc trên nền đã lát cạnh đường.
-func _clear_lanes() -> void:
+## sát lề đường rộng hoặc trên nền đã lát cạnh đường. Xe bị cây mọc xuyên qua cũng dời; `trees`: chỉ dời những xe đó.
+func _clear_lanes(trees := false) -> void:
 	var list := Fleet.read()
 	var raw := FileAccess.get_file_as_bytes("res://data/traffic.f32").to_float32_array()
-	var lane := {} # ô 8 m -> điểm làn ô tô
+	var lane := {} # ô 8 m -> [x, z, hẹp hơn ô tô bao nhiêu] điểm làn
 	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/traffic.json")).segs:
-		if int(s.ok) & 2:
-			for i in range(int(s.at), int(s.at) + int(s.n)):
-				var c := Vector2(raw[i * 5], raw[i * 5 + 2])
-				var key := Vector2i((c / 8.0).floor())
+		var first := int(s.at)
+		var last := first + int(s.n) - 1
+		for i in range(first, last + 1):
+			var c := Vector2(raw[i * 7], raw[i * 7 + 2])
+			var b := mini(i + 1, last) * 7
+			var a := maxi(i - 1, first) * 7
+			var way := Vector2(raw[b] - raw[a], raw[b + 2] - raw[a + 2]).normalized()
+			for q: Vector3 in ([Vector3(c.x, c.y, 0.0)] if int(s.ok) & 2 else []) + ([Vector3(c.x - way.y * raw[i * 7 + 3], c.y + way.x * raw[i * 7 + 3], -0.5)] if int(s.ok) & 1 else []): # xe máy chạy lệch phải và hẹp hơn ô tô
+				var key := Vector2i((Vector2(q.x, q.y) / 8.0).floor())
 				if not lane.has(key):
 					lane[key] = []
-				lane[key].append(c)
+				lane[key].append(q)
 	var inside := func(p: Vector2, f: Vector2, h: Vector3, room: float) -> bool:
 		var c := Vector2i((p / 8.0).floor())
 		for x in range(-1, 2):
 			for y in range(-1, 2):
-				for q: Vector2 in lane.get(c + Vector2i(x, y), []):
-					var r := q - p
-					if absf(r.dot(f)) < h.z + 1.2 and absf(r.dot(f.orthogonal())) < h.x + room:
+				for q: Vector3 in lane.get(c + Vector2i(x, y), []):
+					var r := Vector2(q.x, q.y) - p
+					if absf(r.dot(f)) < h.z + 1.2 and absf(r.dot(f.orthogonal())) < h.x + room + q.z:
 						return true
 		return false
 	var bad := []
@@ -293,18 +328,36 @@ func _clear_lanes() -> void:
 		var h: Vector3 = Vehicle.KINDS[e[0]].half
 		var p := Vector2(e[2], -float(e[3]))
 		var a := deg_to_rad(float(e[4]))
-		if inside.call(p, Vector2(sin(a), -cos(a)), h, 1.0):
+		var f := Vector2(sin(a), -cos(a))
+		if _wooded(p, f, h, 0.0) or (not trees and inside.call(p, f, h, 1.0)):
 			bad.append(i)
 		else:
 			_taken.append([p, h.z])
-	print("lấn làn: ", bad)
+	print("vướng cây: " if trees else "lấn làn, vướng cây: ", bad)
 	for i: int in bad:
 		var e: Array = list[i]
 		var spec: Dictionary = Vehicle.KINDS[e[0]]
 		var h: Vector3 = spec.half
 		var at := Vector2(e[2], -float(e[3]))
 		_gather(at, 170.0)
+		_m.player.global_position = Vector3(at.x, _m.terrain.surface_at(at.x, at.y) + 1.0, at.y)
+		for k in 30:
+			await physics_frame
 		var found := []
+		if trees: # trượt dọc theo chỗ cũ, giữ nguyên hướng đậu
+			var a := deg_to_rad(float(e[4]))
+			var f := Vector2(sin(a), -cos(a))
+			var best := INF
+			for along in range(-80, 81):
+				for side in range(-8, 9):
+					var go := Vector2(along, side) * 0.3
+					if go.length() + absf(go.y) >= best: # ngang tính gấp đôi: thà tiến lùi còn hơn lệch khỏi hàng
+						continue
+					var p := at + f * go.x + Vector2(-f.y, f.x) * go.y
+					var got := _room(p, f, spec)
+					if not got.is_empty() and _open(p, f, spec) and not inside.call(p, f, h, 1.25): # trước mũi xe cũng phải thoáng để còn lái ra
+						found = got
+						best = go.length() + absf(go.y)
 		var r := 0.5
 		while r < 170.0 and found.is_empty():
 			var k := 0.0
@@ -315,7 +368,7 @@ func _clear_lanes() -> void:
 				if d < -h.x - 0.3 or d > 7.0:
 					continue
 				var got := _try(p, spec) if d < 0.0 else _beside(p, d, spec)
-				if not got.is_empty() and not inside.call(got[0], got[1], h, 1.25):
+				if not got.is_empty() and _open(got[0], got[1], spec) and not inside.call(got[0], got[1], h, 1.25):
 					found = got
 			r += 0.4
 		if found.is_empty():
