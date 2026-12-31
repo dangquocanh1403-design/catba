@@ -1,7 +1,7 @@
 class_name Brawler
 extends CharacterBody3D
-## Một người đi đường tách khỏi đám đông (scripts/crowd.gd) khi bị đánh hoặc thấy đánh nhau: đánh trả, bỏ chạy, ngã, ngất, tỉnh dậy rồi về chỗ cũ.
-## Dùng xương và động tác của nhân vật chính, lưới và ảnh của đúng kiểu người đó. Học sinh, trẻ em chỉ bỏ chạy, không bị đánh trúng.
+## Một người đi đường tách khỏi đám đông (scripts/crowd.gd) khi bị đánh, bị xe tông hoặc thấy đánh nhau: đánh trả, bỏ chạy, ngã, ngất, tỉnh dậy rồi về chỗ cũ.
+## Dùng xương và động tác của nhân vật chính, lưới và ảnh của đúng kiểu người đó. Học sinh, trẻ em chỉ bỏ chạy, không bị đánh trúng, không bị xe tông.
 ## Luật chơi (tự đặt) nằm ở các hằng bên dưới.
 
 enum {FIGHT, FLEE, DOWN, HOME}
@@ -14,6 +14,7 @@ const ATTACKS := [["dam_trai", 0.18, 0.55, 5.0, 1.25, false, false, 5.0], ["dam_
 const REACH := 1.25 # m
 const GIVE_UP := 16.0 # m: người chơi chạy xa hơn thì thôi không đuổi
 const NAP := 14.0 # giây nằm ngất
+const CRASH := 0.85 # máu mất khi bị xe tông = (tốc độ m/s - 3)^2 x số này: khoảng 50 km/h trở lên thì ngất. Không ai chết, không máu me.
 const RUN := 5.2
 const STRIDE := {"di": 1.6, "chay_cham": 4.2, "chay": 8.5}
 
@@ -37,6 +38,7 @@ var _calm := 0.0
 var _nap := 0.0
 var _side := 1.0
 var _detour := 0.0
+var _hit_t := 9.0 # giây từ lần bị xe tông gần nhất
 
 
 func setup(c: Crowd, person: Dictionary, p: Player) -> void:
@@ -153,12 +155,7 @@ func _figure() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = s.mesh
 	mi.skin = s.skin
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/crowd_solo.gdshader")
-	mat.set_shader_parameter("atlas", load("res://characters/crowd_%s.webp" % who.kind))
-	mat.set_shader_parameter("shirt", Vector3(who.color.r, who.color.g, who.color.b))
-	mat.set_shader_parameter("uniform_shirt", child)
-	mi.material_override = mat
+	mi.material_override = paint()
 	mi.extra_cull_margin = 0.8
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
@@ -167,6 +164,15 @@ func _figure() -> void:
 	_anim.play("dung")
 	_doll = Ragdoll.new()
 	sk.add_child(_doll)
+
+
+func paint() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/crowd_solo.gdshader")
+	mat.set_shader_parameter("atlas", load("res://characters/crowd_%s.webp" % who.kind))
+	mat.set_shader_parameter("shirt", Vector3(who.color.r, who.color.g, who.color.b))
+	mat.set_shader_parameter("uniform_shirt", child)
+	return mat
 
 
 ## Đội mũ bảo hiểm cho người vừa rời xe máy.
@@ -234,6 +240,7 @@ func _play(clip: String, blend := 0.2, speed := 1.0) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_hit_t += delta
 	if mood == DOWN:
 		_lie(delta)
 		return
@@ -340,16 +347,46 @@ static func _pick(far: float) -> Array:
 	return ATTACKS[0]
 
 
+## Xe lao trúng người đã tách riêng: đang đứng, đang chạy hoặc còn nằm dưới đường.
 func _hit_by_car() -> void:
-	var car := player.riding as Vehicle
-	if car == null or car.planar().length() < 4.5 or car.gap(global_position) > 0.35:
-		return
-	if child: # trẻ em luôn kịp nhảy tránh
-		_push = car.global_basis.x * (4.0 if car.to_local(global_position).x > 0.0 else -4.0)
-		return
-	var v := car.planar()
-	struck(Vehicle.body_blow(v.length()) * 1.5, global_position - v, true)
-	_doll.start(v * 0.8 + Vector3.UP * 2.0, Vector3.UP.cross(v.normalized()) * 3.0, car)
+	for car in crowd.fast:
+		if not is_instance_valid(car) or car == who.get("car") or global_position.distance_squared_to(car.global_position) > 100.0:
+			continue
+		var v := car.planar()
+		if child: # học sinh, trẻ em luôn kịp nhảy tránh
+			if car.gap(global_position) < 0.35:
+				_push = car.global_basis.x * (4.0 if car.to_local(global_position).x > 0.0 else -4.0)
+		elif _hit_t > 0.8 and Crowd.in_way(car, v, global_position):
+			run_over(car, v)
+			return
+
+
+## Bị xe đang chạy với vận tốc `v` tông: đầu xe hất văng tới trước, sườn xe quệt thì ngã sang bên. Càng nhanh càng văng xa, nằm lâu.
+func run_over(car: Vehicle, v: Vector3) -> void:
+	var fast := v.length()
+	var way := v / fast
+	var q := car.to_local(global_position)
+	var half: Vector3 = car.spec.half
+	var side := car.global_basis.x * (1.0 if q.x > 0.0 else -1.0)
+	var graze := not car.fallen and absf(q.x) > half.x - 0.05 and absf(q.z) < half.z - 0.3 # quệt sườn xe
+	var down := _doll.falling
+	var force := fast * (0.45 if graze else 1.0) * (0.8 if car.spec.bike else 1.0)
+	health -= pow(maxf(force - 3.0, 0.0), 2.0) * CRASH
+	_strike = -1.0
+	_calm = 0.0
+	_hit_t = 0.0
+	mood = DOWN
+	_nap = maxf(_nap, NAP if health <= 0.0 else clampf(force * 0.22, 1.0, 3.5))
+	_doll.skip = [get_rid(), player.get_rid()]
+	if down: # đang nằm mà bị cán tiếp: chỉ bị đẩy, lăn đi
+		_doll.start(way * minf(fast * 0.45, 9.0) + side * 1.5 + Vector3.UP * 0.8, Vector3.UP.cross(way) * 3.0, car)
+	else:
+		var go := way * minf(force * randf_range(0.62, 0.8), 16.0) + side * clampf(absf(q.x) * 1.6 + (2.0 if graze else 0.0), 0.0, 3.5)
+		# chân bị cản trước gạt đi nên người ngả về phía xe, quay thêm quanh trục đứng nếu trúng lệch
+		var spin := -Vector3.UP.cross(way) * clampf(force * 0.35, 1.5, 6.0) + Vector3.UP * randf_range(-2.5, 2.5)
+		_doll.start(go + Vector3.UP * clampf(1.0 + force * 0.13, 1.4, 4.2), spin, car)
+	_doll.loose_for = 1.6
+	car.struck_person(global_position + Vector3.UP * 0.8, 0.4 if graze or down else 1.0)
 
 
 ## Nằm dưới đất: chưa ngất thì đứng dậy đánh tiếp hoặc chạy, ngất thì nằm một lúc rồi tỉnh, lảo đảo đi về.
@@ -358,6 +395,9 @@ func _lie(delta: float) -> void:
 	_doll.limp = _nap > 0.0
 	if not _doll.falling:
 		_doll.start(Vector3.ZERO, Vector3.ZERO, null)
+	if _doll.limp and _doll.settled(): # nằm yên rồi thì thôi tính, cho nhẹ máy
+		_hit_by_car()
+		return
 	if not _doll.step(delta, get_world_3d().direct_space_state):
 		velocity = Vector3.ZERO
 		_calm = 0.0
@@ -369,6 +409,7 @@ func _lie(delta: float) -> void:
 		else:
 			mood = FIGHT if randf() < float(BRAVE.get(who.kind, 0.0)) and health > 25.0 else FLEE
 		return
+	_hit_by_car()
 	if _doll.rising:
 		return
 	var at := _doll.centre()
@@ -387,4 +428,4 @@ func _lie(delta: float) -> void:
 
 ## Còn nằm dưới đất và người chơi đã đi xa thì thôi, trả về đám đông.
 func far_off() -> bool:
-	return global_position.distance_to(player.global_position) > 70.0
+	return global_position.distance_to(player.global_position) > (Crowd.RANGES[2] if mood == DOWN else 70.0)

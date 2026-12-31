@@ -749,6 +749,24 @@ func crash(dv: float, at: Vector3, n: Vector3) -> void:
 		p.vitals.knock(pow(dv - CABIN, 2.0) * HURT_CAR * (SafetyGear.SPARE_BELT if belted else 1.0))
 
 
+## Vừa tông một người đi đường ở `at`: xe mất chút đà theo khối lượng, xe máy chậm hẳn và loạng choạng. Xe không hỏng.
+func struck_person(at: Vector3, share := 1.0) -> void:
+	var v := planar()
+	var kg := 60.0 * share
+	var lost := kg / (float(MASS[kind]) + (70.0 if rider else 0.0) + kg)
+	Sounds.play("dam_trung", "DongCo", clampf(v.length() / 14.0, 0.4, 1.0), randf_range(0.7, 0.85))
+	if rider and state == DRIVING:
+		rider.shake(clampf(v.length() * 0.02, 0.05, 0.4))
+	if loose:
+		return
+	_bump(clampf(v.length() * 0.25, 1.0, 5.0))
+	_put(v * (1.0 - lost))
+	if spec.bike:
+		twist = clampf(twist + (1.0 if to_local(at).x < 0.0 else -1.0) * clampf(v.length() * lost * 0.2, 0.1, 0.8), -4.5, 4.5)
+		if rider and state == DRIVING and v.length() * lost > float(spec.get("toss", THROW_BIKE)) * 0.6: # tông thẳng ở tốc độ cao thì chính mình cũng ngã
+			_throw_from_bike(v.length() * lost, -v.normalized())
+
+
 ## Máu mất khi thân người chịu thẳng cú va `dv` m/s: nhẹ thì xước, mạnh thì nặng dần theo bình phương lực đâm.
 static func body_blow(dv: float) -> float:
 	return 1.0 + pow(maxf(dv - 4.0, 0.0), 2.0) * HURT_BIKE
