@@ -75,6 +75,8 @@ func _play() -> void:
 	tree.root.set_disable_input(true) # logo còn che: chưa nhận phím, chuột
 	tree.paused = false
 	await _settle()
+	if game.perf != null:
+		await game.perf.survey() # vài giây, chỉ lần đầu mở mỗi bản mới
 	var left := SHOW - (Time.get_ticks_msec() - _shown) / 1000.0
 	if left > 0.0:
 		await tree.create_timer(left).timeout

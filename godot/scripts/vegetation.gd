@@ -5,8 +5,8 @@ extends Node3D
 
 const CHUNK := 250.0
 ## Tầm (m) của bản gần và bản vừa theo bậc: Thấp / Cân bằng / Cao trên card tích hợp / như trên đã rút một nấc / Cao trên card rời.
-const NEAR_ENDS := [60.0, 80.0, 120.0, 100.0, 420.0]
-const MID_ENDS := [200.0, 300.0, 450.0, 360.0, 1300.0]
+const NEAR_ENDS := [50.0, 65.0, 120.0, 100.0, 420.0]
+const MID_ENDS := [170.0, 230.0, 450.0, 360.0, 1300.0]
 ## Mỗi điểm cây gốc sinh thêm EXTRA cây quanh nó (trong SPREAD m) để tán rừng dày hơn. Vẫn là minh họa.
 const EXTRA := 3
 const SPREAD := 28.0
@@ -34,7 +34,7 @@ var lc_rect := Vector4.ZERO # mép tây, mép bắc (game), rộng, cao (m)
 var blocked := {} # ô 8 m (Vector2i, tọa độ Godot) có nhà hoặc đường
 var dense_count := 0
 var _lods: Array = [[], [], [], []] # các MultiMeshInstance3D theo mức gần, vừa, xa, rất xa
-const THIN_BEGIN := [500.0, 620.0, 1100.0, 800.0, 3000.0] # m: từ đây chỉ vẽ nửa số cây, mỗi cây to hơn một chút
+const THIN_BEGIN := [420.0, 480.0, 1100.0, 800.0, 3000.0] # m: từ đây chỉ vẽ nửa số cây, mỗi cây to hơn một chút
 
 
 ## Bậc cây (Quality._reach): tầm của từng mức chi tiết; bóng cây chỉ từ bản gần và vừa, mức Thấp tắt bóng cây.

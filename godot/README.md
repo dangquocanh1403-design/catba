@@ -1,6 +1,6 @@
 # Cát Bà Life RP – bản đồ Godot 4.7.2
 
-Bản dựng lại bản đồ 3D bằng **Godot 4.7.2 (Forward+)**, dùng lại dữ liệu GIS đã xử lý của bản web
+Bản dựng lại bản đồ 3D bằng **Godot 4.7.2 (kiểu dựng hình Mobile từ v91)**, dùng lại dữ liệu GIS đã xử lý của bản web
 (`../public/data/runtime-map`). Bản web giữ nguyên, không bị đụng tới.
 
 ## Mở và chạy
@@ -37,7 +37,11 @@ Cầu trượt, lối đi, hàng rào (v74): cầu trượt nước cạnh hồ 
 
 Đồ họa (v76): đổi mức bằng F3 hoặc Esc > Đồ họa, game không còn đứng hình lúc đổi. Trước đó mỗi lần đổi mức là đổi kiểu lọc bóng đổ, MSAA và mã shader, Godot phải xóa và dịch lại hơn 200 shader. Từ v76 các thứ đó chọn một lần lúc mở game theo card đồ họa (`Quality.prepare`), đừng đưa chúng trở lại `Quality.apply`. Cả ba mức tự chỉnh độ phân giải dựng hình, kể cả khi đang mở bảng Cài đặt. Trên card tích hợp mức Cao là bản nhẹ (bóng 400 m, không SSAO, tự rút bớt nếu card không kham nổi); SSAO, SSIL, bóng 1500 m chỉ bật khi có card rời. Thử: `tests/check_quality.gd`; ép loại card bằng `--card=weak` hoặc `--card=strong`. FPS còn thấp thì chọn "Thấp".
 
-Tăng tốc mức Cân bằng (v84): xe ở xa vẽ bằng mẫu nhẹ trong `vehicles/xa/` (bản vừa từ 30 m, bản xa từ 75 m; xe máy 20 m và 48 m). Thay hay thêm mẫu xe trong `vehicles/` thì chạy lại `godot --headless --path godot -s res://tools/make-vehicle-lods.gd` rồi `--import`, không thì xe ở xa vẫn là hình cũ. Trên card tích hợp, mức Cân bằng giờ cũng tự rút tầm bóng (180, 140, 110 m), tầm cây khi độ phân giải đã xuống sàn mà vẫn chậm, và tự trả lại khi ra chỗ nhẹ. Đã thử occlusion culling: chỉ bớt 9 % tam giác nên không dùng.
+Tăng tốc mức Cân bằng (v84): xe ở xa vẽ bằng mẫu nhẹ trong `vehicles/xa/` (bản vừa từ 30 m, bản xa từ 75 m; xe máy 20 m và 48 m). Thay hay thêm mẫu xe trong `vehicles/` thì chạy lại `godot --headless --path godot -s res://tools/make-vehicle-lods.gd` rồi `--import`, không thì xe ở xa vẫn là hình cũ. Trên card tích hợp, mức Cân bằng giờ cũng tự rút tầm bóng (180, 140, 110 m), tầm cây khi độ phân giải đã xuống sàn mà vẫn chậm, và tự trả lại khi ra chỗ nhẹ.
+
+Tăng tốc (v91): (1) `project.godot` chạy kiểu dựng hình Mobile, nhẹ hơn Forward+ trên card tích hợp, hình gần như y hệt; máy có card rời muốn thêm SSAO, SSIL thì mở bằng `--rendering-method forward_plus`. (2) Thứ khuất sau núi, sau nhà không vẽ nữa (`scripts/occlusion.gd`): tấm che của núi là `data/che_khuat.res`, **đổi mặt đất thì chạy lại** `godot --headless --path godot -s res://tools/make-occluder.gd` (1 phút), nhà thì tự lấy từ lưới nhà; tắt để so bằng `-- --no-occlusion`. (3) Lưới mặt đất có mức chi tiết tự động (`scripts/mesh_lod.gd`). (4) Độ phân giải thấp nhất của mức Cân bằng là 70 %, chỉ xuống 60 % khi đã rút hết tầm bóng (160, 120, 90 m) và tầm cây.
+
+Nhật ký tốc độ (v91): `scripts/perf_log.gd` ghi mỗi giây một dòng vào `do-fps/fps.txt` trong thư mục game (FPS, thời gian card đồ họa, tam giác, chỗ đứng; dòng K là cú khựng trên 60 ms), và lần đầu mở mỗi bản mới thì đo thử từng thứ vài giây sau logo (dòng DO). Chỉ nằm trên máy, không gửi đi đâu. Đổi số ở `VERSION` mỗi khi muốn đo lại.
 
 Tham số thử nghiệm (Project → Project Settings → Editor → Run → Main Run Args, hoặc dòng lệnh sau `--`):
 `--time=17:30` giờ Việt Nam, `--loc=cat-co-1`, `--at=E,N[,cao]` và `--look=E,N` (UTM 48N).

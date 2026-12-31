@@ -203,7 +203,7 @@ func build(terrain_material: ShaderMaterial, meshes: Array) -> void:
 	for b: Block in list:
 		var mi := MeshInstance3D.new()
 		mi.name = "Xa_%d_%d" % [b.key.x, b.key.y]
-		mi.mesh = _mesh_of([b.made.arrays])
+		mi.mesh = _mesh_of([b.made.arrays], b.made.lods)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = Vector3(x0 + (b.key.x + 0.5) * BLOCK * SIZE, 0.0, -z_top + (b.key.y + 0.5) * BLOCK * SIZE)
 		b.mesh = mi
@@ -216,14 +216,20 @@ func _make_block(b: Block) -> void:
 	var center := Vector3(x0 + (b.key.x + 0.5) * BLOCK * SIZE, 0.0, -z_top + (b.key.y + 0.5) * BLOCK * SIZE)
 	for c in b.chunks:
 		_grid_mesh(c, 4, out, center, 9.0)
-	b.made = {"arrays": out}
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = out[0]
+	arrays[Mesh.ARRAY_NORMAL] = out[1]
+	arrays[Mesh.ARRAY_COLOR] = out[2]
+	arrays[Mesh.ARRAY_INDEX] = out[3]
+	b.made = {"arrays": out, "lods": MeshLod.of(arrays)}
 
 
 static func _new_arrays() -> Array:
 	return [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedInt32Array()]
 
 
-func _mesh_of(parts: Array) -> ArrayMesh:
+func _mesh_of(parts: Array, lods := {}) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for p: Array in parts:
 		if p[3].is_empty():
@@ -234,7 +240,7 @@ func _mesh_of(parts: Array) -> ArrayMesh:
 		arrays[Mesh.ARRAY_NORMAL] = p[1]
 		arrays[Mesh.ARRAY_COLOR] = p[2]
 		arrays[Mesh.ARRAY_INDEX] = p[3]
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 	return mesh
 
