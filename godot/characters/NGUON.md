@@ -50,3 +50,16 @@ Dựng bằng `tools/make-bathers.py`, vẽ bằng `scripts/bathers.gd`. Có 9 k
 # Nguồn động tác chạy, nhảy, ngồi (characters/move.res)
 
 Dựng bằng `tools/make-move-anims.gd`: chạy bước nhỏ, chạy nhanh, nhảy lúc chạy, rơi cao, phanh gấp, lộn người, ngồi, đi khom đều tự đặt cho dự án. Lấy cảm giác di chuyển của GTA V làm mẫu, không dùng tệp hay động tác nào của game đó.
+
+# Nguồn trình tạo nhân vật (male, female, hair, beards, tattoos, accessories, clothing, fabrics, thumbs, animations)
+
+Dựng bằng `tools/nhan_vat/`. Mặt mẫu là mặt chung, không theo người thật nào. Không dùng tệp hay hình của GTA hoặc game khác.
+
+| Phần | Nguồn | Giấy phép |
+|---|---|---|
+| Thân nam, nữ, các nét co giãn, da, mắt, lông mi | MakeHuman / MPFB (makehumancommunity) và gói `legacy-mh_system_CC0.zip` | CC0 1.0 |
+| Phom gốc của áo, quần, đầm, giày, kính, trang sức (sau đó chỉnh phom, làm rủ, nướng nếp lại) | các gói MakeHuman CC0: `legacy-mh_system`, `legacy-dresses_pk1`, `legacy-CC0_Footwear_pk1`, `legacy-Glasses_CC0_pk1`, `legacy-jewelery_pack` | CC0 1.0 |
+| Tóc, râu, lông mày, mũ, nón lá, túi, đồng hồ, khăn, khẩu trang, áo dài, vải và hoa văn | tự dựng trong dự án | của dự án |
+| Một số hình xăm | biểu tượng của game-icons.net (Lorc, Delapouite và những người đóng góp), đã đổi màu, thêm bóng | **CC BY 3.0**, phải giữ dòng ghi công này: https://game-icons.net, https://creativecommons.org/licenses/by/3.0/ |
+| Chữ trong hình xăm | phông chữ mở từ Fontsource | SIL OFL 1.1 |
+| Ngồi ghế, ngồi xuống, đứng dậy, nói chuyện, nhảy múa | Universal Animation Library (Quaternius) | CC0 1.0 |

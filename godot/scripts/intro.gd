@@ -81,6 +81,10 @@ func _play() -> void:
 	if left > 0.0:
 		await tree.create_timer(left).timeout
 	_bar.hide()
+	if not CharStore.has() and game.has_method("edit_person"): # lần đầu chơi: tạo nhân vật rồi mới vào map
+		game.edit_person(true)
+		for i in 3:
+			await tree.process_frame
 	tree.root.set_disable_input(false)
 	await _blend(_page, 0.0, FADE)
 	queue_free()

@@ -7,3 +7,4 @@ dist/
 .DS_Store
 Thumbs.db
 godot/do-fps/
+__pycache__/

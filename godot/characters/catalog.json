@@ -1,0 +1,3051 @@
+{
+ "hinh_xam": [
+  {
+   "anh": "tattoos/rong.webp",
+   "id": "rong",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.13,
+   "ten": "Rồng",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/song_long.webp",
+   "id": "song_long",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.16,
+   "ten": "Song long",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/dau_rong.webp",
+   "id": "dau_rong",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Đầu rồng",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/ho.webp",
+   "id": "ho",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.11,
+   "ten": "Hổ",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/su_tu.webp",
+   "id": "su_tu",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.11,
+   "ten": "Sư tử",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/soi.webp",
+   "id": "soi",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.11,
+   "ten": "Sói hú",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/dai_bang.webp",
+   "id": "dai_bang",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.16,
+   "ten": "Đại bàng",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/qua.webp",
+   "id": "qua",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Quạ",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/en.webp",
+   "id": "en",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.07,
+   "ten": "Chim én",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/oni.webp",
+   "id": "oni",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.11,
+   "ten": "Mặt nạ quỷ",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/samurai.webp",
+   "id": "samurai",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.11,
+   "ten": "Mũ võ sĩ",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/so.webp",
+   "id": "so",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Đầu lâu",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/so_lua.webp",
+   "id": "so_lua",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Đầu lâu lửa",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/hoa_hong.webp",
+   "id": "hoa_hong",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.09,
+   "ten": "Hoa hồng",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/dao_hoa.webp",
+   "id": "dao_hoa",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.12,
+   "ten": "Dao và hoa hồng",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/sen.webp",
+   "id": "sen",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.09,
+   "ten": "Hoa sen",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/sen_mau.webp",
+   "id": "sen_mau",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Hoa ly",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/chuon.webp",
+   "id": "chuon",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.07,
+   "ten": "Chuồn chuồn",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/ran.webp",
+   "id": "ran",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Rắn",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/bo_cap.webp",
+   "id": "bo_cap",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.09,
+   "ten": "Bọ cạp",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/nhen.webp",
+   "id": "nhen",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.08,
+   "ten": "Nhện",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/mang_nhen.webp",
+   "id": "mang_nhen",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.12,
+   "ten": "Mạng nhện",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/bach_tuoc.webp",
+   "id": "bach_tuoc",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.13,
+   "ten": "Bạch tuộc",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/rua.webp",
+   "id": "rua",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Rùa biển",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/cang.webp",
+   "id": "cang",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.08,
+   "ten": "Mỏ neo",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/la_ban.webp",
+   "id": "la_ban",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.09,
+   "ten": "La bàn",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/song.webp",
+   "id": "song",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.11,
+   "ten": "Sóng biển",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/mat_troi.webp",
+   "id": "mat_troi",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Mặt trời",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/trang.webp",
+   "id": "trang",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Trăng và chim",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/canh_tim.webp",
+   "id": "canh_tim",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.12,
+   "ten": "Trái tim có cánh",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/long_vu.webp",
+   "id": "long_vu",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.09,
+   "ten": "Lông vũ",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/vuong_mien.webp",
+   "id": "vuong_mien",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.06,
+   "ten": "Vương miện",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/mat_na.webp",
+   "id": "mat_na",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Mặt nạ thổ dân",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/canh.webp",
+   "id": "canh",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.15,
+   "ten": "Đôi cánh",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/chu_catba.webp",
+   "id": "chu_catba",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.12,
+   "ten": "Chữ Cát Bà",
+   "ti_le": 0.3398,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/chu_giadinh.webp",
+   "id": "chu_giadinh",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.14,
+   "ten": "Chữ Gia Đình",
+   "ti_le": 0.3398,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/chu_me.webp",
+   "id": "chu_me",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.1,
+   "ten": "Chữ Mẹ",
+   "ti_le": 0.3398,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/chu_tudo.webp",
+   "id": "chu_tudo",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.12,
+   "ten": "Chữ Tự Do",
+   "ti_le": 0.3398,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/chu_family.webp",
+   "id": "chu_family",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.13,
+   "ten": "Chữ Family cổ",
+   "ti_le": 0.3398,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/chu_warrior.webp",
+   "id": "chu_warrior",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.15,
+   "ten": "Chữ Warrior cổ",
+   "ti_le": 0.3398,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/mandala.webp",
+   "id": "mandala",
+   "noi": [
+    "tay",
+    "vai",
+    "nguc",
+    "bung",
+    "lung",
+    "co",
+    "chan"
+   ],
+   "rong": 0.13,
+   "ten": "Mandala",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/mandala_lon.webp",
+   "id": "mandala_lon",
+   "noi": [
+    "lung",
+    "nguc",
+    "bung"
+   ],
+   "rong": 0.26,
+   "ten": "Mandala lớn",
+   "ti_le": 1.0,
+   "vong": 0
+  },
+  {
+   "anh": "tattoos/vong_dao.webp",
+   "id": "vong_dao",
+   "noi": [
+    "tay",
+    "chan"
+   ],
+   "rong": 0,
+   "ten": "Vòng hoa văn đảo",
+   "ti_le": 0.3457,
+   "vong": 1
+  },
+  {
+   "anh": "tattoos/vong_thoi.webp",
+   "id": "vong_thoi",
+   "noi": [
+    "tay",
+    "chan"
+   ],
+   "rong": 0,
+   "ten": "Vòng hình thoi",
+   "ti_le": 0.1699,
+   "vong": 1
+  },
+  {
+   "anh": "tattoos/vong_den.webp",
+   "id": "vong_den",
+   "noi": [
+    "tay",
+    "chan"
+   ],
+   "rong": 0,
+   "ten": "Vòng đen",
+   "ti_le": 0.124,
+   "vong": 1
+  },
+  {
+   "anh": "tattoos/day_gai.webp",
+   "id": "day_gai",
+   "noi": [
+    "tay",
+    "chan",
+    "co"
+   ],
+   "rong": 0,
+   "ten": "Dây thép gai",
+   "ti_le": 0.2002,
+   "vong": 1
+  },
+  {
+   "anh": "tattoos/kin_dao.webp",
+   "id": "kin_dao",
+   "noi": [
+    "tay",
+    "chan"
+   ],
+   "rong": 0,
+   "ten": "Kín tay hoa văn đảo",
+   "ti_le": 1.7822,
+   "vong": 1
+  }
+ ],
+ "hoa_van": [
+  {
+   "id": "",
+   "ten": "Trơn"
+  },
+  {
+   "id": "soc_ngang",
+   "o": 0.16,
+   "ten": "Sọc ngang"
+  },
+  {
+   "id": "soc",
+   "o": 0.16,
+   "ten": "Sọc dọc"
+  },
+  {
+   "id": "caro",
+   "o": 0.15,
+   "ten": "Ca rô"
+  },
+  {
+   "id": "cham",
+   "o": 0.16,
+   "ten": "Chấm bi"
+  },
+  {
+   "id": "hoa",
+   "o": 0.26,
+   "ten": "Hoa"
+  },
+  {
+   "id": "sen",
+   "o": 0.3,
+   "ten": "Hoa sen"
+  },
+  {
+   "id": "ran_ri",
+   "o": 0.4,
+   "ten": "Rằn ri"
+  }
+ ],
+ "mat_nam": [
+  {
+   "da": "d8a883",
+   "id": "nam_1",
+   "mat": "3a2010",
+   "may": "may_01",
+   "net": {
+    "mat_to": 0.1,
+    "may_xech": -0.35
+   },
+   "ten": "Hải"
+  },
+  {
+   "da": "c48f68",
+   "id": "nam_2",
+   "mat": "2c180c",
+   "may": "may_09",
+   "net": {
+    "cam_rong": 0.3,
+    "ham_rong": 0.35,
+    "mat_mo": -0.25,
+    "mat_vuong": 0.45,
+    "may_cao": -0.2,
+    "may_xech": -0.2,
+    "moi_duoi": 0.15,
+    "mui_rong": 0.25
+   },
+   "ten": "Long"
+  },
+  {
+   "da": "e3b793",
+   "id": "nam_3",
+   "mat": "4a2a16",
+   "may": "may_10",
+   "net": {
+    "cam_nhon": 0.25,
+    "go_ma": -0.2,
+    "ma_day": -0.25,
+    "mat_to": 0.3,
+    "mat_trai_xoan": 0.6,
+    "mieng_rong": -0.15,
+    "mui_cao": 0.35,
+    "mui_rong": -0.25
+   },
+   "ten": "Minh"
+  },
+  {
+   "da": "d2a07a",
+   "id": "nam_4",
+   "mat": "3a2010",
+   "may": "may_12",
+   "net": {
+    "cam_dai": 0.3,
+    "go_ma": 0.45,
+    "ham_ha": 0.2,
+    "khoe_mieng": 0.1,
+    "ma_day": -0.4,
+    "mat_dai": 0.4,
+    "may_cao": -0.25,
+    "may_xech": -0.25,
+    "mui_dai": 0.25,
+    "mui_gu": 0.2
+   },
+   "ten": "Tuấn"
+  },
+  {
+   "da": "b57f58",
+   "id": "nam_5",
+   "mat": "26150a",
+   "may": "may_09",
+   "net": {
+    "canh_mui": 0.35,
+    "ma_day": 0.5,
+    "mat_mo": -0.2,
+    "mat_tron": 0.6,
+    "may_xech": -0.3,
+    "moi_duoi": 0.3,
+    "moi_tren": 0.25,
+    "mui_rong": 0.4,
+    "tai_to": 0.2
+   },
+   "ten": "Bình"
+  },
+  {
+   "da": "dcae88",
+   "id": "nam_6",
+   "mat": "35200f",
+   "may": "may_01",
+   "net": {
+    "cam_nho": 0.2,
+    "go_ma": 0.4,
+    "mat_kim_cuong": 0.5,
+    "mat_xech": 0.35,
+    "may_xech": -0.15,
+    "mi_lot": -0.4,
+    "moi_tren": -0.2,
+    "mui_cao": 0.2,
+    "thai_duong": -0.2
+   },
+   "ten": "Khang"
+  },
+  {
+   "da": "a87350",
+   "id": "nam_7",
+   "mat": "24140a",
+   "may": "may_12",
+   "net": {
+    "cam_che": 0.3,
+    "cam_rong": 0.45,
+    "ham_rong": 0.5,
+    "may_cao": -0.35,
+    "may_nho": 0.35,
+    "may_xech": -0.2,
+    "mui_gu": 0.25,
+    "mui_rong": 0.35,
+    "tran_cao": 0.2,
+    "tuoi": 0.35
+   },
+   "ten": "Sơn"
+  },
+  {
+   "da": "dfb28e",
+   "id": "nam_8",
+   "mat": "5a3a20",
+   "may": "may_10",
+   "net": {
+    "cam_nhon": 0.35,
+    "dau_mui": -0.2,
+    "ma_cao": 0.25,
+    "mat_cach": 0.15,
+    "mat_to": 0.4,
+    "mat_trai_tim": 0.5,
+    "mieng_rong": -0.1,
+    "mui_chop": -0.2
+   },
+   "ten": "Phúc"
+  },
+  {
+   "da": "e0b697",
+   "id": "nam_9",
+   "mat": "4b6b7a",
+   "may": "may_01",
+   "net": {
+    "cam_rong": 0.2,
+    "goc_au": 0.8,
+    "ham_rong": 0.2,
+    "may_xech": -0.3,
+    "mui_cao": 0.3,
+    "mui_dai": 0.2
+   },
+   "ten": "Anton"
+  },
+  {
+   "da": "6b4430",
+   "id": "nam_10",
+   "mat": "20120a",
+   "may": "may_09",
+   "net": {
+    "goc_phi": 0.9,
+    "ham_rong": 0.2,
+    "may_xech": -0.25,
+    "moi_duoi": 0.2,
+    "moi_tren": 0.2
+   },
+   "ten": "Marcus"
+  }
+ ],
+ "mat_nu": [
+  {
+   "da": "dcb08c",
+   "id": "nu_1",
+   "mat": "3a2010",
+   "may": "may_06",
+   "net": {
+    "mat_to": 0.2,
+    "mat_trai_xoan": 0.3,
+    "moi_duoi": 0.15
+   },
+   "ten": "Lan"
+  },
+  {
+   "da": "e4bc9b",
+   "id": "nu_2",
+   "mat": "4a2a16",
+   "may": "may_06",
+   "net": {
+    "cam_nhon": 0.35,
+    "mat_to": 0.45,
+    "mat_trai_tim": 0.5,
+    "mieng_rong": -0.2,
+    "moi_duoi": 0.25,
+    "moi_tren": 0.2,
+    "mui_cao": 0.2,
+    "mui_rong": -0.25
+   },
+   "ten": "Mai"
+  },
+  {
+   "da": "d6a680",
+   "id": "nu_3",
+   "mat": "35200f",
+   "may": "may_01",
+   "net": {
+    "go_ma": 0.35,
+    "ham_rong": -0.2,
+    "khoe_mieng": 0.2,
+    "ma_day": -0.35,
+    "mat_dai": 0.3,
+    "mat_xech": 0.35,
+    "mui_cao": 0.35,
+    "mui_dai": 0.15
+   },
+   "ten": "Ngọc"
+  },
+  {
+   "da": "cf9d78",
+   "id": "nu_4",
+   "mat": "2c180c",
+   "may": "may_10",
+   "net": {
+    "canh_mui": 0.15,
+    "khoe_mieng": 0.25,
+    "ma_day": 0.45,
+    "mat_to": 0.15,
+    "mat_tron": 0.6,
+    "moi_duoi": 0.3,
+    "mui_rong": 0.2
+   },
+   "ten": "Hoa"
+  },
+  {
+   "da": "d9aa84",
+   "id": "nu_5",
+   "mat": "3a2010",
+   "may": "may_05",
+   "net": {
+    "cam_nho": 0.2,
+    "go_ma": 0.3,
+    "mat_kim_cuong": 0.45,
+    "mat_xech": 0.25,
+    "mi_lot": -0.4,
+    "mui_chop": -0.2
+   },
+   "ten": "Thảo"
+  },
+  {
+   "da": "dfb592",
+   "id": "nu_6",
+   "mat": "5a3a20",
+   "may": "may_11",
+   "net": {
+    "cam_rong": 0.15,
+    "ham_rong": 0.2,
+    "mat_cach": 0.2,
+    "mat_vuong": 0.25,
+    "mieng_rong": 0.25,
+    "moi_duoi": 0.35,
+    "moi_tren": 0.3,
+    "mui_rong": -0.1
+   },
+   "ten": "Trang"
+  },
+  {
+   "da": "c08a63",
+   "id": "nu_7",
+   "mat": "26150a",
+   "may": "may_06",
+   "net": {
+    "go_ma": 0.2,
+    "khoe_mieng": -0.1,
+    "ma_day": 0.1,
+    "mat_mo": -0.2,
+    "mui_rong": 0.25,
+    "tuoi": 0.4
+   },
+   "ten": "Hạnh"
+  },
+  {
+   "da": "e8c2a4",
+   "id": "nu_8",
+   "mat": "4a2a16",
+   "may": "may_10",
+   "net": {
+    "bong_mat": 0.2,
+    "dau_mui": -0.2,
+    "mat_to": 0.55,
+    "mat_trai_xoan": 0.6,
+    "mieng_rong": -0.3,
+    "moi_tren": 0.15,
+    "mui_cao": 0.15,
+    "tran_cao": 0.15
+   },
+   "ten": "Linh"
+  },
+  {
+   "da": "e6bfa2",
+   "id": "nu_9",
+   "mat": "5b7f8c",
+   "may": "may_01",
+   "net": {
+    "go_ma": 0.25,
+    "goc_au": 0.8,
+    "mat_to": 0.2,
+    "mui_cao": 0.25
+   },
+   "ten": "Emma"
+  },
+  {
+   "da": "754b34",
+   "id": "nu_10",
+   "mat": "20120a",
+   "may": "may_05",
+   "net": {
+    "go_ma": 0.25,
+    "goc_phi": 0.9,
+    "moi_duoi": 0.2,
+    "moi_tren": 0.2
+   },
+   "ten": "Naomi"
+  }
+ ],
+ "may": [
+  {
+   "anh": "hair/brows/may_01.webp",
+   "id": "may_01",
+   "ten": "Kiểu 1",
+   "tep": "hair/brows/%s/may_01.glb"
+  },
+  {
+   "anh": "hair/brows/may_02.webp",
+   "id": "may_02",
+   "ten": "Kiểu 2",
+   "tep": "hair/brows/%s/may_02.glb"
+  },
+  {
+   "anh": "hair/brows/may_03.webp",
+   "id": "may_03",
+   "ten": "Kiểu 3",
+   "tep": "hair/brows/%s/may_03.glb"
+  },
+  {
+   "anh": "hair/brows/may_04.webp",
+   "id": "may_04",
+   "ten": "Kiểu 4",
+   "tep": "hair/brows/%s/may_04.glb"
+  },
+  {
+   "anh": "hair/brows/may_05.webp",
+   "id": "may_05",
+   "ten": "Kiểu 5",
+   "tep": "hair/brows/%s/may_05.glb"
+  },
+  {
+   "anh": "hair/brows/may_06.webp",
+   "id": "may_06",
+   "ten": "Kiểu 6",
+   "tep": "hair/brows/%s/may_06.glb"
+  },
+  {
+   "anh": "hair/brows/may_07.webp",
+   "id": "may_07",
+   "ten": "Kiểu 7",
+   "tep": "hair/brows/%s/may_07.glb"
+  },
+  {
+   "anh": "hair/brows/may_08.webp",
+   "id": "may_08",
+   "ten": "Kiểu 8",
+   "tep": "hair/brows/%s/may_08.glb"
+  },
+  {
+   "anh": "hair/brows/may_09.webp",
+   "id": "may_09",
+   "ten": "Kiểu 9",
+   "tep": "hair/brows/%s/may_09.glb"
+  },
+  {
+   "anh": "hair/brows/may_10.webp",
+   "id": "may_10",
+   "ten": "Kiểu 10",
+   "tep": "hair/brows/%s/may_10.glb"
+  },
+  {
+   "anh": "hair/brows/may_11.webp",
+   "id": "may_11",
+   "ten": "Kiểu 11",
+   "tep": "hair/brows/%s/may_11.glb"
+  },
+  {
+   "anh": "hair/brows/may_12.webp",
+   "id": "may_12",
+   "ten": "Kiểu 12",
+   "tep": "hair/brows/%s/may_12.glb"
+  }
+ ],
+ "nhom_phu_kien": [
+  {
+   "id": "mu",
+   "ten": "Mũ, tai nghe"
+  },
+  {
+   "id": "kinh",
+   "ten": "Kính"
+  },
+  {
+   "id": "tai",
+   "ten": "Khuyên tai"
+  },
+  {
+   "id": "khau_trang",
+   "ten": "Khẩu trang"
+  },
+  {
+   "id": "day_co",
+   "ten": "Dây chuyền"
+  },
+  {
+   "id": "mat_day",
+   "ten": "Mặt dây chuyền"
+  },
+  {
+   "id": "dong_ho",
+   "ten": "Đồng hồ"
+  },
+  {
+   "id": "vong_tay",
+   "ten": "Vòng tay"
+  },
+  {
+   "id": "nhan",
+   "ten": "Nhẫn"
+  },
+  {
+   "id": "tui",
+   "ten": "Túi, ba lô"
+  },
+  {
+   "id": "khan",
+   "ten": "Khăn"
+  }
+ ],
+ "nhom_quan_ao": [
+  {
+   "id": "ao",
+   "ten": "Áo"
+  },
+  {
+   "id": "quan",
+   "ten": "Quần, váy"
+  },
+  {
+   "id": "dam",
+   "ten": "Đầm, áo dài, bộ liền"
+  },
+  {
+   "id": "giay",
+   "ten": "Giày, dép"
+  }
+ ],
+ "pk_day_co": [
+  {
+   "dau": false,
+   "id": "day_manh",
+   "mau": "d9b25a",
+   "ten": "Dây chuyền mảnh",
+   "tep": "accessories/%s/day_manh.glb"
+  },
+  {
+   "dau": false,
+   "id": "day_xich",
+   "mau": "e0b84f",
+   "ten": "Dây xích to bản",
+   "tep": "accessories/%s/day_xich.glb"
+  },
+  {
+   "dau": false,
+   "id": "day_da",
+   "mau": "2a1c14",
+   "ten": "Dây da",
+   "tep": "accessories/%s/day_da.glb"
+  },
+  {
+   "dau": false,
+   "id": "vong_ngoc",
+   "mau": "",
+   "ten": "Vòng ngọc trai",
+   "tep": "accessories/%s/vong_ngoc.glb"
+  },
+  {
+   "dau": false,
+   "id": "vong_om",
+   "mau": "17181a",
+   "ten": "Vòng ôm cổ",
+   "tep": "accessories/%s/vong_om.glb"
+  }
+ ],
+ "pk_dong_ho": [
+  {
+   "dau": false,
+   "id": "dh_thep",
+   "mau": "c9ccd1",
+   "ten": "Đồng hồ dây thép",
+   "tep": "accessories/%s/dh_thep.glb"
+  },
+  {
+   "dau": false,
+   "id": "dh_da",
+   "mau": "4a2a18",
+   "ten": "Đồng hồ dây da",
+   "tep": "accessories/%s/dh_da.glb"
+  },
+  {
+   "dau": false,
+   "id": "dh_the_thao",
+   "mau": "1b1c1e",
+   "ten": "Đồng hồ thể thao",
+   "tep": "accessories/%s/dh_the_thao.glb"
+  },
+  {
+   "dau": false,
+   "id": "dh_thong_minh",
+   "mau": "1b1c1e",
+   "ten": "Đồng hồ thông minh",
+   "tep": "accessories/%s/dh_thong_minh.glb"
+  }
+ ],
+ "pk_khan": [
+  {
+   "dau": false,
+   "id": "khan_len",
+   "mau": "7a2e2e",
+   "ten": "Khăn len",
+   "tep": "accessories/%s/khan_len.glb"
+  }
+ ],
+ "pk_khau_trang": [
+  {
+   "dau": false,
+   "id": "kt_y_te",
+   "mau": "8fc1d8",
+   "ten": "Khẩu trang y tế",
+   "tep": "accessories/%s/kt_y_te.glb"
+  },
+  {
+   "dau": false,
+   "id": "kt_vai",
+   "mau": "1c1d20",
+   "ten": "Khẩu trang vải",
+   "tep": "accessories/%s/kt_vai.glb"
+  }
+ ],
+ "pk_kinh": [
+  {
+   "dau": false,
+   "id": "can_vuong",
+   "mau": "17181a",
+   "ten": "Kính cận gọng nhựa",
+   "tep": "accessories/%s/can_vuong.glb"
+  },
+  {
+   "dau": false,
+   "id": "can_tron",
+   "mau": "b08d4a",
+   "ten": "Kính cận gọng tròn",
+   "tep": "accessories/%s/can_tron.glb"
+  },
+  {
+   "dau": false,
+   "id": "ram_phi_cong",
+   "mau": "c9a75a",
+   "ten": "Kính râm phi công",
+   "tep": "accessories/%s/ram_phi_cong.glb"
+  },
+  {
+   "dau": false,
+   "id": "ram_vuong",
+   "mau": "141416",
+   "ten": "Kính râm gọng vuông",
+   "tep": "accessories/%s/ram_vuong.glb"
+  },
+  {
+   "dau": false,
+   "id": "ram_mat_meo",
+   "mau": "5a1420",
+   "ten": "Kính râm mắt mèo",
+   "tep": "accessories/%s/ram_mat_meo.glb"
+  },
+  {
+   "dau": false,
+   "id": "the_thao",
+   "mau": "c0392b",
+   "ten": "Kính thể thao",
+   "tep": "accessories/%s/the_thao.glb"
+  }
+ ],
+ "pk_mat_day": [
+  {
+   "dau": false,
+   "id": "thanh_gia",
+   "mau": "d9b25a",
+   "ten": "Mặt thánh giá",
+   "tep": "accessories/%s/thanh_gia.glb"
+  },
+  {
+   "dau": false,
+   "id": "trai_tim",
+   "mau": "c9303a",
+   "ten": "Mặt trái tim",
+   "tep": "accessories/%s/trai_tim.glb"
+  },
+  {
+   "dau": false,
+   "id": "the_bai",
+   "mau": "c8ccd2",
+   "ten": "Thẻ bài",
+   "tep": "accessories/%s/the_bai.glb"
+  },
+  {
+   "dau": false,
+   "id": "mat_ngoc",
+   "mau": "3f8f63",
+   "ten": "Mặt ngọc bội",
+   "tep": "accessories/%s/mat_ngoc.glb"
+  },
+  {
+   "dau": false,
+   "id": "mat_tron",
+   "mau": "d9b25a",
+   "ten": "Mặt tròn chạm nổi",
+   "tep": "accessories/%s/mat_tron.glb"
+  },
+  {
+   "dau": false,
+   "id": "nanh",
+   "mau": "ece3cf",
+   "ten": "Mặt nanh thú",
+   "tep": "accessories/%s/nanh.glb"
+  }
+ ],
+ "pk_mu": [
+  {
+   "dau": true,
+   "ep": 1,
+   "id": "luoi_trai",
+   "mau": "1d2c4a",
+   "ten": "Mũ lưỡi trai",
+   "tep": "accessories/%s/luoi_trai.glb"
+  },
+  {
+   "dau": true,
+   "ep": 1,
+   "id": "luoi_trai_nguoc",
+   "mau": "7a1f22",
+   "ten": "Mũ lưỡi trai đội ngược",
+   "tep": "accessories/%s/luoi_trai_nguoc.glb"
+  },
+  {
+   "dau": true,
+   "ep": 1,
+   "id": "len",
+   "mau": "3a3f45",
+   "ten": "Mũ len",
+   "tep": "accessories/%s/len.glb"
+  },
+  {
+   "dau": true,
+   "ep": 1,
+   "id": "tai_beo",
+   "mau": "b9ad8f",
+   "ten": "Mũ tai bèo",
+   "tep": "accessories/%s/tai_beo.glb"
+  },
+  {
+   "dau": true,
+   "ep": 1,
+   "id": "non_la",
+   "mau": "",
+   "ten": "Nón lá",
+   "tep": "accessories/%s/non_la.glb"
+  },
+  {
+   "dau": true,
+   "ep": 1,
+   "id": "phot",
+   "mau": "3b3430",
+   "ten": "Mũ phớt",
+   "tep": "accessories/%s/phot.glb"
+  },
+  {
+   "dau": true,
+   "id": "tai_nghe",
+   "mau": "d8d8da",
+   "ten": "Tai nghe chụp",
+   "tep": "accessories/%s/tai_nghe.glb"
+  }
+ ],
+ "pk_nhan": [
+  {
+   "dau": false,
+   "id": "nhan_tron",
+   "mau": "d9b25a",
+   "ten": "Nhẫn trơn",
+   "tep": "accessories/%s/nhan_tron.glb"
+  },
+  {
+   "dau": false,
+   "id": "nhan_da_quy",
+   "mau": "d8dade",
+   "ten": "Nhẫn đính đá",
+   "tep": "accessories/%s/nhan_da_quy.glb"
+  },
+  {
+   "dau": false,
+   "id": "nhan_mat",
+   "mau": "c9ccd1",
+   "ten": "Nhẫn mặt to",
+   "tep": "accessories/%s/nhan_mat.glb"
+  },
+  {
+   "dau": false,
+   "id": "nhan_nhieu",
+   "mau": "c9ccd1",
+   "ten": "Bộ nhẫn hai tay",
+   "tep": "accessories/%s/nhan_nhieu.glb"
+  }
+ ],
+ "pk_tai": [
+  {
+   "dau": false,
+   "id": "khuyen_tron",
+   "mau": "d9b25a",
+   "ten": "Khuyên tròn",
+   "tep": "accessories/%s/khuyen_tron.glb"
+  },
+  {
+   "dau": false,
+   "id": "nu_da",
+   "mau": "d8dade",
+   "ten": "Nụ đính đá",
+   "tep": "accessories/%s/nu_da.glb"
+  },
+  {
+   "dau": false,
+   "id": "ngoc_trai",
+   "mau": "",
+   "ten": "Khuyên ngọc trai",
+   "tep": "accessories/%s/ngoc_trai.glb"
+  },
+  {
+   "dau": false,
+   "id": "khuyen_dai",
+   "mau": "d9b25a",
+   "ten": "Khuyên dài",
+   "tep": "accessories/%s/khuyen_dai.glb"
+  }
+ ],
+ "pk_tui": [
+  {
+   "dau": false,
+   "id": "tui_cheo",
+   "mau": "2b2c30",
+   "ten": "Túi đeo chéo",
+   "tep": "accessories/%s/tui_cheo.glb"
+  },
+  {
+   "dau": false,
+   "id": "tui_da",
+   "mau": "6b3f22",
+   "ten": "Túi da đeo vai",
+   "tep": "accessories/%s/tui_da.glb"
+  },
+  {
+   "dau": false,
+   "id": "tui_nguc",
+   "mau": "34393f",
+   "ten": "Túi đeo ngực",
+   "tep": "accessories/%s/tui_nguc.glb"
+  },
+  {
+   "dau": false,
+   "id": "ba_lo",
+   "mau": "2f4a3a",
+   "ten": "Ba lô",
+   "tep": "accessories/%s/ba_lo.glb"
+  }
+ ],
+ "pk_vong_tay": [
+  {
+   "dau": false,
+   "id": "vong_vang",
+   "mau": "d9b25a",
+   "ten": "Vòng kim loại",
+   "tep": "accessories/%s/vong_vang.glb"
+  },
+  {
+   "dau": false,
+   "id": "vong_ban_rong",
+   "mau": "c9ccd1",
+   "ten": "Vòng bản rộng",
+   "tep": "accessories/%s/vong_ban_rong.glb"
+  },
+  {
+   "dau": false,
+   "id": "vong_xich",
+   "mau": "c9ccd1",
+   "ten": "Vòng tay xích",
+   "tep": "accessories/%s/vong_xich.glb"
+  },
+  {
+   "dau": false,
+   "id": "vong_da",
+   "mau": "3a2416",
+   "ten": "Vòng da bện",
+   "tep": "accessories/%s/vong_da.glb"
+  },
+  {
+   "dau": false,
+   "id": "vong_hat",
+   "mau": "5a3420",
+   "ten": "Vòng hạt gỗ",
+   "tep": "accessories/%s/vong_hat.glb"
+  }
+ ],
+ "qa_ao_nam": [
+  {
+   "bong": "clothing/male/ao_phong_ao.webp",
+   "che": "clothing/male/che_ao_phong.png",
+   "day": 0.36,
+   "gau": [
+    0.892,
+    0.908
+   ],
+   "hoa": 1,
+   "id": "ao_phong",
+   "mau": "d9d8d3",
+   "nep": "clothing/male/ao_phong_n.webp",
+   "ten": "Áo phông",
+   "tep": "clothing/male/ao_phong.glb"
+  },
+  {
+   "bong": "clothing/male/ao_dai_tay_ao.webp",
+   "che": "clothing/male/che_ao_dai_tay.png",
+   "day": 0.36,
+   "gau": [
+    0.849,
+    0.858
+   ],
+   "hoa": 1,
+   "id": "ao_dai_tay",
+   "mau": "2b3a55",
+   "nep": "clothing/male/ao_dai_tay_n.webp",
+   "ten": "Áo thun dài tay",
+   "tep": "clothing/male/ao_dai_tay.glb"
+  },
+  {
+   "bong": "clothing/male/ba_lo_ao.webp",
+   "che": "clothing/male/che_ba_lo.png",
+   "day": 0.36,
+   "gau": [
+    0.906,
+    0.92
+   ],
+   "hoa": 1,
+   "id": "ba_lo",
+   "mau": "d4d4d0",
+   "nep": "clothing/male/ba_lo_n.webp",
+   "ten": "Áo ba lỗ",
+   "tep": "clothing/male/ba_lo.glb"
+  },
+  {
+   "bong": "clothing/male/so_mi_ao.webp",
+   "che": "clothing/male/che_so_mi.png",
+   "day": 0.36,
+   "gau": [
+    0.86,
+    0.867
+   ],
+   "hoa": 1,
+   "id": "so_mi",
+   "mau": "c9d3e0",
+   "nep": "clothing/male/so_mi_n.webp",
+   "ten": "Sơ mi",
+   "tep": "clothing/male/so_mi.glb"
+  },
+  {
+   "bong": "clothing/male/so_mi_ngan_ao.webp",
+   "che": "clothing/male/che_so_mi_ngan.png",
+   "day": 0.36,
+   "gau": [
+    0.856,
+    0.863
+   ],
+   "hoa": 1,
+   "hoa_san": "hoa",
+   "id": "so_mi_ngan",
+   "mau": "2f6f73",
+   "nep": "clothing/male/so_mi_ngan_n.webp",
+   "ten": "Sơ mi ngắn tay",
+   "tep": "clothing/male/so_mi_ngan.glb"
+  },
+  {
+   "bong": "clothing/male/polo_ao.webp",
+   "che": "clothing/male/che_polo.png",
+   "day": 0.36,
+   "gau": [
+    0.906,
+    0.92
+   ],
+   "hoa": 1,
+   "id": "polo",
+   "mau": "1f4d3a",
+   "nep": "clothing/male/polo_n.webp",
+   "ten": "Áo polo",
+   "tep": "clothing/male/polo.glb"
+  },
+  {
+   "bong": "clothing/male/hoodie_ao.webp",
+   "che": "clothing/male/che_hoodie.png",
+   "day": 0.6,
+   "gau": [
+    0.832,
+    0.851
+   ],
+   "hoa": 1,
+   "id": "hoodie",
+   "mau": "5b6068",
+   "nep": "clothing/male/hoodie_n.webp",
+   "ten": "Áo hoodie",
+   "tep": "clothing/male/hoodie.glb"
+  },
+  {
+   "bong": "clothing/male/ao_len_ao.webp",
+   "che": "clothing/male/che_ao_len.png",
+   "day": 0.35,
+   "gau": [
+    0.85,
+    0.864
+   ],
+   "hoa": 1,
+   "id": "ao_len",
+   "mau": "b98f5a",
+   "nep": "clothing/male/ao_len_n.webp",
+   "ten": "Áo len",
+   "tep": "clothing/male/ao_len.glb"
+  },
+  {
+   "bong": "clothing/male/bomber_ao.webp",
+   "che": "clothing/male/che_bomber.png",
+   "day": 0.7,
+   "gau": [
+    0.809,
+    0.833
+   ],
+   "id": "bomber",
+   "mau": "2c3326",
+   "nep": "clothing/male/bomber_n.webp",
+   "ten": "Áo khoác bomber",
+   "tep": "clothing/male/bomber.glb"
+  },
+  {
+   "bong": "clothing/male/ao_gio_ao.webp",
+   "che": "clothing/male/che_ao_gio.png",
+   "day": 0.6,
+   "gau": [
+    0.816,
+    0.84
+   ],
+   "hoa": 1,
+   "id": "ao_gio",
+   "mau": "1f5f9e",
+   "nep": "clothing/male/ao_gio_n.webp",
+   "ten": "Áo gió thể thao",
+   "tep": "clothing/male/ao_gio.glb"
+  },
+  {
+   "anh": "clothing/male/ao_khoac_mau.webp",
+   "bong": "clothing/male/ao_khoac_ao.webp",
+   "che": "clothing/male/che_ao_khoac.png",
+   "day": 0.7,
+   "gau": [
+    0.873,
+    0.923
+   ],
+   "id": "ao_khoac",
+   "mau": "5c5f4c",
+   "nep": "clothing/male/ao_khoac_n.webp",
+   "ten": "Áo khoác kaki",
+   "tep": "clothing/male/ao_khoac.glb"
+  },
+  {
+   "anh": "clothing/male/vest_mau.webp",
+   "bong": "clothing/male/vest_ao.webp",
+   "che": "clothing/male/che_vest.png",
+   "day": 0.7,
+   "gau": [
+    0.854,
+    1.01
+   ],
+   "id": "vest",
+   "mau": "2a2d36",
+   "nep": "clothing/male/vest_n.webp",
+   "ten": "Áo vest",
+   "tep": "clothing/male/vest.glb"
+  },
+  {
+   "bong": "clothing/male/ao_the_thao_ao.webp",
+   "che": "clothing/male/che_ao_the_thao.png",
+   "day": 0.36,
+   "gau": [
+    0.885,
+    0.902
+   ],
+   "hoa": 1,
+   "hoa_san": "soc",
+   "id": "ao_the_thao",
+   "mau": "b3261e",
+   "nep": "clothing/male/ao_the_thao_n.webp",
+   "ten": "Áo thể thao",
+   "tep": "clothing/male/ao_the_thao.glb"
+  }
+ ],
+ "qa_ao_nu": [
+  {
+   "bong": "clothing/female/ao_phong_ao.webp",
+   "che": "clothing/female/che_ao_phong.png",
+   "day": 0.36,
+   "gau": [
+    0.836,
+    0.86
+   ],
+   "hoa": 1,
+   "id": "ao_phong",
+   "mau": "d9d8d3",
+   "nep": "clothing/female/ao_phong_n.webp",
+   "ten": "Áo phông",
+   "tep": "clothing/female/ao_phong.glb"
+  },
+  {
+   "bong": "clothing/female/ao_dai_tay_ao.webp",
+   "che": "clothing/female/che_ao_dai_tay.png",
+   "day": 0.36,
+   "gau": [
+    0.744,
+    0.774
+   ],
+   "hoa": 1,
+   "id": "ao_dai_tay",
+   "mau": "2b3a55",
+   "nep": "clothing/female/ao_dai_tay_n.webp",
+   "ten": "Áo thun dài tay",
+   "tep": "clothing/female/ao_dai_tay.glb"
+  },
+  {
+   "bong": "clothing/female/so_mi_ao.webp",
+   "che": "clothing/female/che_so_mi.png",
+   "day": 0.36,
+   "gau": [
+    0.755,
+    0.786
+   ],
+   "hoa": 1,
+   "id": "so_mi",
+   "mau": "c9d3e0",
+   "nep": "clothing/female/so_mi_n.webp",
+   "ten": "Sơ mi",
+   "tep": "clothing/female/so_mi.glb"
+  },
+  {
+   "bong": "clothing/female/so_mi_ngan_ao.webp",
+   "che": "clothing/female/che_so_mi_ngan.png",
+   "day": 0.36,
+   "gau": [
+    0.752,
+    0.781
+   ],
+   "hoa": 1,
+   "hoa_san": "hoa",
+   "id": "so_mi_ngan",
+   "mau": "2f6f73",
+   "nep": "clothing/female/so_mi_ngan_n.webp",
+   "ten": "Sơ mi ngắn tay",
+   "tep": "clothing/female/so_mi_ngan.glb"
+  },
+  {
+   "bong": "clothing/female/polo_ao.webp",
+   "che": "clothing/female/che_polo.png",
+   "day": 0.36,
+   "gau": [
+    0.847,
+    0.873
+   ],
+   "hoa": 1,
+   "id": "polo",
+   "mau": "1f4d3a",
+   "nep": "clothing/female/polo_n.webp",
+   "ten": "Áo polo",
+   "tep": "clothing/female/polo.glb"
+  },
+  {
+   "bong": "clothing/female/hoodie_ao.webp",
+   "che": "clothing/female/che_hoodie.png",
+   "day": 0.6,
+   "gau": [
+    0.731,
+    0.764
+   ],
+   "hoa": 1,
+   "id": "hoodie",
+   "mau": "5b6068",
+   "nep": "clothing/female/hoodie_n.webp",
+   "ten": "Áo hoodie",
+   "tep": "clothing/female/hoodie.glb"
+  },
+  {
+   "bong": "clothing/female/ao_len_ao.webp",
+   "che": "clothing/female/che_ao_len.png",
+   "day": 0.35,
+   "gau": [
+    0.746,
+    0.778
+   ],
+   "hoa": 1,
+   "id": "ao_len",
+   "mau": "b98f5a",
+   "nep": "clothing/female/ao_len_n.webp",
+   "ten": "Áo len",
+   "tep": "clothing/female/ao_len.glb"
+  },
+  {
+   "bong": "clothing/female/bomber_ao.webp",
+   "che": "clothing/female/che_bomber.png",
+   "day": 0.7,
+   "gau": [
+    0.707,
+    0.743
+   ],
+   "id": "bomber",
+   "mau": "2c3326",
+   "nep": "clothing/female/bomber_n.webp",
+   "ten": "Áo khoác bomber",
+   "tep": "clothing/female/bomber.glb"
+  },
+  {
+   "bong": "clothing/female/ao_gio_ao.webp",
+   "che": "clothing/female/che_ao_gio.png",
+   "day": 0.6,
+   "gau": [
+    0.715,
+    0.748
+   ],
+   "hoa": 1,
+   "id": "ao_gio",
+   "mau": "1f5f9e",
+   "nep": "clothing/female/ao_gio_n.webp",
+   "ten": "Áo gió thể thao",
+   "tep": "clothing/female/ao_gio.glb"
+  },
+  {
+   "anh": "clothing/female/ao_khoac_mau.webp",
+   "bong": "clothing/female/ao_khoac_ao.webp",
+   "che": "clothing/female/che_ao_khoac.png",
+   "day": 0.7,
+   "gau": [
+    0.771,
+    0.821
+   ],
+   "id": "ao_khoac",
+   "mau": "5c5f4c",
+   "nep": "clothing/female/ao_khoac_n.webp",
+   "ten": "Áo khoác kaki",
+   "tep": "clothing/female/ao_khoac.glb"
+  },
+  {
+   "anh": "clothing/female/vest_mau.webp",
+   "bong": "clothing/female/vest_ao.webp",
+   "che": "clothing/female/che_vest.png",
+   "day": 0.7,
+   "gau": [
+    0.76,
+    0.903
+   ],
+   "id": "vest",
+   "mau": "2a2d36",
+   "nep": "clothing/female/vest_n.webp",
+   "ten": "Áo vest",
+   "tep": "clothing/female/vest.glb"
+  },
+  {
+   "bong": "clothing/female/ao_the_thao_ao.webp",
+   "che": "clothing/female/che_ao_the_thao.png",
+   "day": 0.36,
+   "gau": [
+    0.827,
+    0.853
+   ],
+   "hoa": 1,
+   "hoa_san": "soc",
+   "id": "ao_the_thao",
+   "mau": "b3261e",
+   "nep": "clothing/female/ao_the_thao_n.webp",
+   "ten": "Áo thể thao",
+   "tep": "clothing/female/ao_the_thao.glb"
+  },
+  {
+   "bong": "clothing/female/croptop_ao.webp",
+   "che": "clothing/female/che_croptop.png",
+   "day": 0.36,
+   "gau": [
+    1.084,
+    1.113
+   ],
+   "hoa": 1,
+   "id": "croptop",
+   "mau": "e7c9cf",
+   "nep": "clothing/female/croptop_n.webp",
+   "ten": "Áo croptop",
+   "tep": "clothing/female/croptop.glb"
+  },
+  {
+   "bong": "clothing/female/hai_day_ao.webp",
+   "che": "clothing/female/che_hai_day.png",
+   "day": 0.36,
+   "gau": [
+    0.941,
+    0.95
+   ],
+   "ho": 1,
+   "hoa": 1,
+   "id": "hai_day",
+   "mau": "2a2a2e",
+   "nep": "clothing/female/hai_day_n.webp",
+   "ten": "Áo hai dây",
+   "tep": "clothing/female/hai_day.glb"
+  },
+  {
+   "bong": "clothing/female/ao_kieu_ao.webp",
+   "che": "clothing/female/che_ao_kieu.png",
+   "day": 0.36,
+   "gau": [
+    0.81,
+    0.835
+   ],
+   "hoa": 1,
+   "hoa_san": "hoa",
+   "id": "ao_kieu",
+   "mau": "f0e4d4",
+   "nep": "clothing/female/ao_kieu_n.webp",
+   "ten": "Áo kiểu bèo vai",
+   "tep": "clothing/female/ao_kieu.glb"
+  }
+ ],
+ "qa_dam_nam": [
+  {
+   "anh": "clothing/male/yem_mau.webp",
+   "bong": "clothing/male/yem_ao.webp",
+   "che": "clothing/male/che_yem.png",
+   "day": 0.22,
+   "id": "yem",
+   "mau": "4f6f9a",
+   "nep": "clothing/male/yem_n.webp",
+   "ten": "Quần yếm và áo phông",
+   "tep": "clothing/male/yem.glb"
+  }
+ ],
+ "qa_dam_nu": [
+  {
+   "bong": "clothing/female/dam_suong_ao.webp",
+   "che": "clothing/female/che_dam_suong.png",
+   "day": 0.22,
+   "hoa": 1,
+   "id": "dam_suong",
+   "mau": "3a3d46",
+   "nep": "clothing/female/dam_suong_n.webp",
+   "ten": "Đầm suông",
+   "tep": "clothing/female/dam_suong.glb",
+   "vay": 1
+  },
+  {
+   "bong": "clothing/female/dam_co_yem_ao.webp",
+   "che": "clothing/female/che_dam_co_yem.png",
+   "day": 0.22,
+   "hoa": 1,
+   "id": "dam_co_yem",
+   "mau": "7a1f33",
+   "nep": "clothing/female/dam_co_yem_n.webp",
+   "ten": "Đầm cổ yếm",
+   "tep": "clothing/female/dam_co_yem.glb",
+   "vay": 1
+  },
+  {
+   "bong": "clothing/female/dam_xoe_ao.webp",
+   "che": "clothing/female/che_dam_xoe.png",
+   "day": 0.22,
+   "hoa": 1,
+   "hoa_san": "hoa",
+   "id": "dam_xoe",
+   "mau": "6a5a9a",
+   "nep": "clothing/female/dam_xoe_n.webp",
+   "ten": "Đầm hai dây xòe",
+   "tep": "clothing/female/dam_xoe.glb",
+   "vay": 1
+  },
+  {
+   "bong": "clothing/female/dam_tang_ao.webp",
+   "che": "clothing/female/che_dam_tang.png",
+   "day": 0.22,
+   "hoa": 1,
+   "hoa_san": "hoa",
+   "id": "dam_tang",
+   "mau": "dfe3cf",
+   "nep": "clothing/female/dam_tang_n.webp",
+   "ten": "Đầm maxi tầng",
+   "tep": "clothing/female/dam_tang.glb",
+   "vay": 1
+  },
+  {
+   "bong": "clothing/female/dam_cup_ao.webp",
+   "che": "clothing/female/che_dam_cup.png",
+   "day": 0.22,
+   "hoa": 1,
+   "id": "dam_cup",
+   "mau": "c9606a",
+   "nep": "clothing/female/dam_cup_n.webp",
+   "ten": "Đầm cúp ngực",
+   "tep": "clothing/female/dam_cup.glb",
+   "vay": 1
+  },
+  {
+   "bong": "clothing/female/dam_om_ao.webp",
+   "che": "clothing/female/che_dam_om.png",
+   "day": 0.22,
+   "hoa": 1,
+   "id": "dam_om",
+   "mau": "4a3a2c",
+   "nep": "clothing/female/dam_om_n.webp",
+   "ten": "Đầm ôm dài tay",
+   "tep": "clothing/female/dam_om.glb",
+   "vay": 1
+  },
+  {
+   "bong": "clothing/female/dam_da_hoi_ao.webp",
+   "che": "clothing/female/che_dam_da_hoi.png",
+   "day": 0.22,
+   "id": "dam_da_hoi",
+   "mau": "5a0f1c",
+   "nep": "clothing/female/dam_da_hoi_n.webp",
+   "ten": "Đầm dạ hội",
+   "tep": "clothing/female/dam_da_hoi.glb",
+   "vay": 1
+  },
+  {
+   "bong": "clothing/female/ao_dai_ao.webp",
+   "che": "clothing/female/che_ao_dai.png",
+   "day": 0.22,
+   "hoa": 1,
+   "id": "ao_dai",
+   "mau": "e9eef2",
+   "nep": "clothing/female/ao_dai_n.webp",
+   "ten": "Áo dài",
+   "tep": "clothing/female/ao_dai.glb",
+   "vay": 1
+  },
+  {
+   "anh": "clothing/female/yem_mau.webp",
+   "bong": "clothing/female/yem_ao.webp",
+   "che": "clothing/female/che_yem.png",
+   "day": 0.22,
+   "id": "yem",
+   "mau": "4f6f9a",
+   "nep": "clothing/female/yem_n.webp",
+   "ten": "Quần yếm và áo phông",
+   "tep": "clothing/female/yem.glb"
+  }
+ ],
+ "qa_giay_nam": [
+  {
+   "anh": "clothing/male/sneaker_mau.webp",
+   "bong": "clothing/male/sneaker_ao.webp",
+   "che": "clothing/male/che_sneaker.png",
+   "day": 0,
+   "id": "sneaker",
+   "mau": "34435c",
+   "nang": 0.0167,
+   "nep": "clothing/male/sneaker_n.webp",
+   "ten": "Sneaker",
+   "tep": "clothing/male/sneaker.glb"
+  },
+  {
+   "anh": "clothing/male/the_thao_mau.webp",
+   "bong": "clothing/male/the_thao_ao.webp",
+   "che": "clothing/male/che_the_thao.png",
+   "day": 0,
+   "id": "the_thao",
+   "mau": "b9babd",
+   "nang": 0.0167,
+   "nep": "clothing/male/the_thao_n.webp",
+   "ten": "Giày thể thao",
+   "tep": "clothing/male/the_thao.glb"
+  },
+  {
+   "anh": "clothing/male/da_nau_mau.webp",
+   "bong": "clothing/male/da_nau_ao.webp",
+   "che": "clothing/male/che_da_nau.png",
+   "day": 0,
+   "id": "da_nau",
+   "mau": "7a4526",
+   "nang": 0.0028,
+   "nep": "clothing/male/da_nau_n.webp",
+   "ten": "Giày da",
+   "tep": "clothing/male/da_nau.glb"
+  },
+  {
+   "anh": "clothing/male/giay_tay_mau.webp",
+   "bong": "clothing/male/giay_tay_ao.webp",
+   "che": "clothing/male/che_giay_tay.png",
+   "day": 0,
+   "id": "giay_tay",
+   "mau": "17171a",
+   "nang": 0.0028,
+   "nep": "clothing/male/giay_tay_n.webp",
+   "ten": "Giày tây",
+   "tep": "clothing/male/giay_tay.glb"
+  },
+  {
+   "anh": "clothing/male/leo_nui_mau.webp",
+   "bong": "clothing/male/leo_nui_ao.webp",
+   "che": "clothing/male/che_leo_nui.png",
+   "day": 0,
+   "id": "leo_nui",
+   "mau": "5a5c50",
+   "nang": 0.0167,
+   "nep": "clothing/male/leo_nui_n.webp",
+   "ten": "Giày leo núi",
+   "tep": "clothing/male/leo_nui.glb"
+  },
+  {
+   "anh": "clothing/male/luoi_mau.webp",
+   "bong": "clothing/male/luoi_ao.webp",
+   "che": "clothing/male/che_luoi.png",
+   "day": 0,
+   "id": "luoi",
+   "mau": "4a2c1c",
+   "nang": 0.023,
+   "nep": "clothing/male/luoi_n.webp",
+   "ten": "Giày lười",
+   "tep": "clothing/male/luoi.glb"
+  },
+  {
+   "anh": "clothing/male/bot_da_mau.webp",
+   "bong": "clothing/male/bot_da_ao.webp",
+   "che": "clothing/male/che_bot_da.png",
+   "day": 0,
+   "id": "bot_da",
+   "mau": "3a2618",
+   "nang": 0.018,
+   "nep": "clothing/male/bot_da_n.webp",
+   "ten": "Bốt da cổ ngắn",
+   "tep": "clothing/male/bot_da.glb"
+  },
+  {
+   "day": 0,
+   "id": "dep_le",
+   "mau": "1b1c1f",
+   "nang": 0.024,
+   "ten": "Dép lê",
+   "tep": "clothing/male/dep_le.glb"
+  },
+  {
+   "day": 0,
+   "id": "dep_tong",
+   "mau": "2d5f8a",
+   "nang": 0.018,
+   "ten": "Dép tông",
+   "tep": "clothing/male/dep_tong.glb"
+  },
+  {
+   "day": 0,
+   "id": "sandal",
+   "mau": "7a5230",
+   "nang": 0.026,
+   "ten": "Sandal",
+   "tep": "clothing/male/sandal.glb"
+  }
+ ],
+ "qa_giay_nu": [
+  {
+   "anh": "clothing/female/sneaker_mau.webp",
+   "bong": "clothing/female/sneaker_ao.webp",
+   "che": "clothing/female/che_sneaker.png",
+   "day": 0,
+   "id": "sneaker",
+   "mau": "34435c",
+   "nang": 0.0104,
+   "nep": "clothing/female/sneaker_n.webp",
+   "ten": "Sneaker",
+   "tep": "clothing/female/sneaker.glb"
+  },
+  {
+   "anh": "clothing/female/the_thao_mau.webp",
+   "bong": "clothing/female/the_thao_ao.webp",
+   "che": "clothing/female/che_the_thao.png",
+   "day": 0,
+   "id": "the_thao",
+   "mau": "b9babd",
+   "nang": 0.0104,
+   "nep": "clothing/female/the_thao_n.webp",
+   "ten": "Giày thể thao",
+   "tep": "clothing/female/the_thao.glb"
+  },
+  {
+   "anh": "clothing/female/da_nau_mau.webp",
+   "bong": "clothing/female/da_nau_ao.webp",
+   "che": "clothing/female/che_da_nau.png",
+   "day": 0,
+   "id": "da_nau",
+   "mau": "7a4526",
+   "nang": 0,
+   "nep": "clothing/female/da_nau_n.webp",
+   "ten": "Giày da",
+   "tep": "clothing/female/da_nau.glb"
+  },
+  {
+   "anh": "clothing/female/giay_tay_mau.webp",
+   "bong": "clothing/female/giay_tay_ao.webp",
+   "che": "clothing/female/che_giay_tay.png",
+   "day": 0,
+   "id": "giay_tay",
+   "mau": "17171a",
+   "nang": 0,
+   "nep": "clothing/female/giay_tay_n.webp",
+   "ten": "Giày tây",
+   "tep": "clothing/female/giay_tay.glb"
+  },
+  {
+   "anh": "clothing/female/leo_nui_mau.webp",
+   "bong": "clothing/female/leo_nui_ao.webp",
+   "che": "clothing/female/che_leo_nui.png",
+   "day": 0,
+   "id": "leo_nui",
+   "mau": "5a5c50",
+   "nang": 0.0104,
+   "nep": "clothing/female/leo_nui_n.webp",
+   "ten": "Giày leo núi",
+   "tep": "clothing/female/leo_nui.glb"
+  },
+  {
+   "anh": "clothing/female/bot_nu_mau.webp",
+   "bong": "clothing/female/bot_nu_ao.webp",
+   "che": "clothing/female/che_bot_nu.png",
+   "day": 0,
+   "id": "bot_nu",
+   "mau": "1c1a1b",
+   "nang": 0.0177,
+   "nep": "clothing/female/bot_nu_n.webp",
+   "ten": "Bốt cổ ngắn",
+   "tep": "clothing/female/bot_nu.glb"
+  },
+  {
+   "anh": "clothing/female/bup_be_mau.webp",
+   "bong": "clothing/female/bup_be_ao.webp",
+   "che": "clothing/female/che_bup_be.png",
+   "day": 0,
+   "id": "bup_be",
+   "mau": "1f1f22",
+   "nang": 0.0067,
+   "nep": "clothing/female/bup_be_n.webp",
+   "ten": "Giày búp bê",
+   "tep": "clothing/female/bup_be.glb"
+  },
+  {
+   "anh": "clothing/female/bup_be_no_mau.webp",
+   "bong": "clothing/female/bup_be_no_ao.webp",
+   "che": "clothing/female/che_bup_be_no.png",
+   "day": 0,
+   "id": "bup_be_no",
+   "mau": "b03a5e",
+   "nang": 0.0067,
+   "nep": "clothing/female/bup_be_no_n.webp",
+   "ten": "Giày búp bê nơ",
+   "tep": "clothing/female/bup_be_no.glb"
+  },
+  {
+   "anh": "clothing/female/mary_jane_mau.webp",
+   "bong": "clothing/female/mary_jane_ao.webp",
+   "che": "clothing/female/che_mary_jane.png",
+   "day": 0,
+   "id": "mary_jane",
+   "mau": "241c1e",
+   "nang": 0.0098,
+   "nep": "clothing/female/mary_jane_n.webp",
+   "ten": "Giày quai cài",
+   "tep": "clothing/female/mary_jane.glb"
+  },
+  {
+   "day": 0,
+   "id": "dep_le",
+   "mau": "1b1c1f",
+   "nang": 0.024,
+   "ten": "Dép lê",
+   "tep": "clothing/female/dep_le.glb"
+  },
+  {
+   "day": 0,
+   "id": "dep_tong",
+   "mau": "2d5f8a",
+   "nang": 0.018,
+   "ten": "Dép tông",
+   "tep": "clothing/female/dep_tong.glb"
+  },
+  {
+   "day": 0,
+   "id": "sandal",
+   "mau": "7a5230",
+   "nang": 0.026,
+   "ten": "Sandal",
+   "tep": "clothing/female/sandal.glb"
+  }
+ ],
+ "qa_quan_nam": [
+  {
+   "anh": "clothing/male/jean_mau.webp",
+   "bong": "clothing/male/jean_ao.webp",
+   "che": "clothing/male/che_jean.png",
+   "day": 0,
+   "gau": [
+    0.975,
+    1.007
+   ],
+   "id": "jean",
+   "mau": "3f5573",
+   "nep": "clothing/male/jean_n.webp",
+   "ten": "Quần jean",
+   "tep": "clothing/male/jean.glb"
+  },
+  {
+   "anh": "clothing/male/jean_ong_rong_mau.webp",
+   "bong": "clothing/male/jean_ong_rong_ao.webp",
+   "che": "clothing/male/che_jean_ong_rong.png",
+   "day": 0,
+   "gau": [
+    0.969,
+    1.007
+   ],
+   "id": "jean_ong_rong",
+   "mau": "2b3340",
+   "nep": "clothing/male/jean_ong_rong_n.webp",
+   "ten": "Quần jean ống rộng",
+   "tep": "clothing/male/jean_ong_rong.glb"
+  },
+  {
+   "bong": "clothing/male/quan_tay_ao.webp",
+   "che": "clothing/male/che_quan_tay.png",
+   "day": 0,
+   "gau": [
+    1.008,
+    1.027
+   ],
+   "id": "quan_tay",
+   "mau": "23252b",
+   "nep": "clothing/male/quan_tay_n.webp",
+   "ten": "Quần tây",
+   "tep": "clothing/male/quan_tay.glb"
+  },
+  {
+   "bong": "clothing/male/kaki_ao.webp",
+   "che": "clothing/male/che_kaki.png",
+   "day": 0,
+   "gau": [
+    0.971,
+    1.007
+   ],
+   "id": "kaki",
+   "mau": "a88f68",
+   "nep": "clothing/male/kaki_n.webp",
+   "ten": "Quần kaki",
+   "tep": "clothing/male/kaki.glb"
+  },
+  {
+   "bong": "clothing/male/jogger_ao.webp",
+   "che": "clothing/male/che_jogger.png",
+   "day": 0,
+   "gau": [
+    0.97,
+    1.007
+   ],
+   "hoa": 1,
+   "id": "jogger",
+   "mau": "3c3f45",
+   "nep": "clothing/male/jogger_n.webp",
+   "ten": "Quần jogger",
+   "tep": "clothing/male/jogger.glb"
+  },
+  {
+   "bong": "clothing/male/quan_the_thao_ao.webp",
+   "che": "clothing/male/che_quan_the_thao.png",
+   "day": 0,
+   "gau": [
+    0.97,
+    1.007
+   ],
+   "id": "quan_the_thao",
+   "mau": "17181c",
+   "nep": "clothing/male/quan_the_thao_n.webp",
+   "ten": "Quần thể thao sọc",
+   "tep": "clothing/male/quan_the_thao.glb"
+  },
+  {
+   "anh": "clothing/male/short_jean_mau.webp",
+   "bong": "clothing/male/short_jean_ao.webp",
+   "che": "clothing/male/che_short_jean.png",
+   "day": 0,
+   "gau": [
+    0.975,
+    1.007
+   ],
+   "id": "short_jean",
+   "mau": "5f7ea3",
+   "nep": "clothing/male/short_jean_n.webp",
+   "ten": "Quần short jean",
+   "tep": "clothing/male/short_jean.glb"
+  },
+  {
+   "bong": "clothing/male/short_the_thao_ao.webp",
+   "che": "clothing/male/che_short_the_thao.png",
+   "day": 0,
+   "gau": [
+    0.968,
+    1.007
+   ],
+   "hoa": 1,
+   "id": "short_the_thao",
+   "mau": "1d2b52",
+   "nep": "clothing/male/short_the_thao_n.webp",
+   "ten": "Quần short thể thao",
+   "tep": "clothing/male/short_the_thao.glb"
+  },
+  {
+   "bong": "clothing/male/short_kaki_ao.webp",
+   "che": "clothing/male/che_short_kaki.png",
+   "day": 0,
+   "gau": [
+    0.97,
+    1.007
+   ],
+   "hoa": 1,
+   "id": "short_kaki",
+   "mau": "8c7a5a",
+   "nep": "clothing/male/short_kaki_n.webp",
+   "ten": "Quần short kaki",
+   "tep": "clothing/male/short_kaki.glb"
+  }
+ ],
+ "qa_quan_nu": [
+  {
+   "anh": "clothing/female/jean_mau.webp",
+   "bong": "clothing/female/jean_ao.webp",
+   "che": "clothing/female/che_jean.png",
+   "day": 0,
+   "gau": [
+    0.879,
+    0.913
+   ],
+   "id": "jean",
+   "mau": "3f5573",
+   "nep": "clothing/female/jean_n.webp",
+   "ten": "Quần jean",
+   "tep": "clothing/female/jean.glb"
+  },
+  {
+   "anh": "clothing/female/jean_ong_rong_mau.webp",
+   "bong": "clothing/female/jean_ong_rong_ao.webp",
+   "che": "clothing/female/che_jean_ong_rong.png",
+   "day": 0,
+   "gau": [
+    0.864,
+    0.913
+   ],
+   "id": "jean_ong_rong",
+   "mau": "2b3340",
+   "nep": "clothing/female/jean_ong_rong_n.webp",
+   "ten": "Quần jean ống rộng",
+   "tep": "clothing/female/jean_ong_rong.glb"
+  },
+  {
+   "bong": "clothing/female/quan_tay_ao.webp",
+   "che": "clothing/female/che_quan_tay.png",
+   "day": 0,
+   "gau": [
+    0.915,
+    0.95
+   ],
+   "id": "quan_tay",
+   "mau": "23252b",
+   "nep": "clothing/female/quan_tay_n.webp",
+   "ten": "Quần tây",
+   "tep": "clothing/female/quan_tay.glb"
+  },
+  {
+   "bong": "clothing/female/kaki_ao.webp",
+   "che": "clothing/female/che_kaki.png",
+   "day": 0,
+   "gau": [
+    0.869,
+    0.913
+   ],
+   "id": "kaki",
+   "mau": "a88f68",
+   "nep": "clothing/female/kaki_n.webp",
+   "ten": "Quần kaki",
+   "tep": "clothing/female/kaki.glb"
+  },
+  {
+   "bong": "clothing/female/jogger_ao.webp",
+   "che": "clothing/female/che_jogger.png",
+   "day": 0,
+   "gau": [
+    0.86,
+    0.914
+   ],
+   "hoa": 1,
+   "id": "jogger",
+   "mau": "3c3f45",
+   "nep": "clothing/female/jogger_n.webp",
+   "ten": "Quần jogger",
+   "tep": "clothing/female/jogger.glb"
+  },
+  {
+   "bong": "clothing/female/quan_the_thao_ao.webp",
+   "che": "clothing/female/che_quan_the_thao.png",
+   "day": 0,
+   "gau": [
+    0.859,
+    0.914
+   ],
+   "id": "quan_the_thao",
+   "mau": "17181c",
+   "nep": "clothing/female/quan_the_thao_n.webp",
+   "ten": "Quần thể thao sọc",
+   "tep": "clothing/female/quan_the_thao.glb"
+  },
+  {
+   "anh": "clothing/female/short_jean_mau.webp",
+   "bong": "clothing/female/short_jean_ao.webp",
+   "che": "clothing/female/che_short_jean.png",
+   "day": 0,
+   "gau": [
+    0.866,
+    0.911
+   ],
+   "id": "short_jean",
+   "mau": "5f7ea3",
+   "nep": "clothing/female/short_jean_n.webp",
+   "ten": "Quần short jean",
+   "tep": "clothing/female/short_jean.glb"
+  },
+  {
+   "bong": "clothing/female/short_the_thao_ao.webp",
+   "che": "clothing/female/che_short_the_thao.png",
+   "day": 0,
+   "gau": [
+    0.857,
+    0.914
+   ],
+   "hoa": 1,
+   "id": "short_the_thao",
+   "mau": "1d2b52",
+   "nep": "clothing/female/short_the_thao_n.webp",
+   "ten": "Quần short thể thao",
+   "tep": "clothing/female/short_the_thao.glb"
+  },
+  {
+   "bong": "clothing/female/short_kaki_ao.webp",
+   "che": "clothing/female/che_short_kaki.png",
+   "day": 0,
+   "gau": [
+    0.867,
+    0.914
+   ],
+   "hoa": 1,
+   "id": "short_kaki",
+   "mau": "8c7a5a",
+   "nep": "clothing/female/short_kaki_n.webp",
+   "ten": "Quần short kaki",
+   "tep": "clothing/female/short_kaki.glb"
+  },
+  {
+   "bong": "clothing/female/legging_ao.webp",
+   "che": "clothing/female/che_legging.png",
+   "day": 0,
+   "gau": [
+    0.871,
+    0.914
+   ],
+   "hoa": 1,
+   "id": "legging",
+   "mau": "1a1b1e",
+   "nep": "clothing/female/legging_n.webp",
+   "ten": "Quần legging",
+   "tep": "clothing/female/legging.glb"
+  },
+  {
+   "bong": "clothing/female/vay_but_chi_ao.webp",
+   "che": "clothing/female/che_vay_but_chi.png",
+   "day": 0,
+   "gau": [
+    0.543,
+    0.673
+   ],
+   "hoa": 1,
+   "id": "vay_but_chi",
+   "mau": "2c2d33",
+   "nep": "clothing/female/vay_but_chi_n.webp",
+   "ten": "Chân váy bút chì",
+   "tep": "clothing/female/vay_but_chi.glb"
+  },
+  {
+   "bong": "clothing/female/vay_xoe_ao.webp",
+   "cap": 0.953,
+   "che": "clothing/female/che_vay_xoe.png",
+   "day": 0,
+   "gau": [
+    0.57,
+    0.698
+   ],
+   "hoa": 1,
+   "hoa_san": "cham",
+   "id": "vay_xoe",
+   "mau": "a8324a",
+   "nep": "clothing/female/vay_xoe_n.webp",
+   "ten": "Chân váy xòe",
+   "tep": "clothing/female/vay_xoe.glb",
+   "vay": 1
+  },
+  {
+   "bong": "clothing/female/vay_xep_ao.webp",
+   "cap": 0.953,
+   "che": "clothing/female/che_vay_xep.png",
+   "day": 0,
+   "gau": [
+    0.629,
+    0.735
+   ],
+   "hoa": 1,
+   "hoa_san": "caro",
+   "id": "vay_xep",
+   "mau": "2d3344",
+   "nep": "clothing/female/vay_xep_n.webp",
+   "ten": "Chân váy xếp ly",
+   "tep": "clothing/female/vay_xep.glb",
+   "vay": 1
+  },
+  {
+   "bong": "clothing/female/vay_dai_ao.webp",
+   "cap": 0.953,
+   "che": "clothing/female/che_vay_dai.png",
+   "day": 0,
+   "gau": [
+    0.179,
+    0.451
+   ],
+   "hoa": 1,
+   "id": "vay_dai",
+   "mau": "6b7a5a",
+   "nep": "clothing/female/vay_dai_n.webp",
+   "ten": "Chân váy dài",
+   "tep": "clothing/female/vay_dai.glb",
+   "vay": 1
+  }
+ ],
+ "rau": [
+  {
+   "bong": 0.0,
+   "id": "khong",
+   "ten": "Không râu"
+  },
+  {
+   "bong": 0.55,
+   "id": "chan_rau",
+   "ten": "Chân râu mờ"
+  },
+  {
+   "bong": 1.0,
+   "id": "rau_ngan",
+   "ten": "Râu ngắn",
+   "tep": "beards/rau_ngan.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "quai_non",
+   "ten": "Râu quai nón",
+   "tep": "beards/quai_non.glb"
+  },
+  {
+   "bong": 0.0,
+   "id": "rau_cam",
+   "ten": "Râu cằm",
+   "tep": "beards/rau_cam.glb"
+  },
+  {
+   "bong": 0.0,
+   "id": "ria_mep",
+   "ten": "Ria mép",
+   "tep": "beards/ria_mep.glb"
+  },
+  {
+   "bong": 0.0,
+   "id": "ria_cam",
+   "ten": "Ria mép và râu cằm",
+   "tep": "beards/ria_cam.glb"
+  },
+  {
+   "bong": 0.0,
+   "id": "vong_mieng",
+   "ten": "Râu vòng quanh miệng",
+   "tep": "beards/vong_mieng.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "rau_dai",
+   "ten": "Râu dài",
+   "tep": "beards/rau_dai.glb"
+  }
+ ],
+ "toc_nam": [
+  {
+   "bong": 0.0,
+   "id": "troc",
+   "ten": "Đầu trọc"
+  },
+  {
+   "bong": 0.85,
+   "id": "undercut",
+   "ten": "Undercut",
+   "tep": "hair/male/undercut.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "side_part",
+   "ten": "Rẽ ngôi lệch (Side Part)",
+   "tep": "hair/male/side_part.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "short",
+   "ten": "Tóc ngắn (Short Hair)",
+   "tep": "hair/male/short.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "middle_part",
+   "ten": "Rẽ ngôi giữa (Middle Part)",
+   "tep": "hair/male/middle_part.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "layer",
+   "ten": "Layer",
+   "tep": "hair/male/layer.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "curly",
+   "ten": "Tóc xoăn (Curly Hair)",
+   "tep": "hair/male/curly.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "buzz_cut",
+   "ten": "Đầu cua (Buzz Cut)",
+   "tep": "hair/male/buzz_cut.glb"
+  },
+  {
+   "bong": 0.95,
+   "id": "quiff",
+   "ten": "Vuốt dựng (Quiff)",
+   "tep": "hair/male/quiff.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "mai_han",
+   "ten": "Mái Hàn Quốc",
+   "tep": "hair/male/mai_han.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "vuot_nguoc",
+   "ten": "Vuốt ngược (Slick Back)",
+   "tep": "hair/male/vuot_nguoc.glb"
+  },
+  {
+   "bong": 0.75,
+   "id": "moi",
+   "ten": "Mohican",
+   "tep": "hair/male/moi.glb"
+  },
+  {
+   "bong": 0.95,
+   "id": "bui_nam",
+   "ten": "Búi tóc nam (Man Bun)",
+   "tep": "hair/male/bui_nam.glb"
+  }
+ ],
+ "toc_nu": [
+  {
+   "bong": 0.0,
+   "id": "troc",
+   "ten": "Đầu trọc"
+  },
+  {
+   "bong": 1.0,
+   "id": "dai_thang",
+   "ten": "Tóc dài thẳng",
+   "tep": "hair/female/dai_thang.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "dai_layer",
+   "ten": "Tóc layer",
+   "tep": "hair/female/dai_layer.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "ngan",
+   "ten": "Tóc ngắn",
+   "tep": "hair/female/ngan.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "bob",
+   "ten": "Tóc bob",
+   "tep": "hair/female/bob.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "xoan_dai",
+   "ten": "Tóc xoăn dài",
+   "tep": "hair/female/xoan_dai.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "xoan_ngan",
+   "ten": "Tóc xoăn ngắn",
+   "tep": "hair/female/xoan_ngan.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "mai_bang",
+   "ten": "Tóc dài mái bằng",
+   "tep": "hair/female/mai_bang.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "bob_mai",
+   "ten": "Bob mái thưa",
+   "tep": "hair/female/bob_mai.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "buoc_cao",
+   "ten": "Tóc buộc đuôi ngựa",
+   "tep": "hair/female/buoc_cao.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "buoc_thap",
+   "ten": "Tóc buộc thấp",
+   "tep": "hair/female/buoc_thap.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "bui_cao",
+   "ten": "Tóc búi cao",
+   "tep": "hair/female/bui_cao.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "bui_thap",
+   "ten": "Tóc búi thấp",
+   "tep": "hair/female/bui_thap.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "tet_bim",
+   "ten": "Tóc tết bím",
+   "tep": "hair/female/tet_bim.glb"
+  },
+  {
+   "bong": 1.0,
+   "id": "hai_ben",
+   "ten": "Buộc hai bên",
+   "tep": "hair/female/hai_ben.glb"
+  }
+ ],
+ "vung_xam": [
+  {
+   "id": "tay_trai",
+   "ten": "Tay trái"
+  },
+  {
+   "id": "tay_phai",
+   "ten": "Tay phải"
+  },
+  {
+   "id": "vai_trai",
+   "ten": "Vai trái"
+  },
+  {
+   "id": "vai_phai",
+   "ten": "Vai phải"
+  },
+  {
+   "id": "nguc",
+   "ten": "Ngực"
+  },
+  {
+   "id": "bung",
+   "ten": "Bụng"
+  },
+  {
+   "id": "lung",
+   "ten": "Lưng"
+  },
+  {
+   "id": "co",
+   "ten": "Cổ"
+  },
+  {
+   "id": "chan_trai",
+   "ten": "Chân trái"
+  },
+  {
+   "id": "chan_phai",
+   "ten": "Chân phải"
+  }
+ ]
+}

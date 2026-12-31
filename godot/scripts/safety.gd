@@ -22,7 +22,7 @@ const FLOOR_END := Vector3(-0.235, -0.10, 0.14)
 const LATCH := Vector3(0.20, -0.035, 0.05)
 
 static var _hats := {} # màu -> lưới mũ
-static var _path := {} # dây ôm thân: tính một lần từ lưới áo
+static var _path := {} # dây ôm thân: tính từ lưới người, làm lại khi sửa nhân vật
 
 var car: Vehicle # xe đang ngồi
 var worn := false # mũ đang trên đầu mà không ngồi xe máy nào
@@ -37,6 +37,7 @@ var _hat: MeshInstance3D
 var _belt: MeshInstance3D
 var _strip := ArrayMesh.new()
 var _sk: Skeleton3D
+var _worn_on := -1 # đời của thân người mà mũ, dây đang theo
 var _head := -1
 var _fit := Transform3D.IDENTITY # từ xương đầu tới tâm mũ
 var _head_at := Transform3D.IDENTITY
@@ -55,10 +56,10 @@ static func of(p: Player) -> SafetyGear:
 
 func _setup() -> void:
 	_head = _sk.find_bone("head")
-	_fit = _sk.get_bone_global_rest(_head).affine_inverse() * Transform3D(Basis.IDENTITY, MID)
-	_head_at = _sk.get_bone_global_rest(_head) * _fit
+	_measure()
 	_hat = MeshInstance3D.new()
 	_hat.visible = false
+	CharBody.cover(_sk, "bao_hiem", false)
 	add_child(_hat)
 	_belt = MeshInstance3D.new()
 	_belt.mesh = _strip
@@ -69,9 +70,21 @@ func _setup() -> void:
 	_sk.skeleton_updated.connect(_follow)
 
 
+## Đo lại chỗ đội mũ, đường dây theo vóc người hiện tại.
+func _measure() -> void:
+	var age := int(_sk.get_meta("tuoi", 0))
+	if age == _worn_on:
+		return
+	_worn_on = age
+	_fit = CharBody.place(_sk, "head", Transform3D(Basis.IDENTITY, MID))
+	_head_at = _sk.get_bone_global_rest(_head) * _fit
+	_path = {}
+
+
 # ---------- luật ----------
 
 func attach(v: Vehicle) -> void:
+	_measure()
 	_way = 0
 	_nag = 0.0
 	if worn and not v.spec.bike:
@@ -103,6 +116,7 @@ func detach() -> void:
 		_age = 0.0
 	else:
 		_hat.visible = false
+		CharBody.cover(_sk, "bao_hiem", false)
 		v.show_hat(true)
 	_u = 0.0
 	_way = 0
@@ -111,6 +125,7 @@ func detach() -> void:
 func _put_away() -> void:
 	worn = false
 	_hat.visible = false
+	CharBody.cover(_sk, "bao_hiem", false)
 	if _home != null and is_instance_valid(_home):
 		_home.show_hat(true)
 	_home = null
@@ -300,6 +315,7 @@ func _follow() -> void:
 		if car.spec.bike:
 			var shown := _u > 0.0
 			_hat.visible = shown
+			CharBody.cover(_sk, "bao_hiem", shown)
 			car.show_hat(not shown)
 			_hat.transform = _head_at if _u > 0.66 or not shown else car._pose.frame * _carry
 		else:
@@ -309,6 +325,7 @@ func _follow() -> void:
 				_weave(car._pose.frame)
 	elif worn:
 		_hat.visible = true
+		CharBody.cover(_sk, "bao_hiem", true)
 		_hat.transform = _head_at
 
 
@@ -321,26 +338,36 @@ static func hat(c: Color) -> ArrayMesh:
 
 ## Đường dây ôm thân trên người đứng thẳng: mỗi điểm bám vào các xương của chỗ áo gần nhất.
 static func _drape(sk: Skeleton3D) -> Dictionary:
-	var shirt: MeshInstance3D
-	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
-		if mi.name == "quan_ao":
-			shirt = mi
-	var a := shirt.mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
-	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-	var each := bones.size() / v.size()
-	var skin := shirt.skin
+	var k := sk.motion_scale # cao thấp so với người gốc
+	var v := PackedVector3Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var skin: Skin
+	for mi: MeshInstance3D in sk.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and n.name in ["than", "quan_ao"]):
+		skin = mi.skin
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var bo: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var we: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+			var per := bo.size() / p.size()
+			for i in p.size():
+				if absf(p[i].x) < 0.20 and p[i].y > 0.9 * k and p[i].y < 1.5 * k: # chỉ phần thân trên
+					v.append(p[i])
+					for e in 4:
+						bones.append(bo[i * per + e])
+						weights.append(we[i * per + e])
+	var each := 4
 	var chest := []
 	# Từ sau vai trái, qua giữa xương đòn, chéo ngực xuống hông phải (trái của người là +X).
 	for e: Array in [[Vector3(0.112, 1.40, -0.055), Vector3(0, 1, -0.7)], [Vector3(0.108, 1.42, -0.02), Vector3(0, 1, 0)], [Vector3(0.102, 1.41, 0.03), Vector3(0, 1, 0.6)], [Vector3(0.092, 1.375, 0.07), Vector3(0, 0.45, 1)],
 			[Vector3(0.076, 1.33, 0.1), Vector3(0, 0.15, 1)], [Vector3(0.055, 1.28, 0.1), Vector3(0, 0, 1)], [Vector3(0.030, 1.225, 0.1), Vector3(0, 0, 1)], [Vector3(0.003, 1.17, 0.1), Vector3(0, 0, 1)],
 			[Vector3(-0.026, 1.115, 0.1), Vector3(0, 0, 1)], [Vector3(-0.056, 1.065, 0.1), Vector3(0, 0, 1)], [Vector3(-0.090, 1.025, 0.09), Vector3(-0.2, 0, 1)], [Vector3(-0.125, 1.0, 0.07), Vector3(-0.7, 0, 1)]]:
-		chest.append(_touch(v, bones, weights, each, skin, sk, e[0], e[1]))
+		chest.append(_touch(v, bones, weights, each, skin, sk, (e[0] as Vector3) * Vector3(1, k, 1), e[1]))
 	var lap := []
 	for e: Array in [[-0.182, 1.010, 0.010], [-0.158, 1.062, 0.066], [-0.108, 1.092, 0.126], [-0.054, 1.078, 0.166], [0.0, 1.066, 0.176], [0.054, 1.078, 0.166], [0.108, 1.092, 0.126], [0.158, 1.062, 0.066], [0.182, 1.010, 0.010]]:
 		# Vòng qua xương hông, trên gốc đùi lúc ngồi: bám xương chậu, không trượt theo đùi, theo bụng.
-		lap.append([Vector3(e[0], e[1], e[2]), Vector3(float(e[0]) * 5.0, 0.75, 1.0).normalized(), [[sk.find_bone("pelvis"), 1.0]]])
+		lap.append([Vector3(e[0], float(e[1]) * k, e[2]), Vector3(float(e[0]) * 5.0, 0.75, 1.0).normalized(), [[sk.find_bone("pelvis"), 1.0]]])
 	return {"nguc": chest, "hong": lap}
 
 
@@ -356,6 +383,8 @@ static func _touch(v: PackedVector3Array, bones: PackedInt32Array, weights: Pack
 			far = along
 			best = i
 	var list := []
+	if best < 0: # người rất gầy hoặc rất mập: không thấy áo ở chỗ này thì bám lồng ngực
+		return [near, d, [[sk.find_bone("spine_03"), 1.0]]]
 	for k in each:
 		var w := weights[best * each + k]
 		if w > 0.02:
