@@ -24,6 +24,7 @@ var _goal := 0.0 # lách tới đâu
 var _odo := 0.0
 var _hold_shift := 0.0 # tới quãng này mới trả lại làn
 var _top := 10.0
+var _cap := INF # xe buýt: trần tốc độ khi vào trạm
 var _gap := INF
 var _gap_v := 0.0
 var _think := 0
@@ -105,7 +106,7 @@ func _spill(vel: Vector3) -> void:
 	var crowd := traffic.crowd
 	for c: Array in cast:
 		var r: Rider = c[0]
-		if not r.visible or kind == "xe_dien" and r != cast[0][0]:
+		if not r.visible or (kind == "xe_dien" or self is Bus) and r != cast[0][0]:
 			continue
 		r.visible = false
 		var who: Dictionary = c[1]
@@ -284,7 +285,7 @@ func _rail(delta: float) -> void:
 	if _think <= 0:
 		_think = 6 if _far < 120.0 else 9
 		_plan()
-	var want := _top
+	var want := minf(_top, _cap)
 	var a := EASE * (1.0 - pow(speed / maxf(want, 0.5), 4.0)) if speed < want else -clampf((speed - want) * 1.5, 0.0, HARD * 0.6)
 	if is_finite(_gap):
 		_gap -= (speed - _gap_v) * delta
@@ -390,9 +391,13 @@ func _plan() -> void:
 			continue
 		var inv: Transform3D = o[0]
 		var car := o[4] as TrafficCar
+		if car and car.mode == STOWED: # vừa được cất, danh sách chưa kịp làm mới
+			continue
 		var margin := 0.32 if car == null else 0.22
 		if car and car.blocker == self and speed < 0.3 and car.speed < 0.3 and _by_id < car._by_id: # hai xe chờ nhau: một chiếc nhích đi trước
 			margin = 0.02
+		if self is Bus and car == null and o[4] is Vehicle and (o[4] as Vehicle).rider == null: # đường xe buýt đã dò sát từng xe đậu
+			margin = 0.04
 		var hx := float(o[1]) + wide + margin
 		var hz := float(o[2]) + 0.15
 		for i in line.size():
@@ -414,7 +419,7 @@ func _dodge(o: Array, nose: float) -> void:
 	if o.is_empty() or (o[3] as Vector3).length() > 0.4 or _gap > 26.0 or _goal > 0.0 and _odo < _hold_shift - 6.0 and stuck < 3.0:
 		return
 	var car := o[4] as TrafficCar
-	if car and (car.mode == RAIL or car.mode == STEER):
+	if car and (car.mode == RAIL or car.mode == STEER) and not (car is Bus and (car as Bus).halted() and passes(car)): # xe buýt đang đỗ trạm thì được vượt
 		return
 	if car == null and not (o[4] is Vehicle and (o[4] as Vehicle).rider == null) and stuck < 5.0: # người, xe người chơi: chờ một lúc đã
 		return
@@ -454,6 +459,11 @@ func _room(d: float) -> float:
 			return traffic.room[traffic.index(k, d)]
 		d -= ln
 	return 0.0
+
+
+## Xe này có được vượt chiếc xe buýt đang đỗ trạm không.
+func passes(_o: TrafficCar) -> bool:
+	return true
 
 
 ## Ngã tư: xin giữ lối rẽ trước khi vào, chưa được thì dừng ở vạch.

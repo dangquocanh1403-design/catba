@@ -13,6 +13,7 @@ PAL = {
     "san": ("5b5f63", .8, .2), "guong": ("aab4bd", .05, 1),
     "ngoc": ("138a94", .4, 0), "vang_dong": ("b8892f", .3, .8), "do_yen": ("b0201c", .55, 0), "bac": ("c7cbcf", .5, .15),
     "nhua_bong": ("101114", .12, 0), "bien_vang": ("e2b21c", .5, 0), "da_nau": ("5e3a22", .55, 0),
+    "tay_vin": ("f2b705", .35, .1), "xanh_bien": ("2b5fae", .35, 0), "do_buyt": ("c9342b", .3, 0), "tim_than": ("26275c", .3, 0), "rem": ("e6d9b0", .9, 0), "ghe_xanh": ("2f6fb7", .45, 0), "ghe_luc": ("3f9a4c", .45, 0), "bac_xe": ("b9bfc4", .3, .35),
 }
 PN = list(PAL)
 OWN = ["son", "kinh", "den_truoc", "den_sau", "vo"]  # vật liệu riêng: sơn đổi màu, kính, đèn pha, đèn hậu, vỏ có hình in

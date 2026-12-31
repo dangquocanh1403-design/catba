@@ -188,6 +188,10 @@ func _engine(delta: float) -> void:
 	if player.riding is Vehicle:
 		_car(player.riding, delta)
 		return
+	if not player.riding is Boat: # xe buýt: tiếng máy phát từ chính chiếc xe (scripts/traffic.gd), ở đây chỉ thêm tiếng bánh lăn
+		var fast := absf((player.riding as BusRide).speed)
+		_goal["lan_banh"] = 0.6 * pow(clampf(fast / 38.0, 0.0, 1.0), 1.3)
+		return
 	var b := player.riding as Boat
 	var n := "may_ca_no" if b.key == "ca_no" else "may_thuyen"
 	if not _loops.has(n):

@@ -120,7 +120,11 @@ func _walk(g: Guide, p: Player, _boats: Array) -> void:
 				Input.action_press("move_forward")
 		Input.action_release("move_forward")
 		g.arrived.disconnect(done)
-		_ok("Chạy theo vệt hồng tới %s" % id, got[0], "%.0f m, chạy thật %.0f m, %.0f giây, lời dẫn %s, còn cách %.0f m" % [plan, ran, time, said.keys(), Vector2(p.global_position.x, p.global_position.z).distance_to(_place(id))])
+		if not got[0]:
+			for c: TrafficCar in _main.traffic.cars:
+				if c.global_position.distance_to(p.global_position) < 9.0:
+					print("   đang bị chắn bởi ", c.name, " ", c.kind)
+		_ok("Chạy theo vệt hồng tới %s" % id, got[0], "%.0f m, chạy thật %.0f m, %.0f giây, lời dẫn %s, dừng ở %s, còn cách %.0f m" % [plan, ran, time, said.keys(), p.global_position, Vector2(p.global_position.x, p.global_position.z).distance_to(_place(id))])
 		g.clear()
 
 

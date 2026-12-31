@@ -34,6 +34,9 @@ var _places: Array = [] # Vector2 trên mặt bằng Godot (X, Z)
 var _boats: Array = []
 var cars: Array = [] # chỗ xe đậu lái được (Vector2), main.gd đặt trước khi gọi follow
 var _car: ImageTexture
+var stops: Array = [] # trạm xe buýt
+var buses: Array = [] # xe buýt đang chạy: [chỗ, màu tuyến]
+var _stop: ImageTexture
 var _pose := []
 var _at := Vector2.ZERO
 var _facing := 0.0
@@ -92,6 +95,7 @@ func resize_to(scale_: float) -> void:
 	_dot = HudKit.svg('<circle cx="12" cy="12" r="8" fill="#ff86bb" stroke="#1a1626" stroke-width="2.600"/>', 24.0, 24.0 * unit)
 	_boat = HudKit.svg('<circle cx="12" cy="12" r="10.500" fill="#171a2b" fill-opacity="0.850"/><path d="M4.500 13.500h15l-2.400 4.500H6.900zM11.300 4.500v7.700H6.200zM12.700 6.300l4.700 5.900h-4.700z" fill="#ffffff"/>', 24.0, 24.0 * unit)
 	_car = car_icon(24.0 * unit)
+	_stop = stop_icon(24.0 * unit)
 	_goal_pin = goal_pin(24.0 * unit)
 	_pose = []
 
@@ -113,6 +117,17 @@ static func huddle(spots: Array, gap: float) -> Array:
 		if not joined:
 			out.append([s, 1])
 	return out
+
+
+## Trạm xe buýt: ô vuông xanh có hình xe.
+static func stop_icon(px: float) -> ImageTexture:
+	return HudKit.svg('<rect x="2" y="2" width="20" height="20" rx="4" fill="#1f57a6" stroke="#ffffff" stroke-width="1.6"/><path fill="#ffffff" fill-rule="evenodd" d="M7 5.500h10a1.500 1.500 0 0 1 1.500 1.500v9.500h-1.300v1.500h-2.200v-1.500H9v1.500H6.800v-1.500H5.500V7A1.500 1.500 0 0 1 7 5.500zM7.200 8v4.500h9.600V8z"/>', 24.0, px)
+
+
+static func bus_mark(on: Control, at: Vector2, hue: Color, u: float) -> void:
+	on.draw_set_transform(Vector2.ZERO)
+	on.draw_circle(at, 5.6 * u, Color.WHITE)
+	on.draw_circle(at, 4.2 * u, hue)
 
 
 ## Số lượng ở góc dưới phải của một dấu gộp.
@@ -207,7 +222,7 @@ func set_places(places: Array) -> void:
 ## `at`: vị trí trên mặt bằng (X, Z), `yaw`: hướng nhìn, `facing`: hướng thân người, `span`: bề ngang muốn thấy (m).
 func follow(at: Vector2, yaw: float, facing: float, span: float, delta: float, boats: Array = []) -> void:
 	_span = lerpf(_span, span, 1.0 - exp(-delta * 2.5)) if _pose.size() > 0 and at.distance_to(_at) < 80.0 else span
-	var pose := [at.snappedf(0.05), snappedf(yaw, 0.002), snappedf(facing, 0.01), snappedf(_span, 0.5), boats, cars]
+	var pose := [at.snappedf(0.05), snappedf(yaw, 0.002), snappedf(facing, 0.01), snappedf(_span, 0.5), boats, cars, buses]
 	if pose == _pose:
 		return
 	_pose = pose
@@ -274,6 +289,14 @@ func _draw_marks() -> void:
 		var p := _to_view * b
 		if _seen(p):
 			_stamp(_boat, p, 17.0 * unit)
+	for s: Vector2 in stops:
+		var p := _to_view * s
+		if _seen(p):
+			_stamp(_stop, p, 13.0 * unit)
+	for b: Array in buses:
+		var p: Vector2 = _to_view * (b[0] as Vector2)
+		if _seen(p):
+			bus_mark(_over, p, b[1], unit)
 	for g: Array in huddle(cars, 17.0 * unit * _span / size.x):
 		var p: Vector2 = _to_view * (g[0] as Vector2)
 		if _seen(p):

@@ -41,6 +41,15 @@ const KINDS := {
 	"xe_khach": {"name": "xe khách", "bike": false, "top": 90, "back": 3.5, "push": 1.61, "brake": 9.5, "grip": 6.8, "steer": 0.6,
 		"axle": [-2.95, 2.95], "track": 1.085, "r": 0.49, "half": Vector3(1.245, 3.35, 5.3), "hips": Vector3(-0.62, 0.96, -3.80), "feet": [Vector3(-0.52, 0.68, -4.62), Vector3(-0.72, 0.68, -4.58)],
 		"wheel": 0.22, "lean": -0.02, "stand": Vector3(-1.78, 0, -3.86), "door": true, "box": true, "tilt": -0.80, "climb": 0.26, "cam": 13.5, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.95, 0.75, -5.2), Vector3(0.95, 0.75, -5.2)], "roof": 3.4},
+	"xe_buyt_hong": {"name": "xe buýt số 14", "bike": false, "top": 80, "back": 3.0, "push": 1.55, "brake": 9, "grip": 6.6, "steer": 0.62,
+		"axle": [-2.15, 2.15], "track": 1.08, "r": 0.46, "half": Vector3(1.22, 3.08, 4.45), "hips": Vector3(-0.6, 1.10, -3.22), "feet": [Vector3(-0.50, 0.795, -4.02), Vector3(-0.70, 0.795, -3.98)],
+		"wheel": 0.22, "lean": -0.02, "stand": Vector3(-1.75, 0, -3.28), "door": true, "box": true, "tilt": -0.80, "climb": 0.26, "cam": 12.0, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.92, 0.70, -4.30), Vector3(0.92, 0.70, -4.30)], "roof": 3.18},
+	"xe_buyt_kem": {"name": "xe buýt Vườn quốc gia", "bike": false, "top": 90, "back": 3.0, "push": 1.75, "brake": 9.5, "grip": 7.0, "steer": 0.62,
+		"axle": [-2.05, 2.05], "track": 0.91, "r": 0.385, "half": Vector3(1.03, 2.72, 3.52), "hips": Vector3(-0.5, 0.99, -1.86), "feet": [Vector3(-0.40, 0.775, -2.66), Vector3(-0.60, 0.775, -2.62)],
+		"wheel": 0.19, "lean": -0.02, "stand": Vector3(-1.56, 0, -1.92), "door": true, "box": true, "tilt": -0.80, "climb": 0.26, "cam": 10.0, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.73, 0.70, -3.37), Vector3(0.73, 0.70, -3.37)], "roof": 2.82},
+	"xe_buyt_xanh": {"name": "xe buýt điện", "bike": false, "top": 80, "back": 3.0, "push": 1.70, "brake": 9, "grip": 6.6, "steer": 0.62,
+		"axle": [-2.65, 2.65], "track": 1.105, "r": 0.48, "half": Vector3(1.245, 3.18, 5.12), "hips": Vector3(-0.62, 1.08, -3.82), "feet": [Vector3(-0.52, 0.775, -4.62), Vector3(-0.72, 0.775, -4.58)],
+		"wheel": 0.22, "lean": -0.02, "stand": Vector3(-1.78, 0, -3.88), "door": true, "box": true, "tilt": -0.80, "climb": 0.26, "cam": 13.5, "sound": "may_xe_dien", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.95, 0.70, -4.97), Vector3(0.95, 0.70, -4.97)], "roof": 3.28},
 	"xe_tai": {"name": "xe tải nhỏ", "bike": false, "top": 90, "back": 4.0, "push": 1.97, "brake": 10, "grip": 7.2, "steer": 0.58,
 		"axle": [-1.36, 1.36], "track": 0.745, "r": 0.335, "half": Vector3(0.89, 2.6, 2.6), "hips": Vector3(-0.42, 1.0, -1.28), "feet": [Vector3(-0.32, 0.74, -2.06), Vector3(-0.52, 0.74, -2.02)],
 		"wheel": 0.2, "lean": -0.02, "stand": Vector3(-1.42, 0, -1.36), "door": true, "box": true, "tilt": -0.75, "climb": 0.22, "cam": 8.6, "sound": "may_oto", "start": "de_oto", "horn": "coi_oto", "lamps": [Vector3(-0.62, 0.85, -2.5), Vector3(0.62, 0.85, -2.5)], "roof": 2.65},
@@ -77,7 +86,7 @@ const FOLD := -1.35 # rad: chân chống gập lên
 const PARK_LEAN := 0.10 # rad: xe máy dựng chân chống nghiêng trái
 const FORD := 0.45 # m: nước ngập quá mức này thì chết máy, xe chìm
 # --- Va chạm kiểu GTA V (luật chơi tự đặt, đổi ở đây) ---
-const MASS := {"xe_dien": 1100.0, "oto_nho": 950.0, "oto_bon_cua": 1350.0, "oto_gam_cao": 1550.0, "oto_taxi": 1500.0, "oto_ban_tai": 1950.0, "xe_16_cho": 2600.0, "xe_tai": 2500.0, "xe_khach": 9500.0,
+const MASS := {"xe_dien": 1100.0, "oto_nho": 950.0, "oto_bon_cua": 1350.0, "oto_gam_cao": 1550.0, "oto_taxi": 1500.0, "oto_ban_tai": 1950.0, "xe_16_cho": 2600.0, "xe_tai": 2500.0, "xe_khach": 9500.0, "xe_buyt_hong": 7800.0, "xe_buyt_kem": 4600.0, "xe_buyt_xanh": 9800.0,
 	"xe_so": 105.0, "xe_tay_ga": 115.0, "xe_ga_co": 115.0, "xe_con_tay": 125.0, "xe_cao_cao": 120.0, "xe_ga_lon": 180.0} # kg
 # Xăng (0 tới 100, xe điện là pin). Luật chơi tự đặt: bình đầy đi khoảng 100 km, tăng tốc bằng Shift thì hao hơn.
 const FUEL_KM := 1.0 # mỗi km
