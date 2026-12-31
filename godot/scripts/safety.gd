@@ -87,7 +87,7 @@ func attach(v: Vehicle) -> void:
 	_measure()
 	_way = 0
 	_nag = 0.0
-	if worn and not v.spec.bike:
+	if worn and (not v.spec.bike or v.pedalled()):
 		_put_away()
 	if worn:
 		if _home != v and is_instance_valid(_home) and _home != null: # sang xe khác: mũ đi theo người, xe cũ có lại mũ của nó
@@ -133,7 +133,7 @@ func _put_away() -> void:
 
 ## Đã đội mũ, thắt dây xong: xe được nổ máy, chạy.
 func ready_to_go() -> bool:
-	return car != null and _u >= 1.0 and _way >= 0
+	return car != null and (car.pedalled() or _u >= 1.0 and _way >= 0)
 
 
 func off() -> bool:
@@ -163,6 +163,9 @@ func start(on: bool) -> void:
 ## Phím đội mũ / thắt dây. Chỉ để đội, thắt; lúc xuống xe thì tự tháo, nên lỡ bấm thêm lần nữa cũng không sao.
 func press() -> void:
 	if car == null or _way != 0:
+		return
+	if car.pedalled():
+		car.say("Đi xe đạp không cần đội mũ bảo hiểm", 1.5)
 		return
 	if _u < 1.0:
 		start(true)

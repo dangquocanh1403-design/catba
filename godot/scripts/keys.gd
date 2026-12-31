@@ -31,6 +31,7 @@ const LIST := [
 	["buyt_toi", "Xe buýt: tới luôn trạm đang chọn", "Hành động", KEY_SPACE, RIDE],
 	["buyt_nhin", "Xe buýt: nhìn trong / ngoài xe", "Hành động", KEY_X, RIDE],
 	["an_toan", "Đội mũ bảo hiểm / thắt dây an toàn", "Hành động", KEY_B, DRIVE],
+	["boc_dau", "Bốc đầu xe máy (giữ cùng ga)", "Hành động", KEY_CTRL, DRIVE],
 	["coi", "Bấm còi xe", "Hành động", KEY_G, DRIVE],
 	["den_xe", "Bật / tắt đèn xe", "Hành động", KEY_X, DRIVE],
 	["an", "Ăn", "Hành động", KEY_E, WALK | DRIVE | RIDE],

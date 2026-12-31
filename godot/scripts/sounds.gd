@@ -4,8 +4,8 @@ extends Node
 ## Tệp ở sounds/ (nguồn: sounds/NGUON.md, dựng lại bằng tools/make-sounds.py). Âm lượng từng nhóm do người chơi chỉnh (scripts/settings.gd).
 
 const LOOPS := {"bien": "MoiTruong", "chim": "MoiTruong", "de": "MoiTruong", "gio": "MoiTruong", "may_thuyen": "DongCo", "may_ca_no": "DongCo",
-	"may_oto": "DongCo", "may_xe_may": "DongCo", "may_xe_dien": "DongCo", "may_bom_xang": "HanhDong", "lan_banh": "DongCo", "truot_banh": "DongCo", "chay_xe": "DongCo"}
-const PEAK := {"bien": 0.75, "chim": 0.8, "de": 0.7, "gio": 0.7, "may_thuyen": 0.9, "may_ca_no": 0.8, "may_oto": 0.75, "may_xe_may": 0.7, "may_xe_dien": 0.6, "may_bom_xang": 0.6, "lan_banh": 0.7, "truot_banh": 0.6, "chay_xe": 0.75} # độ to nhất (tuyến tính)
+	"may_oto": "DongCo", "may_xe_may": "DongCo", "may_xe_dien": "DongCo", "lip_xe_dap": "DongCo", "may_bom_xang": "HanhDong", "lan_banh": "DongCo", "truot_banh": "DongCo", "chay_xe": "DongCo"}
+const PEAK := {"bien": 0.75, "chim": 0.8, "de": 0.7, "gio": 0.7, "may_thuyen": 0.9, "may_ca_no": 0.8, "may_oto": 0.75, "may_xe_may": 0.7, "may_xe_dien": 0.6, "lip_xe_dap": 0.5, "may_bom_xang": 0.6, "lan_banh": 0.7, "truot_banh": 0.6, "chay_xe": 0.75} # độ to nhất (tuyến tính)
 const RINGS := [[12.0, 0.4], [35.0, 0.3], [80.0, 0.2], [160.0, 0.1]] # nghe sóng: [bán kính dò nước m, trọng số]
 const RAYS := 12
 ## Lúc bàn chân chạm đất trong mỗi vòng động tác (đo từ xương bàn chân của characters/player.glb).
@@ -180,7 +180,7 @@ func _covered(at: Vector3) -> float:
 func _engine(delta: float) -> void:
 	_goal["may_thuyen"] = 0.0
 	_goal["may_ca_no"] = 0.0
-	for n: String in ["may_oto", "may_xe_may", "may_xe_dien", "lan_banh", "truot_banh", "chay_xe"]:
+	for n: String in ["may_oto", "may_xe_may", "may_xe_dien", "lip_xe_dap", "lan_banh", "truot_banh", "chay_xe"]:
 		_goal[n] = 0.0
 	_goal["chay_xe"] = _burning()
 	if player.riding == null:
@@ -209,6 +209,14 @@ func _car(v: Vehicle, delta: float) -> void:
 	var on := v.state == Vehicle.DRIVING or (v.state == Vehicle.ENTERING and v._u > 0.95)
 	var n: String = v.spec.sound
 	if not on or not _loops.has(n):
+		return
+	if v.pedalled(): # líp kêu tách tách khi thôi đạp mà bánh còn lăn; đang đạp thì chỉ nghe tiếng xích rất khẽ
+		var run := absf(v.speed)
+		var tick: AudioStreamPlayer = _loops[n]
+		tick.pitch_scale = clampf(run / 5.0, 0.35, 2.2)
+		_goal[n] = clampf(run / 2.5, 0.0, 1.0) * (0.12 if v._cadence > 0.5 else 0.8) if v.grounded else 0.0
+		_goal["lan_banh"] = 0.5 * pow(clampf(run / 20.0, 0.0, 1.0), 1.2) if v.grounded else 0.0
+		(_loops["lan_banh"] as AudioStreamPlayer).pitch_scale = 1.1
 		return
 	var dead := v.sunk or v.fuel <= 0.0 or v.damage.power() <= 0.0 or not player.gear.ready_to_go() # chết máy: chỉ còn tiếng bánh lăn
 	var fast := absf(v.speed)

@@ -15,6 +15,8 @@ var reach := [Vector3.FORWARD, Vector3.FORWARD] # hướng ngón tay khi nắm
 var press := [Vector3.DOWN, Vector3.DOWN] # hướng lòng bàn tay ép vào
 var lean := 0.0 # rad, gập người tới trước
 var turn := 0.0 # rad, xoay người (dương: sang trái)
+var nod := 0.0 # rad, cúi đầu thêm để mắt nhìn thẳng khi xe ngửa lên
+var toes := [0.0, 0.0] # rad, mũi chân phải, trái chúc xuống
 var stoop := 0.0 # rad, đứng cúi người với tay xuống thấp (không cần w_hips)
 var spread := 0.2 # đầu gối mở ra ngoài
 var w_hips := 0.0
@@ -42,7 +44,7 @@ func _process_modification() -> void:
 	sk.set_bone_global_pose(_b.pelvis, p)
 	_tilt("spine_01", lean * w_hips, turn * w_hips * 0.5)
 	_tilt("spine_03", lean * w_hips * 0.35, turn * w_hips * 0.5)
-	_tilt("neck_01", -lean * w_hips * 1.1, 0.0)
+	_tilt("neck_01", (nod - lean * 1.1) * w_hips, 0.0)
 	if stoop > 0.004:
 		_tilt("spine_01", stoop * 0.65, 0.0)
 		_tilt("spine_03", stoop * 0.35, 0.0)
@@ -55,7 +57,7 @@ func _process_modification() -> void:
 		var goal: Vector3 = (ankles[k] as Vector3).lerp(frame * (feet[k] as Vector3), w_feet[k])
 		_reach(["thigh_" + s, "calf_" + s, "foot_" + s], goal, Vector3(out * spread, 0.55, 1.0), 1.0)
 		var f := sk.get_bone_global_pose(_b["foot_" + s])
-		f.basis = soles[k]
+		f.basis = Basis(Vector3.RIGHT, toes[k]) * soles[k]
 		sk.set_bone_global_pose(_b["foot_" + s], f)
 	for k in 2:
 		if w_hands[k] < 0.004:

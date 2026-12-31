@@ -65,6 +65,15 @@ const KINDS := {
 	"xe_ga_lon": {"name": "xe ga phân khối lớn", "bike": true, "top": 110, "back": 1.4, "push": 3.49, "brake": 11.5, "grip": 8.8, "steer": 0.62,
 		"axle": [-0.775, 0.735], "track": 0.0, "r": 0.3, "half": Vector3(0.27, 1.15, 1.05), "hips": Vector3(0, 0.91, 0.28), "feet": [Vector3(0.2, 0.39, -0.16), Vector3(-0.2, 0.39, -0.16)],
 		"grips": Vector3(0.328, 0.157, 0.148), "lean": 0.12, "stand": Vector3(-0.66, 0, 0.22), "door": false, "cam": 5.0, "sound": "may_xe_may", "start": "de_xe_may", "horn": "coi_xe_may", "lamps": [Vector3(0, 0.95, -0.95)], "roof": 1.7},
+	# Xe đạp: "bb" trục giữa, "arm" dài đùi đĩa, "track" của bàn đạp; "cruise" là tốc độ đạp thường, giữ Shift mới tới "top" và tốn thể lực; "toss" m/s đâm mất đà chừng này thì ngã.
+	"xe_dap": {"name": "xe đạp", "bike": true, "top": 28, "cruise": 18, "back": 0.8, "push": 1.5, "brake": 5.5, "grip": 6.0, "steer": 0.70,
+		"axle": [-0.555, 0.535], "track": 0.0, "r": 0.335, "half": Vector3(0.22, 1.10, 0.88), "hips": Vector3(0, 0.955, 0.285), "feet": [Vector3(0.128, 0.375, 0.02), Vector3(-0.128, 0.375, 0.18)],
+		"bb": Vector3(0, 0.285, 0.085), "arm": 0.165, "pedal": 0.128, "rake": 0.35, "toss": 5.5,
+		"grips": Vector3(0.290, 0.180, 0.225), "lean": 0.10, "stand": Vector3(-0.62, 0, 0.26), "door": false, "cam": 4.4, "sound": "lip_xe_dap", "start": "", "horn": "chuong_xe_dap", "lamps": [Vector3(0, 0.65, -0.70)], "roof": 1.7},
+	"xe_dap_dia_hinh": {"name": "xe đạp địa hình", "bike": true, "top": 38, "cruise": 23, "back": 0.8, "push": 1.8, "brake": 7.0, "grip": 7.0, "steer": 0.70,
+		"axle": [-0.560, 0.535], "track": 0.0, "r": 0.340, "half": Vector3(0.24, 1.10, 0.90), "hips": Vector3(0, 0.995, 0.300), "feet": [Vector3(0.128, 0.39, 0.03), Vector3(-0.128, 0.39, 0.20)],
+		"bb": Vector3(0, 0.300, 0.100), "arm": 0.17, "pedal": 0.128, "rake": 0.35, "toss": 6.5,
+		"grips": Vector3(0.272, 0.108, -0.013), "lean": 0.34, "stand": Vector3(-0.62, 0, 0.26), "door": false, "cam": 4.5, "sound": "lip_xe_dap", "start": "", "horn": "chuong_xe_dap", "lamps": [Vector3(0, 0.99, -0.46)], "roof": 1.7},
 }
 const BOOST := 1.3 # giữ Shift: đạp hết ga, lên tốc độ nhanh hơn chừng này lần
 # Độ mượt khi lái (v71). Số nhỏ hơn là mềm, chậm hơn; số lớn hơn là nhạy, gắt hơn.
@@ -87,7 +96,7 @@ const PARK_LEAN := 0.10 # rad: xe máy dựng chân chống nghiêng trái
 const FORD := 0.45 # m: nước ngập quá mức này thì chết máy, xe chìm
 # --- Va chạm kiểu GTA V (luật chơi tự đặt, đổi ở đây) ---
 const MASS := {"xe_dien": 1100.0, "oto_nho": 950.0, "oto_bon_cua": 1350.0, "oto_gam_cao": 1550.0, "oto_taxi": 1500.0, "oto_ban_tai": 1950.0, "xe_16_cho": 2600.0, "xe_tai": 2500.0, "xe_khach": 9500.0, "xe_buyt_hong": 7800.0, "xe_buyt_kem": 4600.0, "xe_buyt_xanh": 9800.0,
-	"xe_so": 105.0, "xe_tay_ga": 115.0, "xe_ga_co": 115.0, "xe_con_tay": 125.0, "xe_cao_cao": 120.0, "xe_ga_lon": 180.0} # kg
+	"xe_so": 105.0, "xe_tay_ga": 115.0, "xe_ga_co": 115.0, "xe_con_tay": 125.0, "xe_cao_cao": 120.0, "xe_ga_lon": 180.0, "xe_dap": 17.0, "xe_dap_dia_hinh": 15.0} # kg
 # Xăng (0 tới 100, xe điện là pin). Luật chơi tự đặt: bình đầy đi khoảng 100 km, tăng tốc bằng Shift thì hao hơn.
 const FUEL_KM := 1.0 # mỗi km
 const FUEL_RUSH := 1.6
@@ -99,6 +108,12 @@ const CABIN := 7.0 # m/s: ngồi trong ô tô đâm mạnh hơn mức này mới
 const HURT_CAR := 0.03 # lực đau = (lực đâm - CABIN)^2 x số này, rồi Vitals.knock() ghìm lại: cả vụ không quá 45 máu
 const HURT_BIKE := 0.04 # như trên, tính từ 4 m/s, cho người văng khỏi xe máy hoặc bị xe tông
 const BAIL := 5.0 # m/s: nhanh hơn mức này, bấm phím xe lần nữa là nhảy ra
+# Bốc đầu xe máy (v97). Luật chơi tự đặt: vừa chạy vừa giữ phím "boc_dau" cùng ga thì đầu xe nhấc lên và tự giữ thăng bằng; giữ thêm Shift thì ngửa dần, quá đà là lật ngửa.
+const LIFT := 0.74 # rad (42 độ): góc giữ thăng bằng của xe khỏe trung bình
+const LIFT_FROM := 2.2 # m/s (8 km/h): chậm hơn thì không bốc được
+const LIFT_FLIP := 1.24 # rad (71 độ): ngửa quá mức này là lật
+const LIFT_WARN := 0.98
+const CADENCE := 9.2 # rad/s (88 vòng/phút): xe đạp guồng chân nhanh nhất, nhanh hơn nữa thì coi như đã sang líp nhỏ
 const DROOP := 0.12 # m: phuộc giãn thêm được chừng này trước khi bánh rời đất
 
 var kind := "xe_tay_ga"
@@ -181,6 +196,16 @@ var _pose: RidePose
 var _old_cam := 6.0
 var _foot_down := 0.0
 var _played := {}
+var pull_up := false # đang giữ phím bốc đầu
+var lift := 0.0 # rad: đầu xe nhấc lên quanh bánh sau
+var _lift_v := 0.0
+var _lift_was := 0.0
+var _lift_t := 0.0 # giây và mét của lần bốc đầu này
+var _lift_m := 0.0
+var _crank := 0.0 # rad: đùi đĩa xe đạp
+var _cadence := 0.0
+var straining := false # người đạp xe đang rút, tốn thể lực
+var _effort := 0.0 # 0 ngồi đạp, 1 nhổm khỏi yên đạp nước rút
 var hat_colour := Color("e6e6e2") # mũ bảo hiểm để sẵn trên gương phải (xe máy)
 var _spare: MeshInstance3D
 
@@ -197,7 +222,7 @@ func launch(which: String, colour: Variant, at: Transform3D) -> void:
 	_shell = VehicleModels.make(which, colour)
 	_shell.top_level = true
 	add_child(_shell)
-	for n: String in ["than", "cua", "volang", "co_lai", "chan_chong", "banh_truoc_t", "banh_truoc_p", "banh_sau_t", "banh_sau_p", "banh_truoc_g", "banh_sau_g"]:
+	for n: String in ["than", "cua", "volang", "co_lai", "chan_chong", "banh_truoc_t", "banh_truoc_p", "banh_sau_t", "banh_sau_p", "banh_truoc_g", "banh_sau_g", "dui_dia", "ban_dap_p", "ban_dap_t"]:
 		var part := _shell.find_child(n, true, false) as Node3D
 		if part:
 			_parts[n] = part
@@ -238,6 +263,16 @@ func _hull() -> CollisionShape3D:
 
 func forward() -> Vector3:
 	return -global_basis.z
+
+
+## Xe đạp: không máy, không xăng, không bắt buộc đội mũ.
+func pedalled() -> bool:
+	return spec.has("bb")
+
+
+## Xe bốc đầu được: mọi xe máy.
+func can_lift() -> bool:
+	return spec.bike and not pedalled()
 
 
 func title() -> String:
@@ -552,6 +587,8 @@ func let_go(vel: Vector3, spin: Vector3) -> void:
 	if rider:
 		loose.add_collision_exception_with(rider)
 	loose.can_sleep = false
+	lift = 0.0
+	_lift_v = 0.0
 	loose.linear_velocity = vel
 	loose.angular_velocity = spin.limit_length(7.0)
 	_hull_col.disabled = true
@@ -697,7 +734,7 @@ func crash(dv: float, at: Vector3, n: Vector3) -> void:
 	var p := rider
 	p.shake(clampf(dv * 0.035, 0.05, 1.0))
 	if spec.bike:
-		if dv > THROW_BIKE:
+		if dv > float(spec.get("toss", THROW_BIKE)):
 			_throw_from_bike(dv, n)
 		return
 	var belted := p.gear != null and p.gear.belted() # có thắt dây thì không văng qua kính, đau nhẹ hơn
@@ -924,7 +961,7 @@ func _physics_process(delta: float) -> void:
 				_u = 1.0
 				state = DRIVING
 				rider.cam_distance = spec.cam
-				say("%s/%s: ga, lùi   %s: tăng tốc mạnh   %s/%s: lái   %s: phanh   %s: còi   %s: đèn   %s: xuống xe" % [Keys.text("move_forward"), Keys.text("move_back"), Keys.text("chay_nhanh"), Keys.text("move_left"), Keys.text("move_right"), Keys.text("nhay"), Keys.text("coi"), Keys.text("den_xe"), Keys.text("xe")], 7.0)
+				say("%s: đạp   %s: phanh, lùi   %s: đạp nước rút   %s/%s: lái   %s: phanh gấp   %s: chuông   %s: đèn   %s: xuống xe" % ([Keys.text("move_forward"), Keys.text("move_back"), Keys.text("chay_nhanh"), Keys.text("move_left"), Keys.text("move_right"), Keys.text("nhay"), Keys.text("coi"), Keys.text("den_xe"), Keys.text("xe")]) if pedalled() else ("%s + %s: bốc đầu   " % [Keys.text("boc_dau"), Keys.text("move_forward")] if can_lift() else "") + "%s/%s: ga, lùi   %s: tăng tốc mạnh   %s/%s: lái   %s: phanh   %s: còi   %s: đèn   %s: xuống xe" % [Keys.text("move_forward"), Keys.text("move_back"), Keys.text("chay_nhanh"), Keys.text("move_left"), Keys.text("move_right"), Keys.text("nhay"), Keys.text("coi"), Keys.text("den_xe"), Keys.text("xe")], 7.0)
 		LEAVING:
 			_u += delta / _enter_time()
 			_cues(false)
@@ -939,6 +976,7 @@ func _physics_process(delta: float) -> void:
 	var hold := state != DRIVING
 	hand = false
 	var rush := false
+	pull_up = false
 	if state == DRIVING and not rider.busy:
 		if _wants_out and not loose and not sunk:
 			hold = true
@@ -949,6 +987,7 @@ func _physics_process(delta: float) -> void:
 			hold = Input.is_action_pressed("nhay")
 			hand = hold
 			rush = Input.is_action_pressed("chay_nhanh")
+			pull_up = can_lift() and Input.is_action_pressed("boc_dau")
 		helm = Input.get_axis("move_left", "move_right")
 	if state == DRIVING:
 		rider.gear.tick(delta)
@@ -958,12 +997,14 @@ func _physics_process(delta: float) -> void:
 			gas = 0.0
 			hold = true
 			hand = false
+		if pedalled():
+			rush = _tire(rush and gas > 0.0 and not hold)
 	drive(delta, gas, helm, rush, hold)
 	if rider:
 		rider.velocity = planar() if state == DRIVING else Vector3.ZERO
 	elif loose or sunk:
 		pass
-	elif fallen or absf(speed) < 0.01 and absf(slip) < 0.01 and absf(twist) < 0.01 and _jolt.length() < 0.002 and grounded and _door < 0.01 and _prop > 0.99 and absf(_hop) < 0.002 and absf(_bank) < 0.002:
+	elif fallen or absf(speed) < 0.01 and absf(slip) < 0.01 and absf(twist) < 0.01 and _jolt.length() < 0.002 and grounded and _door < 0.01 and _prop > 0.99 and absf(_hop) < 0.002 and absf(_bank) < 0.002 and lift == 0.0:
 		speed = 0.0
 		_was = _now
 		_draw(1.0)
@@ -1005,13 +1046,19 @@ func _cues(entering: bool) -> void:
 			Sounds.play(c[0], "DongCo", 0.8)
 
 
+## Đạp nước rút tốn thể lực như chạy nhanh (player.gd trừ theo `straining`); kiệt sức thì chỉ còn đạp thường. Trả về: còn rút được không.
+func _tire(rush: bool) -> bool:
+	straining = rush and (rider.vitals == null or rider.vitals.can_sprint())
+	return straining
+
+
 ## Máy còn nổ được: chưa chìm, còn xăng, chưa hỏng hẳn.
 func can_run() -> bool:
 	return not sunk and fuel > 0.0 and (damage == null or damage.power() > 0.0)
 
 
 func electric() -> bool:
-	return Refuel.CAPS[kind].fuel == "dien"
+	return not pedalled() and Refuel.CAPS[kind].fuel == "dien"
 
 
 func _burn(delta: float, rush: bool) -> void:
@@ -1035,15 +1082,18 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 	var before := speed
 	braking = false
 	var able := damage.power() if damage else 1.0
-	if state == DRIVING:
+	if state == DRIVING and not pedalled():
 		if rider == null or rider.gear == null or rider.gear.ready_to_go():
 			_burn(delta, rush and gas > 0.0)
 		if fuel <= 0.0:
 			able = 0.0
 	var top := float(spec.top) / 3.6 * lerpf(0.35, 1.0, able)
+	if pedalled() and not rush:
+		top = float(spec.cruise) / 3.6
 	var push := float(spec.push) * (BOOST if rush else 1.0) * able
 	if damage:
 		helm = clampf(helm + damage.pull * clampf(absf(speed) / 12.0, 0.0, 1.0), -1.0, 1.0)
+	helm *= 1.0 - 0.55 * clampf(lift / LIFT, 0.0, 1.0) # chỉ còn bánh sau chạm đường: lái bằng cách nghiêng người, chậm hơn
 	if able <= 0.0 and absf(gas) > 0.0 and (gas > 0.0) == (speed > -0.2): # máy tắt: thả trôi
 		gas = 0.0
 	if _pedal * gas < 0.0: # đổi từ ga sang phanh: nhả hẳn rồi mới đạp
@@ -1061,14 +1111,14 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 		if speed < top:
 			speed = minf(speed + gas * push * (1.0 - pow(maxf(speed, 0.0) / top, 1.4) * 0.92) * delta, top)
 		else:
-			speed = move_toward(speed, top, 2.2 * delta)
+			speed = move_toward(speed, top, (2.2 if not pedalled() else 0.7) * delta)
 	elif gas < 0.0 and speed < 0.2:
 		speed = move_toward(speed, gas * float(spec.back), float(spec.push) * 0.7 * delta)
 	elif gas != 0.0: # bấm ngược chiều đang chạy: phanh
 		speed = move_toward(speed, 0.0, float(spec.brake) * absf(gas) * soft * delta)
 		braking = true
 	else:
-		speed = move_toward(speed, 0.0, (0.9 + absf(speed) * 0.06) * delta)
+		speed = move_toward(speed, 0.0, (0.9 + absf(speed) * 0.06) * (1.0 if not pedalled() else 0.45) * delta)
 	if grounded and (absf(speed) > 0.25 or gas != 0.0) and not hold:
 		speed -= 9.8 * sin(_pitch) * 0.42 * delta
 	if not grounded:
@@ -1108,10 +1158,12 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 	_jolt *= exp(-delta * 5.0)
 	_tyres(hold)
 	if grounded and spec.bike:
-		_bank = lerpf(_bank, clampf(atan(speed * _spin / 9.8) * 0.9, -0.62, 0.62), 1.0 - exp(-delta * 7.0))
+		_bank = lerpf(_bank, clampf(atan(speed * _spin / 9.8) * 0.9, -0.62 if not pedalled() else -0.46, 0.62 if not pedalled() else 0.46), 1.0 - exp(-delta * 7.0))
 	elif grounded:
 		_bank_v += ((clampf(-speed * _spin * 0.0075, -0.07, 0.07) - _bank) * 70.0 - _bank_v * 10.0) * delta
 		_bank += _bank_v * delta
+	_wheelie(delta, gas, rush, hold)
+	_pedalling(delta, gas, rush, hold)
 	_hop_v += (-_hop * 190.0 - _hop_v * 17.0) * delta
 	_hop = clampf(_hop + _hop_v * delta, -0.07, 0.07)
 	_turned = fposmod(_turned + speed * delta / float(spec.r), TAU * 20.0)
@@ -1119,6 +1171,89 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 	_prop = move_toward(_prop, 1.0 if idle or (state == LEAVING and _u > 0.15) or state == COMING or (state == ENTERING and _u < 0.62) else 0.0, delta * 3.5)
 	_foot_down = move_toward(_foot_down, 1.0 if absf(speed) < 0.9 else 0.0, delta * 4.5)
 	_now = global_transform
+
+
+## Bốc đầu: đầu xe quay lên quanh bánh sau. Nhả phím, nhả ga hay phanh thì hạ xuống.
+func _wheelie(delta: float, gas: float, rush: bool, hold: bool) -> void:
+	_lift_was = lift
+	if not can_lift() or (lift == 0.0 and not pull_up):
+		return
+	var strong := clampf(float(spec.push) / 3.2, 0.84, 1.12)
+	var going := pull_up and state == DRIVING and gas > 0.3 and not hold and speed > LIFT_FROM and can_run() and (grounded or lift > 0.0)
+	if going:
+		var want := LIFT * strong + 0.035 * sin(_clock * 2.3) # chao nhẹ quanh điểm thăng bằng
+		var pace := clampf((want - lift) * 3.0, -0.9, 1.35 * strong)
+		if rush and lift > want - 0.12: # vặn thêm ga: ngửa dần qua điểm thăng bằng
+			pace = 0.24
+			if lift > LIFT_WARN:
+				say("Sắp lật ngửa! Nhả %s" % Keys.text("chay_nhanh"), 0.4)
+		_lift_v = move_toward(_lift_v, pace, delta * 5.5)
+	elif grounded:
+		_lift_v -= delta * (6.5 * cos(lift) + (5.0 if braking else 0.0))
+	lift += _lift_v * delta
+	_lift_t += delta
+	_lift_m += absf(speed) * delta
+	if lift > LIFT_FLIP:
+		_flip()
+	elif lift <= 0.0:
+		var down := -_lift_v
+		lift = 0.0
+		_lift_v = 0.0
+		if down > 0.7: # bánh trước đập xuống đường
+			_hop_v -= clampf(down * 0.35, 0.0, 1.0)
+			Sounds.play("va_cham", "DongCo", clampf(down * 0.22, 0.15, 0.6), 0.85)
+			if rider:
+				rider.shake(clampf(down * 0.06, 0.0, 0.2))
+		if _lift_t > 1.6 and rider:
+			say("Bốc đầu %.1f giây, %d m" % [_lift_t, roundi(_lift_m)], 3.0)
+		_lift_t = 0.0
+		_lift_m = 0.0
+
+
+## Ngửa quá đà: người tuột ra sau, xe lật.
+func _flip() -> void:
+	var v := planar()
+	global_transform = global_transform * _reared(lift)
+	lift = 0.0
+	_lift_was = 0.0
+	_lift_v = 0.0
+	_lift_t = 0.0
+	_lift_m = 0.0
+	if rider:
+		var who := rider
+		throw_rider(v * 0.55 + Vector3.UP * 0.8)
+		who.padded = 0.35
+		if who.vitals:
+			who.vitals.knock(body_blow(5.0 + v.length() * 0.35) * (SafetyGear.SPARE_HELMET if who.gear and who.gear.helmeted() else 1.0))
+	let_go(v * 0.8 + Vector3.UP * 0.6, global_basis.x * 2.4)
+
+
+## Đầu xe nhấc góc `a` quanh trục bánh sau (bánh tròn nên vẫn chạm đường).
+func _reared(a: float) -> Transform3D:
+	var hub := Vector3(0, spec.r, spec.axle[1])
+	return Transform3D(Basis.IDENTITY, hub) * Transform3D(Basis(Vector3.RIGHT, a), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -hub)
+
+
+## Đùi đĩa quay theo nhịp đạp; thôi đạp thì đứng yên còn bánh vẫn lăn (líp).
+func _pedalling(delta: float, gas: float, rush: bool, hold: bool) -> void:
+	if not pedalled():
+		return
+	var push := state == DRIVING and gas > 0.05 and not hold
+	var want := clampf(absf(speed) / float(spec.r) / 1.9, 1.6, CADENCE * (1.22 if rush else 1.0)) if push else 0.0
+	_cadence = move_toward(_cadence, want, delta * (14.0 if push else 22.0))
+	_crank = wrapf(_crank + _cadence * delta, -PI, PI)
+	_effort = move_toward(_effort, 1.0 if push and rush and speed > 1.5 else 0.0, delta * 2.6)
+
+
+## Bàn đạp (k: 0 phải, 1 trái), hệ xe.
+func _pedal_at(k: int) -> Vector3:
+	var a := _crank + (0.0 if k == 0 else PI)
+	return (spec.bb as Vector3) + Vector3(float(spec.pedal) * (1.0 if k == 0 else -1.0), -sin(a) * float(spec.arm), -cos(a) * float(spec.arm))
+
+
+## Mũi chân chúc xuống bao nhiêu ở chỗ này của vòng đạp: kéo chân lên thì chúc nhiều, đạp xuống thì gần bằng.
+func _toe(k: int) -> float:
+	return 0.20 - 0.22 * cos(_crank + (0.0 if k == 0 else PI))
 
 
 func _yaw_ease() -> float:
@@ -1437,6 +1572,9 @@ func go_home() -> void:
 	_pitch = 0.0
 	_roll = 0.0
 	_bank = 0.0
+	lift = 0.0
+	_lift_v = 0.0
+	_lift_was = 0.0
 	settled = false
 	away = 0.0
 	_now = home
@@ -1457,11 +1595,15 @@ func _draw(t: float) -> void:
 	var at := _was.interpolate_with(_now, t)
 	var free := loose != null or fallen or sunk
 	var tilt := 0.0 if free else _bank + (PARK_LEAN * _prop if spec.bike else 0.0) + _jolt.y
+	if pedalled() and not free: # dừng thì nghiêng về chân chống; nhổm người đạp thì xe lắc qua lại
+		tilt += (0.10 * _foot_down if state == DRIVING else 0.0) + 0.085 * _effort * cos(_crank)
 	var nose := 0.0 if spec.bike or free else _dive + _jolt.x
 	if damage and not free:
 		tilt += damage.sag.y
 		nose += damage.sag.x
 	at = at * Transform3D(Basis(Vector3.BACK, tilt) * Basis(Vector3.RIGHT, nose), Vector3(0, 0.0 if spec.bike else _hop, 0))
+	if lift > 0.0 and not free:
+		at = at * _reared(lerpf(_lift_was, lift, t))
 	_shell.global_transform = at
 	var steer := _steer_angle()
 	for n: String in ["banh_truoc_t", "banh_truoc_p", "banh_sau_t", "banh_sau_p", "banh_truoc_g", "banh_sau_g"]:
@@ -1472,9 +1614,14 @@ func _draw(t: float) -> void:
 				o.y -= _hop
 			(_parts[n] as Node3D).transform = Transform3D(turn, o)
 	if _parts.has("co_lai"):
-		var axis := Vector3(0, cos(RAKE), sin(RAKE))
+		var rake: float = spec.get("rake", RAKE)
+		var axis := Vector3(0, cos(rake), sin(rake))
 		var a := -steer * 0.8 + 0.42 * _prop
 		(_parts.co_lai as Node3D).transform = Transform3D(Basis(axis, a), (_rest.co_lai as Transform3D).origin)
+	if _parts.has("dui_dia"):
+		(_parts.dui_dia as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, -_crank), spec.bb)
+		for k in 2:
+			(_parts[["ban_dap_p", "ban_dap_t"][k]] as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, -_toe(k)), _pedal_at(k))
 	if _parts.has("volang"):
 		(_parts.volang as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, spec.get("tilt", -0.40)) * Basis(Vector3.BACK, -_helm * 1.5), (_rest.volang as Transform3D).origin)
 	if _parts.has("chan_chong"):
@@ -1537,6 +1684,8 @@ func _figure(_delta: float) -> void:
 	if spec.door:
 		_door = _ease(u, 0.02, 0.22) * (1.0 - _ease(u, 0.66, 0.84))
 	var hips: Vector3 = spec.hips
+	if pedalled() and state == DRIVING: # nhổm khỏi yên khi đạp nước rút, dừng thì trườn tới trước yên cho chân chạm đất
+		hips += Vector3(0.022 * cos(_crank) * (0.4 + _effort), 0.085, -0.17) * Vector3(1, _effort, _effort) + Vector3(-0.02, -0.075, -0.12) * _foot_down
 	var seat := _shell.global_transform * Transform3D(Basis.IDENTITY, Vector3(hips.x, 0, hips.z))
 	# Quay mặt vào xe rồi mới xoay về phía trước.
 	var face := _yaw() + (0.0 if spec.bike else -PI * 0.5) * (1.0 if u < 1.0 else 0.0)
@@ -1556,13 +1705,20 @@ func _figure(_delta: float) -> void:
 	var sk := _pose.get_skeleton()
 	_pose.frame = sk.global_transform.affine_inverse() * _shell.global_transform
 	_pose.hips = hips
-	_pose.lean = float(spec.lean) + (0.10 * clampf(speed * 3.6 / float(spec.top), 0.0, 1.0) if spec.bike else 0.0) + (sin(sit * PI) * 0.75 if spec.door else 0.0)
+	_pose.lean = float(spec.lean) + (0.10 * clampf(speed * 3.6 / float(spec.top), 0.0, 1.0) if spec.bike else 0.0) + (sin(sit * PI) * 0.75 if spec.door else 0.0) + 0.16 * _effort + 0.30 * lift
+	_pose.nod = lift * 0.75 # bốc đầu: người ngả theo xe, mắt vẫn nhìn đường
 	_pose.turn = -_helm * (0.10 if spec.bike else 0.04)
-	_pose.spread = 0.30 if spec.bike else 0.14
+	_pose.spread = (0.30 if not pedalled() else 0.10) if spec.bike else 0.14
 	_pose.w_hips = sit
 	_pose.w_hands = [hands, hands]
 	var foot_r: Vector3 = spec.feet[0]
 	var foot_l: Vector3 = spec.feet[1]
+	_pose.toes = [0.0, 0.0]
+	if pedalled(): # cổ chân ở sau và trên trục bàn đạp, nửa trước bàn chân đè lên bàn đạp
+		var ankle := Vector3(0, 0.092, 0.115)
+		foot_r = _pedal_at(0) + Basis(Vector3.RIGHT, -_toe(0)) * ankle
+		foot_l = _pedal_at(1) + Basis(Vector3.RIGHT, -_toe(1)) * ankle
+		_pose.toes = [_toe(0) * _ease(u, 0.5, 0.9), _toe(1) * _ease(u, 0.8, 1.0) * (1.0 - _foot_down)]
 	var step_r := _ease(u, 0.30, 0.62)
 	var step_l := _ease(u, 0.44, 0.76)
 	if spec.bike:
@@ -1573,9 +1729,8 @@ func _figure(_delta: float) -> void:
 		var floor_l := _shell.to_local(Vector3(_shell.global_position.x, _now.origin.y, _shell.global_position.z)).y + 0.075
 		foot_l = foot_l.lerp(Vector3(-0.30, floor_l, 0.02), down)
 		if u < 1.0 and step_r < 1.0: # chân phải vắt qua yên
-			foot_r = foot_r + Vector3(-0.10, 0.62, 0.52) * sin(step_r * PI)
 			var stand_r := _shell.to_local(_stand * Vector3(0.10, 0.07, 0.0))
-			foot_r = stand_r.lerp(spec.feet[0], step_r) + Vector3(0, 0.80, 0.62) * sin(step_r * PI)
+			foot_r = stand_r.lerp(foot_r if pedalled() else spec.feet[0], step_r) + Vector3(0, 0.80, 0.62) * sin(step_r * PI)
 			step_r = 1.0 if u > 0.14 else 0.0
 	elif step_r < 1.0:
 		foot_r.y += sin(step_r * PI) * 0.22

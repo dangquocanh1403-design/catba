@@ -35,6 +35,22 @@ const WANT := [ # [địa danh, bán kính tìm, [[kiểu, màu], ...]]
 	["hang-quan-y", 120.0, [["xe_so", "#1d1f22"]]],
 	["deo-ang-soi", 120.0, [["xe_so", "#b3161b"]]],
 ]
+const CYCLES := [ # xe đạp v97: --xe-dap giữ nguyên các xe đã có, tìm thêm chỗ cho danh sách này
+	["xanh-square", 110.0, [["xe_dap", "#7fb8c9"], ["xe_dap_dia_hinh", "#c81f1a"], ["xe_dap", "#e9dfc4"]]],
+	["town", 90.0, [["xe_dap", "#e8e8e4"], ["xe_dap_dia_hinh", "#1d1f22"]]],
+	["cat-co-1", 110.0, [["xe_dap", "#8fc3b4"]]],
+	["cat-co-2", 160.0, [["xe_dap_dia_hinh", "#1f58b5"]]],
+	["cho-cat-ba", 90.0, [["xe_dap", "#2f6fb0"]]],
+	["thcs-cat-ba", 90.0, [["xe_dap", "#c98fa0"], ["xe_dap_dia_hinh", "#2f8f5b"]]],
+	["thpt-cat-ba", 90.0, [["xe_dap", "#e8e8e4"], ["xe_dap", "#7fb8c9"]]],
+	["to-dan-pho-3", 110.0, [["xe_dap", "#b3161b"]]],
+	["khu-khe-sau", 110.0, [["xe_dap", "#8fc3b4"]]],
+	["cai-beo", 160.0, [["xe_dap_dia_hinh", "#e3bd1c"]]],
+	["tung-thu", 140.0, [["xe_dap", "#e9dfc4"], ["xe_dap_dia_hinh", "#c81f1a"]]],
+	["duong-ven-bien", 110.0, [["xe_dap_dia_hinh", "#1f58b5"]]],
+	["cai-vieng", 180.0, [["xe_dap", "#2f6fb0"]]],
+	["vuon-quoc-gia", 140.0, [["xe_dap_dia_hinh", "#2f8f5b"], ["xe_dap_dia_hinh", "#1d1f22"]]],
+]
 const MORE := [ # đợt xe v61: --more giữ nguyên các xe đã có, tìm thêm chỗ cho danh sách này
 	["xanh-square", 160.0, [["oto_taxi", "#1fa9a0"], ["xe_khach", "#c3271f"], ["xe_ga_lon", "#3b4046"], ["oto_taxi", "#1fa9a0"]]],
 	["town", 110.0, [["xe_con_tay", "#1f58b5"], ["xe_ga_co", "#8fc3b4"], ["oto_nho", "#e3bd1c"], ["xe_16_cho", "#e8e8e4"]]],
@@ -219,7 +235,8 @@ func _run() -> void:
 		if a.begins_with("--slide="):
 			await _clear_lanes(true, Array(a.substr(8).split(",")).map(func(t: String) -> int: return int(t)))
 			return
-	var more := "--more" in OS.get_cmdline_user_args()
+	var cycles := "--xe-dap" in OS.get_cmdline_user_args()
+	var more := "--more" in OS.get_cmdline_user_args() or cycles
 	if more:
 		out = Fleet.read()
 		for e: Array in out:
@@ -230,7 +247,7 @@ func _run() -> void:
 		var f := Vector2(cos(a), sin(a)) # đông, bắc
 		out.append(["xe_dien", ["vang", "xanh"][out.size() % 2], s[0], s[1], snappedf(rad_to_deg(atan2(f.x, f.y)), 0.1), "cat-co-1", 14.52])
 		_taken.append([Vector2(s[0], -float(s[1])), 2.6])
-	for w: Array in MORE if more else WANT:
+	for w: Array in CYCLES if cycles else (MORE if more else WANT):
 		var at := Vector2.INF
 		for loc: Dictionary in _m.locations:
 			if loc.get("id", "") == w[0]:
