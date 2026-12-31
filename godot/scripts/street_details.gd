@@ -20,10 +20,15 @@ var _img: Image
 var _side_img: Image
 var _meta := {}
 var _houses := {} # ô 3 m có nhà (Vector2i theo tọa độ Godot)
+var _mouths := PackedVector2Array() # miệng lối đi bộ
 var _urban := {} # ô 24 m có nhà ở gần
 
 
 func build(layers: Dictionary, car_mat: Material, board_mat: Material, metal_mat: Material) -> void:
+	for r: Dictionary in layers.roads: # hai đầu mọi lối đi bộ: không đỗ xe chắn miệng lối
+		if r.kind == "path":
+			for p: Array in [r.points[0], r.points[-1]]:
+				_mouths.append(Vector2(p[0], -float(p[1])))
 	_meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/roads_tex.json"))
 	var profiles := {}
 	if _meta.get("profilesFile") != null and FileAccess.file_exists("res://data/" + str(_meta.profilesFile)):
@@ -215,6 +220,14 @@ func _park_cars(line: PackedVector2Array, hs: PackedFloat32Array, side: float, e
 				continue
 			var p := c + nrm * (e0 - 1.05)
 			if XanhFeatures.near_plaza(p) or _sdf(p) > -0.6 or _wet(p) or XanhFeatures.in_road_gap(p.x, p.y):
+				continue
+			var clear := true
+			for m in _mouths:
+				var off := m - p
+				if absf(off.dot(dir)) < 3.6 and absf(off.dot(nrm)) < 6.0:
+					clear = false
+					break
+			if not clear:
 				continue
 			var h := lerpf(hs[i], hs[i + 1], t)
 			var fwd := dir # đỗ bên phải, đầu xe theo chiều đi

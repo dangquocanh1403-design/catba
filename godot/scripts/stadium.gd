@@ -605,7 +605,16 @@ func _yard_all() -> void:
 	# Tường rào vàng phía đông và phía tây, cao độ sân.
 	for e: Array in [[46.0, -27.4, 50.0]]:
 		_wall_run(_p(e[0], e[1]), _p(e[0], e[2]), y, 2.3)
-	_wall_run(_p(-26.5, 14.0), _p(-26.5, 52.2), y, 2.0)
+	# Tường tây: chừa cổng phụ 3 m chỗ lối đi bộ OSM (way/494169385) đi qua sân.
+	var w0 := _p(-26.5, 14.0)
+	var w1 := _p(-26.5, 52.2)
+	var door: Variant = Geometry2D.segment_intersects_segment(w0, w1, Vector2(-12.91, -536.23), Vector2(60.85, -544.76))
+	if door == null:
+		_wall_run(w0, w1, y, 2.0)
+	else:
+		var along := (w1 - w0).normalized() * 1.5
+		_wall_run(w0, Vector2(door) - along, y, 2.0)
+		_wall_run(Vector2(door) + along, w1, y, 2.0)
 	_wall_run(_p(21.2, -27.4), _p(46.0, -27.4), y, 2.3)
 	for e: Array in [[-25.6, 20.6], [-25.6, 38.0], [22.4, 22.6], [22.4, 39.6]]: # đèn sân
 		_lamp_pole(_p(e[0], e[1]), y, 8.0, _u * (1.0 if float(e[0]) < 0.0 else -1.0))
