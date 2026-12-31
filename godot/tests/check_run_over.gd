@@ -256,9 +256,9 @@ func _map() -> void:
 			continue
 		got += 1
 		var space := b.get_world_3d().direct_space_state
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(b._doll.centre() + Vector3.UP, b._doll.centre() - Vector3.UP * 3.0, 1))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(b._doll.centre() + Vector3.UP, b._doll.centre() - Vector3.UP * 3.0, 1, [car.get_rid()])) # xe có thể dừng ngay trên người
 		var off := b._doll.centre().y - (hit.position as Vector3).y if not hit.is_empty() else -99.0
-		_ok("Tông %s ở (%.0f, %.0f)" % [p.kind, at.x, -at.z], off > -0.2 and off < 1.2, "hông cách mặt đất %.2f m, văng %.1f m" % [off, b.global_position.distance_to(at)])
+		_ok("Tông %s ở (%.0f, %.0f)" % [p.kind, at.x, -at.z], off > -0.2 and off < 1.2, "hông cách mặt đất %.2f m, văng %.1f m%s" % [off, b.global_position.distance_to(at), ", xe dừng phía trên" if car.gap(b._doll.centre()) <= 0.0 else ""])
 	_ok("Tông trúng trên map thật", got >= 4, "%d trên %d lần" % [got, tried])
 	# xe NPC chạy bình thường 30 giây ở trung tâm: không tông ai
 	player.global_position = Vector3(196, 6, 300)
