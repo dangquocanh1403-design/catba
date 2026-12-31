@@ -928,6 +928,7 @@ func _ready() -> void:
 	crowd.player = player
 	add_child(crowd)
 	crowd.build()
+	crowd.prepare()
 	var fight := Fight.new(player) # đánh nhau: người đi đường lấy từ crowd
 	fight.crowd = crowd
 	add_child(fight)
@@ -962,6 +963,7 @@ func _ready() -> void:
 	fleet.name = "Fleet"
 	add_child(fleet)
 	fleet.build(self, Fleet.read())
+	crowd.fleet = fleet # xe tông được người đi đường
 	hud.fuel.ride = fleet.riding
 	hud.speed.ride = fleet.riding
 	hud.safety.ride = fleet.riding

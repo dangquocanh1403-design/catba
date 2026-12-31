@@ -494,7 +494,7 @@ func _cross(nose: float) -> void:
 func _untie() -> void:
 	if _clock < _ghost_until:
 		return
-	var c := blocker as TrafficCar
+	var c := blocker as TrafficCar if is_instance_valid(blocker) else null
 	for i in 8:
 		if c == null or c.mode != RAIL or c.stuck < 3.0 or c._by_id < _by_id:
 			return
@@ -570,7 +570,7 @@ func explode() -> void:
 
 ## Xe đang chạy trên làn không tự va chạm, nên tới sát xe khác mà chưa dừng kịp thì tính cú húc ở đây.
 func _ram() -> void:
-	if speed < 1.2 or not blocker is Vehicle or _gap > 0.5:
+	if speed < 1.2 or not is_instance_valid(blocker) or not blocker is Vehicle or _gap > 0.5:
 		return
 	var o := blocker as Vehicle
 	if gap(o.global_position) > float(o.spec.half.z) + 0.6 or o.gap(global_transform * Vector3(0, 0, -float(spec.half.z))) > 0.25:

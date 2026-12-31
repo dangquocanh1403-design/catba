@@ -43,6 +43,7 @@ var struck := 0.0 # cú chạm mạnh nhất chưa tính vào máu, m/s; player.
 var struck_head := false
 var skip: Array[RID] = []
 var loose_from: CollisionObject3D # xe vừa văng ra: chưa va chạm lại trong nửa giây đầu
+var loose_for := 0.5 # giây chưa va lại xe vừa văng ra
 var weight := 0.0
 var lift := 0.0
 var grounded := 0.0 # phần cơ thể đang chạm đất 0..1
@@ -89,6 +90,7 @@ func start(vel: Vector3, spin: Vector3, from: CollisionObject3D) -> void:
 		_v[i] = vel + spin.cross(_p[i] - mid)
 	_shown = _p.duplicate()
 	loose_from = from
+	loose_for = 0.5
 	falling = true
 	rising = false
 	limp = false
@@ -137,6 +139,14 @@ func resting() -> bool:
 	return not limp and time > 0.9 and (_still > 0.45 or time > LONGEST)
 
 
+## Người ngất đã nằm im hẳn: chốt hình lại, không cần tính tiếp.
+func settled() -> bool:
+	if _still < 1.0 or time < loose_for:
+		return false
+	_shown = _p.duplicate()
+	return true
+
+
 func rise() -> void:
 	rising = true
 	_up = 0.0
@@ -158,7 +168,7 @@ func step(delta: float, space: PhysicsDirectSpaceState3D) -> bool:
 	var dt := delta / STEPS
 	var touch := 0
 	var rids := skip.duplicate()
-	if time < 0.5 and is_instance_valid(loose_from):
+	if time < loose_for and is_instance_valid(loose_from):
 		rids.append(loose_from.get_rid())
 	for s in STEPS:
 		var old := _p.duplicate()

@@ -19,15 +19,23 @@ const CALLED := 22.0 # m: công an trong tầm này chạy tới can thiệp khi
 const BEAT := [["ca_nam", -90.8, 591.1], ["ca_nu", 50.5, 447.4], ["ca_nam", -17.1, 864.4], ["ca_nam", 185.7, 346.1], # trục Xanh ra biển, đài phun nước
 	["csgt", -673.7, -1086.9], ["csgt", -704.9, -235.1], ["ca_nu", -869.4, -305.8], ["ca_nam", 1132.4, -500.4]] # Cái Giá, Tùng Thu, bãi Tùng Thu, Bến Bèo
 
+## Xe tông người đi đường (v101, luật tự đặt). Học sinh, trẻ em luôn tránh kịp, không bao giờ bị tông.
+const RUSH := 4.5 # m/s (16 km/h): xe chạy chậm hơn thì người lớn vẫn bước tránh kịp
+const LEAP := 2.4 # m/s: người lớn giật mình nhảy tránh xe chạy nhanh
+const HIT_MOST := 14 # nhiều nhất bấy nhiêu người tách riêng khi có xe tông
+
 static var _queue: Array = []
 
 const CROWDED := 9 # nhiều nhất bấy nhiêu người tách riêng cùng lúc
 
 var player: Node3D
 var brawlers: Array[Brawler] = [] # người đang đánh nhau, bỏ chạy
+var fleet: Object # scripts/fleet.gd, main.gd gán; chưa có thì xe không tông được ai
+var fast: Array[Vehicle] = [] # xe đang lao nhanh có thể tông người, tính lại mỗi nhịp vật lý
 var _people: Array[Dictionary] = []
 var _meshes := {} # kiểu -> MultiMeshInstance3D theo PARTS
 var _info: Dictionary
+var _held := [] # giữ sẵn trong bộ nhớ, khỏi đọc lại từ đĩa mỗi lần tách một người
 var _tick := 0
 var _last_eye := Vector3.INF
 var _near: Array[int] = [] # người trong tầm nhìn, cập nhật vài lần mỗi giây
@@ -120,6 +128,22 @@ func build() -> void:
 	_queue.clear()
 
 
+## Dựng sẵn hình người tách riêng của mọi kiểu lúc còn nạp map (khoảng 0,1 giây), khỏi khựng lúc xe tông vào nhóm đông.
+func prepare() -> void:
+	_held = [load("res://characters/player.glb"), load("res://characters/fight.res")]
+	for kind: String in _meshes:
+		var b := Brawler.new()
+		b.setup(self, {"kind": kind, "scale": 1.0, "color": Color.WHITE, "yaw": 0.0}, player as Player)
+		if not has_node("MauNguoi"): # vật mẫu ẩn cho scripts/warm_up.gd dịch sẵn shader
+			var mi := MeshInstance3D.new()
+			mi.name = "MauNguoi"
+			mi.mesh = Brawler._shapes[kind].mesh
+			mi.material_override = b.paint()
+			mi.visible = false
+			add_child(mi)
+		b.free()
+
+
 static func _cut(raw: PackedByteArray, at: Array) -> PackedByteArray:
 	return raw.slice(int(at[0]), int(at[0]) + int(at[1]))
 
@@ -177,7 +201,75 @@ func _find_near() -> void:
 			_near.append(i)
 
 
+func _physics_process(_delta: float) -> void:
+	if fleet == null:
+		return
+	_find_fast()
+	for car in fast:
+		var v := car.planar()
+		for i in _near:
+			var p := _people[i]
+			if p.has("solo") or bool(_info.people[p.kind].pupil):
+				continue
+			var at: Vector3 = p.pos + p.get("dodge", Vector3.ZERO)
+			if at.distance_squared_to(car.global_position) < 100.0 and in_way(car, v, at) and _room_for_one():
+				var b := _solo(p)
+				b.run_over(car, v)
+				scare(b)
+
+
+## Xe người chơi lái, xe đang trôi không người lái, xe NPC bị húc văng khỏi làn. Xe NPC chạy đúng làn thì người luôn tránh kịp.
+func _find_fast() -> void:
+	fast.clear()
+	var own: Vehicle = (player as Player).riding as Vehicle if player is Player else null
+	if own and _wild(own):
+		fast.append(own)
+	for list: Array in [fleet.cars, fleet.extra]:
+		for v: Vehicle in list:
+			if v != own and v.is_physics_processing() and _wild(v):
+				fast.append(v)
+
+
+static func _wild(v: Vehicle) -> bool:
+	if v is TrafficCar and v.mode in [TrafficCar.RAIL, TrafficCar.STEER, TrafficCar.STOWED]:
+		return false
+	return v.planar().length_squared() > RUSH * RUSH
+
+
+## Xe đang chạy với vận tốc `v` có chạm người đứng ở `at` không (không tính người ở phía sau xe).
+static func in_way(car: Vehicle, v: Vector3, at: Vector3) -> bool:
+	return car.gap(at) < 0.2 and (at - car.global_position).dot(v) > 0.0
+
+
+## Đủ người tách riêng rồi thì trả bớt người ở xa người chơi nhất, ưu tiên người đã đứng dậy.
+func _room_for_one() -> bool:
+	if brawlers.size() < HIT_MOST:
+		return true
+	var out: Brawler
+	var top := 12.0
+	for b in brawlers:
+		var d := b.global_position.distance_to(player.global_position) + (200.0 if b.standing() else 0.0)
+		if not b.who.has("car") and d > top + (200.0 if b.standing() else 0.0):
+			top = d
+			out = b
+	if out == null:
+		return false
+	rejoin(out)
+	return true
+
+
+## Có người bị xe tông: người quanh đó bỏ chạy, công an đứng lại.
+func scare(hit: Brawler) -> void:
+	for i in _near:
+		if brawlers.size() >= CROWDED:
+			return
+		var p := _people[i]
+		if not p.has("solo") and not is_police(p.kind) and (p.pos as Vector3).distance_to(hit.global_position) < 8.0 and not fast.any(func(c: Vehicle) -> bool: return c.gap(p.pos) < 1.5):
+			_solo(p).mood = Brawler.FLEE
+
+
 ## Xe chạy tới thì người bước tránh sang bên, xe qua rồi trở lại chỗ cũ. Trả về true khi đang bước.
+## Xe lao nhanh (trong `fast`) thì người lớn chỉ kịp giật mình nhảy tránh, ai để ý muộn là bị tông.
 func _make_way(p: Dictionary, car: Vehicle, delta: float) -> bool:
 	var was: Vector3 = p.get("dodge", Vector3.ZERO)
 	var want := Vector3.ZERO
@@ -185,14 +277,16 @@ func _make_way(p: Dictionary, car: Vehicle, delta: float) -> bool:
 	if car:
 		var q: Vector3 = car.to_local(p.pos)
 		var h: Vector3 = car.spec.half
-		var ahead := h.z + 0.6 + maxf(car.speed, 0.0) * 1.3
-		var behind := h.z + 0.6 + maxf(-car.speed, 0.0) * 1.3
+		var late := car in fast and not bool(_info.people[p.kind].pupil)
+		var sees := 0.05 + 0.4 * float(p.phase) if late else 1.3 # giây trước khi xe tới
+		var ahead := h.z + (0.3 if late else 0.6) + maxf(car.speed, 0.0) * sees
+		var behind := h.z + 0.6 + maxf(-car.speed, 0.0) * sees
 		var clear := h.x + SHY
 		if q.z > -ahead and q.z < behind and absf(q.x) < clear and absf(q.y) < 2.5:
 			var s := signf((car.to_local(p.pos + was)).x)
 			want = car.global_basis.x * ((s if s != 0.0 else 1.0) * clear - q.x)
 			want.y = 0.0
-			hurry = clampf(absf(car.speed) * 0.5, 3.0, 9.0)
+			hurry = LEAP if late else clampf(absf(car.speed) * 0.5, 3.0, 9.0)
 	var now := was.move_toward(want, hurry * delta)
 	if now == Vector3.ZERO:
 		p.erase("dodge")
