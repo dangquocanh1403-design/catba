@@ -979,6 +979,8 @@ func _park(pk: Dictionary, paving_mat: ShaderMaterial, street_trees: Array = [])
 			if lod == 1:
 				mmi.add_to_group("far_shadow")
 			add_child(mmi)
+			if lod == 0:
+				Quality.lean_shadow(mmi, meshes[1])
 	_grass(pk)
 
 

@@ -3,6 +3,14 @@
 Bản dựng lại bản đồ 3D bằng **Godot 4.7.2 (kiểu dựng hình Mobile từ v91)**, dùng lại dữ liệu GIS đã xử lý của bản web
 (`../public/data/runtime-map`). Bản web giữ nguyên, không bị đụng tới.
 
+## Theo số đo trên máy thật (v93)
+
+- Nhật ký v91 trên Intel UHD: thị trấn 40-50 FPS, card 12-16 ms; bến xa đủ 60 FPS. Mỗi dòng nhật ký nay có thêm thời gian vật lý và `_process` cho một khung hình.
+- Màn hình tạo nhân vật che map: `main._measure` ngừng tự chỉnh (trước đây độ phân giải bị kéo lên 100 %).
+- `Quality.lean_shadow`: dừa, cây công viên ở gần đổ bóng bằng bản gọn. Rừng từ 1,3 km (Cân bằng) gộp bốn cây thành một tán.
+- Lúc nạp map: 3D bật nhưng camera có `cull_mask` 0 để shader dịch ngầm; sau đó `scripts/warm_up.gd` vẽ thử mỗi kiểu một lần rồi hiện map từng phần.
+- Đo thử từng phần chỉ chạy khi mở game kèm `-- --intro --perf-log --do`.
+
 ## Mở và chạy
 1. Mở Godot 4.7.2 → Import → chọn `godot/project.godot`.
 2. Lần đầu Godot tự nhập tài nguyên (vài giây), rồi bấm F5.
