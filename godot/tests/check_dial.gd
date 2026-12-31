@@ -70,6 +70,7 @@ func _run() -> void:
 		if v.state == Vehicle.DRIVING:
 			break
 		await physics_frame
+	_p.gear.finish()
 	await _wait(0.3)
 	_ok("Lên xe thì hiện, đứng yên chỉ 0", dial.visible and dial.kmh == 0.0 and dial.full == 160.0)
 	var area := root.get_visible_rect()

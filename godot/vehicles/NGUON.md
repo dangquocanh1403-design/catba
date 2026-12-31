@@ -21,3 +21,14 @@ Tự dựng bằng `tools/make-vehicles.py` (Blender bpy, kèm `tools/vehicle_ki
 Ảnh ở trên chỉ để xem dáng và tỉ lệ, không chép vào game. Mẫu xe không mang tên hay logo hãng nào.
 
 ESTIMATED: mọi kích thước (theo cỡ xe thường gặp), tốc độ, độ bám đường. TRANG TRÍ: chỗ đậu xe (`data/vehicles.json`), số xe 16 và 22, biển số để trống.
+
+## Mũ bảo hiểm, dây an toàn (v86)
+
+Dựng bằng mã (`scripts/helmet_mesh.gd`, `scripts/safety.gd`), không dùng mẫu 3D hay ảnh của bên ngoài, không ghi nhãn hiệu. Ảnh chỉ để xem hình dáng:
+
+- Mũ nửa đầu có lưỡi trai, má da, khóa bấm nút đỏ: ảnh sản phẩm Royal M239 ở meta.vn/mu-bao-hiem-royal-m239-p112106 (hai ảnh, góc chéo và góc ngang).
+- Mũ nửa đầu trắng, lưỡi trai đen ôm thái dương, nút tròn hai bên, hai gân dọc: ảnh "Half shell helmet" ở muji.com.vn.
+- Đường đi của dây ba điểm, chốt và khóa: hình trong sách hướng dẫn Hyundai (ownersmanual.hyundai.com, mục Seat Belt Restraint System); dây, khóa nút đỏ: ảnh ở evkx.net/technology/safety/seatbelts.
+- Lưỡi trai không nhô quá 50 mm: QCVN 2:2021/BKHCN.
+
+ESTIMATED: kích thước mũ (vừa đầu nhân vật), chỗ gắn vòng dẫn dây và khóa trong từng xe (tính từ hông người lái), dây hai điểm trên xe điện du lịch.

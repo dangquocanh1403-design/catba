@@ -10,6 +10,7 @@ var vitals: Vitals
 var map: MiniMap
 var bars: StatusBars
 var fuel: FuelRing # đồng hồ xăng tròn trên minimap, chỉ hiện khi lái xe (scripts/hud_fuel.gd)
+var safety: SafetyLamp # đèn báo mũ bảo hiểm, dây an toàn cạnh đồng hồ xăng (scripts/hud_safety.gd)
 var speed: SpeedDial # đồng hồ tốc độ góc phải dưới, chỉ hiện khi lái xe (scripts/hud_speed.gd)
 var big: BigMap # bản đồ lớn (scripts/big_map.gd)
 var nav: NavTip # lời dẫn đường trên minimap (scripts/hud_nav.gd)
@@ -43,6 +44,10 @@ func _init(state: Vitals) -> void:
 	fuel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fuel.visible = false
 	add_child(fuel)
+	safety = SafetyLamp.new()
+	safety.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safety.visible = false
+	add_child(safety)
 	speed = SpeedDial.new()
 	speed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	speed.visible = false
@@ -98,6 +103,7 @@ func _layout() -> void:
 	nav.resize_to(_unit, map.size.x)
 	nav.position = Vector2(edge, map.position.y - nav.size.y - roundf(13.0 * _unit)) # chừa chỗ chữ N trên viền
 	fuel.resize_to(_unit)
+	safety.resize_to(_unit)
 	speed.resize_to(_unit)
 	big.resize_to(area, _unit)
 	for l: Label in [help, prompt, _faint]:
@@ -129,6 +135,8 @@ func _place_fuel(delta: float) -> void:
 		elif map.visible:
 			under = map.position.y - roundf(13.0 * _unit)
 		fuel.position = Vector2(map.position.x, under - fuel.size.y)
+	safety.follow(delta)
+	safety.position = fuel.position + Vector2(fuel.size.x + roundf(8.0 * _unit), 0)
 
 
 func _place_speed(delta: float) -> void:

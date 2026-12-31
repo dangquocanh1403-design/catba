@@ -67,6 +67,7 @@ func _run(side: float) -> void:
 			if v.state == Vehicle.ENTERING and n < marks.size() and v._u >= marks[n]:
 				await _shot("%s_%d" % [k, n], v, far, eye)
 				n += 1
+		p.gear.finish()
 		for i in 30:
 			await physics_frame
 		await _shot(k + "_5", v, Vector3(-3.6, 1.2, 0.1) if bike else Vector3(-3.2, 1.4, -1.6 if k != "xe_dien" else -2.6), eye + Vector3(0, 0.25, 0))

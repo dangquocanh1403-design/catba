@@ -37,6 +37,8 @@ func build(root: Node, list: Array) -> void:
 		v.launch(e[0], Color(str(e[1])) if str(e[1]).begins_with("#") else e[1], Transform3D(Basis(Vector3.UP, -deg_to_rad(float(e[4]))), Vector3(x, y, z)))
 		v.fuel = 70.0 + fposmod(cars.size() * 13.7, 30.0) # mỗi xe đậu sẵn còn 70 tới 100 % bình
 		add_child(v)
+		if v.spec.bike:
+			v.keep_hat(Rider.HELMETS[(cars.size() * 5 + 2) % Rider.HELMETS.size()])
 		cars.append(v)
 
 
@@ -135,6 +137,12 @@ func toggle() -> bool:
 		return false
 	v.board(player)
 	return true
+
+
+## Phím đội mũ bảo hiểm, thắt dây an toàn.
+func secure() -> void:
+	if riding() and riding().state == Vehicle.DRIVING:
+		player.gear.press()
 
 
 func honk() -> void:

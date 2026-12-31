@@ -77,6 +77,7 @@ func _car(kind: String, col: Variant, at := Vector3.ZERO, yaw := 0.0, drive := t
 		v.board(_p)
 		v.state = Vehicle.ENTERING
 		v._u = 0.98
+		_p.gear.finish()
 		await _wait(0.2)
 	return v
 
