@@ -270,9 +270,9 @@ func _salon() -> void:
 	_scissors(Vector3(1.92, 1.32, -0.05), 0.42, Color("f6e7c4"))
 	# biển đen viền vàng
 	_signbox(-3.05, 3.05, 3.02, 4.42, 0.08, 0.14, Color("1b1c20"), GOLD)
-	_say("Quốc Barber", 0.0, 3.94, 0.25, 0.72, 5.4, GOLD, 150.0, 6, true)
-	_say("CẮT TÓC - UỐN - NHUỘM - GỘI", 0.0, 3.48, 0.25, 0.19, 5.2, Color("f7f3ea"), 70.0, 5)
-	_say("ĐƯỜNG 1/4 - CÁT BÀ", 0.0, 3.20, 0.25, 0.15, 3.4, GOLD, 50.0, 4)
+	_say("Quốc Barber", 0.0, 3.98, 0.25, 0.56, 5.4, GOLD, 150.0, 6, true)
+	_say("CẮT TÓC - UỐN - NHUỘM - GỘI", 0.0, 3.43, 0.25, 0.17, 5.2, Color("f7f3ea"), 70.0, 5)
+	_say("ĐƯỜNG 1/4 - CÁT BÀ", 0.0, 3.16, 0.25, 0.13, 3.4, GOLD, 50.0, 4)
 	_sign_lamps(-2.8, 2.8, 4.38, 0.08, 4)
 	# cột xoay ba màu bên phải cửa: hộp đen, chụp kim loại (thân xoay dựng ở _pole_light)
 	_box3("trim", Vector3(2.86, 1.45, 0.0), Vector3(3.10, 2.65, 0.05), dark)
