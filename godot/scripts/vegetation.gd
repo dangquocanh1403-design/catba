@@ -86,7 +86,7 @@ func _lc(img: Image, x: float, z: float) -> Color:
 
 
 func _forest_ok(x: float, z: float, h: float) -> bool:
-	if blocked.has(Vector2i(floori(x / 8.0), floori(z / 8.0))) or terrain.is_sand(x, z) or terrain.outpost_at(x, z) != null or (terrain.bay != null and terrain.bay.owns(x, z)) or Geometry2D.is_point_in_polygon(Vector2(x, z), terrain.tung_bare):
+	if blocked.has(Vector2i(floori(x / 8.0), floori(z / 8.0))) or terrain.is_sand(x, z) or terrain.outpost_at(x, z) != null or (terrain.estate != null and terrain.estate.kind(x, z) > 0) or (terrain.bay != null and terrain.bay.owns(x, z)) or Geometry2D.is_point_in_polygon(Vector2(x, z), terrain.tung_bare):
 		return false
 	if terrain.fine_mask(x, z, 0) > 90 or terrain.fine_mask(x, z, 2) > 0: # vách đá, lối đi ven biển, sân
 		return false
@@ -145,6 +145,8 @@ func build(data: Dictionary, trunk_mat: Material, leaf_mat: Material, dense_cent
 	for i in range(0, extra.size() - 2, 3):
 		var x := extra[i]
 		var z := -extra[i + 1]
+		if terrain.estate != null and terrain.estate.kind(x, z) > 0: # khu đô thị Cái Giá có cây riêng
+			continue
 		var key := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
 		if not chunks.has(key):
 			chunks[key] = []

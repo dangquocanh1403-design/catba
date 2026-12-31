@@ -55,6 +55,7 @@ var _civic_stop := -1
 var _petrol_stop := -1
 var _focused := true # cửa sổ game đang được chọn
 var _market_stop := -1
+var _tung_stop := -1 # phím Tùng Thu: bãi tắm, khu Cái Giá, đảo biệt thự
 var gia_luan: GiaLuan # bến phà Gia Luận ở đầu bắc đảo; đường ra bến nằm cuối island_roads
 var police: PoliceHQ # trụ sở công an (tools/civic.py, scripts/police.gd)
 var hospital: CatBaHospital # bệnh viện đa khoa (tools/civic.py, scripts/hospital.gd)
@@ -63,6 +64,7 @@ var school_cafes: SchoolCafes # quán nước quanh ba trường (tools/school_c
 var _cafe_stops := {} # phím trường -> lần bấm gần nhất
 var small_man_bar: SmallManBar # quán Small Man Bar đối diện cổng Sun Cát Bà (tools/small_man_bar.py, scripts/small_man_bar.gd)
 var khe_sau: KheSau # khu tập thể 54 căn ở Khe Sâu (tools/khe_sau.py, scripts/khe_sau.gd)
+var amatina: Amatina # khu đô thị Cái Giá ở Tùng Thu
 var port_details: PortDetails
 var park: NationalPark
 var lights: StreetLights
@@ -263,6 +265,9 @@ func _ready() -> void:
 	for k in cafe_data.get("rings", []): # cây trong vườn nhà cũ, xe máy đỗ lề đường không chắn quán
 		var ring := PackedVector2Array(k.ring.map(func(p: Array) -> Vector2: return Vector2(p[0], -float(p[1]))))
 		Neighbourhood.keep_out.append(Geometry2D.offset_polygon(ring, 0.6 if k.id in ["quannuoc/tra-da", "quannuoc/nuoc-mia"] else 1.6)[0])
+	if terrain.estate != null: # nhà cũ trong ranh khu đô thị Cái Giá dựng lại (tools/amatina.py)
+		for id in terrain.estate.info.replaces:
+			fix_hide[id] = true
 	var bar_data := SmallManBar.load_bar()
 	for id in bar_data.get("replaces", []): # nhà The Bigman dựng lại thành quán Small Man Bar (tools/small_man_bar.py)
 		fix_hide[id] = true
@@ -328,15 +333,17 @@ func _ready() -> void:
 		shown.append({"id": k.id, "polygons": [[k.ring]], "model": true})
 	for k in bar_data.get("rings", []):
 		shown.append({"id": k.id, "polygons": [[k.ring]], "model": true})
-	shown.append_array(CoastRoad.houses()) # nhà dọc đường ven biển (tools/coast_road.py)
+	shown.append_array(CoastRoad.houses().filter(func(b: Dictionary) -> bool: return not fix_hide.has(b.id))) # nhà dọc đường ven biển (tools/coast_road.py)
 	shown.append_array(IslandRoad.island_houses()) # nhà dọc đường xuyên đảo (tools/island_road.py)
 	shown.append_array(IslandRoad.island_houses("gia_luan")) # làng Gia Luận (tools/gia_luan_road.py)
 	var khe_data := KheSau.load_khe_sau()
 	shown.append_array(khe_data.get("houses", [])) # nhà hàng xóm quanh khu tập thể Khe Sâu (tools/khe_sau.py)
 	for k in khe_data.get("units", []): # 54 căn vẽ riêng ở scripts/khe_sau.gd: cây, thú tránh ra, minimap vẽ từng căn
 		shown.append({"id": "khesau/%s%d" % [k.row, k.n], "polygons": [[k.ring]], "model": true})
+	if terrain.estate != null: # khu đô thị Cái Giá ở Tùng Thu (tools/amatina.py): minimap vẽ từng nhà, cây và thú tránh ra
+		shown.append_array(Amatina.footprints(terrain.estate.info))
 	layers.modelled = modelled
-	layers.map_lines = khe_data.get("lines", []) # ngõ trong khu Khe Sâu cho minimap
+	layers.map_lines = khe_data.get("lines", []) + (terrain.estate.info.lines if terrain.estate != null else []) # ngõ trong khu Khe Sâu, đường trong khu Cái Giá cho minimap
 	layers.buildings = shown # các lớp sau (cây, xe máy, dừa) tránh đúng các nhà đang hiển thị
 	print("Nhà OSM: %d, ẩn trên sườn núi: %d, nhà trang trí đất bằng (KHÔNG phải dữ liệu): %d" % [osm_total, hidden_hillside, infill_count])
 	_index_blockers(layers.buildings)
@@ -600,6 +607,17 @@ func _ready() -> void:
 				await _breath(0.73)
 			lights._lights.append_array(khe_sau.lamps)
 			locations.append_array(khe_data.places)
+		# Khu đô thị du lịch Cái Giá ở Tùng Thu (tools/amatina.py, scripts/amatina.gd).
+		if terrain.estate != null:
+			amatina = Amatina.new()
+			amatina.name = "Amatina"
+			amatina.terrain = terrain
+			amatina.raise_estate(leaves, noise, car_mat)
+			add_child(amatina)
+			if staged:
+				await _breath(0.75)
+			lights._lights.append_array(amatina.lamps)
+			locations.append_array(terrain.estate.info.places)
 		# Đường ven biển Cát Bà (ĐT.356) tới ngã ba Cái Viềng (tools/coast_road.py, scripts/coast_road.gd).
 		coast = CoastRoad.new()
 		coast.name = "CoastRoad"
@@ -693,6 +711,8 @@ func _ready() -> void:
 		water.material_override.set_shader_parameter("calm_box2", Vector4(-13985.0, -10046.0, -13417.0, -9416.0))
 		water.material_override.set_shader_parameter("murk_box", Vector4(-15400.0, -11200.0, -12700.0, -8700.0))
 		terrain.material.set_shader_parameter("wet_rect", Vector4(-15000.0, 8700.0, -12300.0, 11400.0))
+	if terrain.estate != null:
+		water.material_override.set_shader_parameter("lagoon_box", Amatina.LAGOON)
 	add_child(water)
 	if staged:
 		await _breath(0.86)
@@ -793,6 +813,8 @@ func _ready() -> void:
 		day_night.night_materials.append_array(small_man_bar.night_mats)
 	if khe_sau != null:
 		day_night.night_materials.append_array(khe_sau.night_mats)
+	if amatina != null:
+		day_night.night_materials.append_array(amatina.night_mats)
 	day_night.street_lights = lights
 	var center: PackedFloat64Array = Geo.utm_to_lonlat(PackedFloat64Array([713258.78, 2292826.83]))
 	day_night.lon = center[0]
@@ -1298,7 +1320,7 @@ func _next_stop(ids: Array) -> void:
 
 
 const PLACE_KEYS := {"den_truong_th": "th-nguyen-van-troi", "den_truong_thcs": "thcs-cat-ba", "den_truong_thpt": "thpt-cat-ba",
-	"den_san": "san-van-dong", "den_phao_dai": "phao-dai-than-cong", "den_tung_thu": "tung-thu", "den_ven_bien": "duong-ven-bien", "den_ben_beo": "cai-beo"}
+	"den_san": "san-van-dong", "den_phao_dai": "phao-dai-than-cong", "den_ven_bien": "duong-ven-bien", "den_ben_beo": "cai-beo"}
 
 ## Bấm lại phím trường thì sang quán nước gần trường đó.
 const CAFE_KEYS := {"den_truong_th": ["quan-nuoc-mia"], "den_truong_thcs": ["quan-tra-da", "quan-long"], "den_truong_thpt": ["quan-mixue", "quan-kati", "quan-anvat"]}
@@ -1363,6 +1385,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar đối diện cổng Sun Cát Bà
 		_market_stop = (_market_stop + 1) % (2 if small_man_bar != null else 1)
 		teleport(["cho-cat-ba", "small-man-bar"][_market_stop])
+	elif event.is_action_pressed("den_tung_thu"): # bấm tiếp: khu đô thị Cái Giá, đảo biệt thự
+		_tung_stop = (_tung_stop + 1) % (3 if amatina != null else 1)
+		teleport(["tung-thu", "cai-gia", "cai-gia-dao"][_tung_stop])
 	elif event.is_action_pressed("den_khe_sau"): # bấm tiếp: tổ dân phố 3
 		_hamlet_stop = (_hamlet_stop + 1) % 2
 		teleport(["khu-khe-sau", "to-dan-pho-3"][_hamlet_stop])

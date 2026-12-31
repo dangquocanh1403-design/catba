@@ -24,6 +24,7 @@ uniform vec4 calm_box = vec4(0.0); // khung (x0, z0, x1, z1 Godot) nước lặn
 uniform vec4 calm_box2 = vec4(0.0); // đầm nước quanh bến Cái Viềng
 uniform vec4 murk_box = vec4(0.0); // cửa sông Cái Viềng: nước xanh rêu đục phù sa, ít bọt (ảnh vệ tinh, ảnh chụp)
 uniform vec4 jade_box2 = vec4(0.0); // biển quanh bến Gia Luận, cùng màu nước
+uniform vec4 lagoon_box = vec4(0.0); // hồ, kênh khu Cái Giá ở Tùng Thu: nước lặng xanh lục sẫm, không bọt bờ (ảnh vệ tinh Esri, ảnh flycam)
 uniform vec4 jade_box = vec4(0.0); // vịnh Lan Hạ (x0, z0, x1, z1 Godot): nước xanh ngọc lục, ít phản trời hơn (ảnh chụp, ảnh vệ tinh)
 uniform float mirror = 0.6; // độ soi gương: hồ nước rừng đục hơn thì giảm
 uniform float swell = 0.0; // m, biên độ sóng dài (hồ, kênh = 0)
@@ -42,6 +43,8 @@ void vertex() {
 		vec2 q = max(calm_box.xy - world_pos.xz, world_pos.xz - calm_box.zw);
 		k *= smoothstep(0.0, 40.0, max(q.x, q.y));
 		q = max(calm_box2.xy - world_pos.xz, world_pos.xz - calm_box2.zw);
+		k *= smoothstep(0.0, 40.0, max(q.x, q.y));
+		q = max(lagoon_box.xy - world_pos.xz, world_pos.xz - lagoon_box.zw);
 		k *= smoothstep(0.0, 40.0, max(q.x, q.y));
 		vec2 dirs[4] = { vec2(0.80, 0.60), vec2(0.28, 0.96), vec2(-0.55, 0.83), vec2(0.98, -0.20) };
 		float lens[4] = { 23.0, 13.0, 8.5, 17.0 };
@@ -89,6 +92,9 @@ void fragment() {
 	float jade = (1.0 - smoothstep(-900.0, 0.0, max(jq.x, jq.y))) * step(1.0, jade_box.z - jade_box.x);
 	vec2 jq2 = max(jade_box2.xy - p, p - jade_box2.zw);
 	jade = max(jade, (1.0 - smoothstep(-900.0, 0.0, max(jq2.x, jq2.y))) * step(1.0, jade_box2.z - jade_box2.x));
+	vec2 lq = max(lagoon_box.xy - p, p - lagoon_box.zw);
+	float still = (1.0 - smoothstep(-6.0, 30.0, max(lq.x, lq.y))) * step(1.0, lagoon_box.z - lagoon_box.x);
+	jade = max(jade, still * 0.92);
 	float veil = smoothstep(0.0, 0.3, jade); // nước vịnh đục hơn bãi tắm
 	absorb = mix(absorb, 1.0, smoothstep(mix(5.0, 2.2, veil), mix(11.0, 6.8, veil), water_depth)); // sâu hơn nữa không thấy đáy: mép các mảnh đáy biển không lộ ra
 	water_depth = mix(water_depth, min(water_depth, 8.0), jade);
@@ -121,7 +127,7 @@ void fragment() {
 	float lace = smoothstep(0.40, 0.62, ff * 0.65 + fn * 0.35);
 	float foam = shore * smoothstep(0.35, 0.95, pulse * 0.7 + shore * 0.45) * mix(lace, 1.0, smoothstep(0.75, 1.0, shore));
 	foam = max(foam, smoothstep(0.62, 0.95, crest) * smoothstep(0.55, 0.7, fn) * lace * 0.35 * step(1.0, water_depth)); // bọt đỉnh sóng thưa
-	foam *= 1.0 - calm;
+	foam *= (1.0 - calm) * (1.0 - 0.9 * still);
 	col = mix(col, mix(foam_color, vec3(0.55, 0.54, 0.46), murk), foam * mix(0.85, 0.5, murk));
 
 	ALBEDO = col * (1.0 - 0.75 * night);
