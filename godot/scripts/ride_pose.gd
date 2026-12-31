@@ -15,6 +15,7 @@ var reach := [Vector3.FORWARD, Vector3.FORWARD] # hướng ngón tay khi nắm
 var press := [Vector3.DOWN, Vector3.DOWN] # hướng lòng bàn tay ép vào
 var lean := 0.0 # rad, gập người tới trước
 var turn := 0.0 # rad, xoay người (dương: sang trái)
+var stoop := 0.0 # rad, đứng cúi người với tay xuống thấp (không cần w_hips)
 var spread := 0.2 # đầu gối mở ra ngoài
 var w_hips := 0.0
 var w_feet := [0.0, 0.0]
@@ -23,7 +24,7 @@ var _b := {}
 
 
 func _process_modification() -> void:
-	if w_hips < 0.004 and maxf(w_feet[0], w_feet[1]) < 0.004:
+	if w_hips < 0.004 and maxf(maxf(w_feet[0], w_feet[1]), maxf(w_hands[0], w_hands[1])) < 0.004:
 		return
 	var sk := get_skeleton()
 	if _b.is_empty():
@@ -42,7 +43,13 @@ func _process_modification() -> void:
 	_tilt("spine_01", lean * w_hips, turn * w_hips * 0.5)
 	_tilt("spine_03", lean * w_hips * 0.35, turn * w_hips * 0.5)
 	_tilt("neck_01", -lean * w_hips * 1.1, 0.0)
+	if stoop > 0.004:
+		_tilt("spine_01", stoop * 0.65, 0.0)
+		_tilt("spine_03", stoop * 0.35, 0.0)
+		_tilt("neck_01", -stoop * 0.25, 0.0)
 	for k in 2:
+		if w_hips < 0.004 and w_feet[k] < 0.004: # chỉ dùng tay (cầm vòi xăng): chân giữ nguyên động tác
+			continue
 		var s: String = SIDES[k]
 		var out := -1.0 if k == 0 else 1.0
 		var goal: Vector3 = (ankles[k] as Vector3).lerp(frame * (feet[k] as Vector3), w_feet[k])

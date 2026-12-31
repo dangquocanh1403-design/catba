@@ -981,14 +981,14 @@ func _cues(entering: bool) -> void:
 
 
 func electric() -> bool:
-	return kind == "xe_dien"
+	return Refuel.CAPS[kind].fuel == "dien"
 
 
 func _burn(delta: float, rush: bool) -> void:
 	var had := fuel
 	fuel = maxf(fuel - absf(speed) * delta / 1000.0 * FUEL_KM * (FUEL_RUSH if rush else 1.0) - FUEL_IDLE / 60.0 * delta, 0.0)
 	if had > FUEL_LOW and fuel <= FUEL_LOW:
-		say("Sắp hết %s, ghé cây xăng nhé" % ("pin" if electric() else "xăng"), 5.0)
+		say("Sắp hết pin, ghé trạm sạc ở cây xăng Hùng Sơn nhé" if electric() else "Sắp hết xăng, ghé cây xăng nhé", 5.0)
 
 
 ## Một bước lái. `gas`, `helm` từ -1 tới 1 (helm dương: rẽ phải); `hold`: phanh.

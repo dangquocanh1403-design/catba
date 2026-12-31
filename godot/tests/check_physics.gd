@@ -356,7 +356,7 @@ func _t_sua() -> void:
 	_ok("Sửa xe: vỏ, máy trở lại như mới", hurt < 900.0 and v.damage.power() == 1.0 and (s.now[0][Mesh.ARRAY_VERTEX] as PackedVector3Array) == (s.base[0][Mesh.ARRAY_VERTEX] as PackedVector3Array))
 
 
-## Xăng: hao theo quãng đường, cạn thì tắt máy trôi rồi dừng, đỗ ở cây xăng thì đầy lại.
+## Xăng: hao theo quãng đường, cạn thì tắt máy trôi rồi dừng, đỗ ở cây xăng thì được nhắc xuống đổ.
 func _t_xang() -> void:
 	await _fresh()
 	var v := await _car("oto_bon_cua")
@@ -371,11 +371,10 @@ func _t_xang() -> void:
 	Input.action_release("move_forward")
 	var f := Fleet.new()
 	f.garages = [v.global_position + Vector3(5, 0, 0)]
-	var t := 0.0
-	while v.fuel < 99.9 and t < 20.0:
+	for i in 300:
 		f._service(v, 1.0 / 60.0)
-		t += 1.0 / 60.0
-	_ok("Đỗ ở cây xăng: đổ đầy bình", v.fuel > 99.9 and t < 9.0, "%.1f giây" % t)
+	_ok("Đỗ ở cây xăng: không tự đầy bình, chỉ nhắc xuống xe đổ xăng", v.fuel == 0.0 and v.said.contains("nhấc vòi"), v.said)
+	v.fuel = 60.0 # đổ bằng tay: tests/check_refuel.gd
 	f.free()
 	var had := v.speed
 	Input.action_press("move_forward")
