@@ -1,9 +1,13 @@
 class_name StyleVisit
 extends Node
-## Đổi quần áo, phụ kiện, tóc, râu tại cửa hàng: đứng cạnh giá treo, quầy, gương hay ghế cắt tóc rồi bấm phím nhặt đồ (G).
+## Đổi quần áo, phụ kiện, tóc, râu, hình xăm tại cửa hàng: đứng cạnh giá treo, quầy, gương, ghế cắt tóc hay ghế xăm rồi bấm phím nhặt đồ (G).
 ## Màn hình chọn là CharCreator ở chế độ cửa hàng; giá ở StylePrice, tiền trừ qua Wallet.
 
 const REACH := 1.7 # m
+
+const MODE := {StyleShops.CLOTH: "quan_ao", StyleShops.HAIR: "toc", StyleShops.TATTOO: "xam"}
+const ASK := {"quan_ao": "THỬ VÀ MUA QUẦN ÁO, PHỤ KIỆN", "toc": "CẮT TÓC, NHUỘM TÓC, TỈA RÂU", "xam": "XĂM HÌNH, SỬA HOẶC XÓA HÌNH XĂM"}
+const THANKS := {"quan_ao": "Đồ cũ cất trong tủ, lần sau tới mặc lại không mất tiền", "toc": "Kiểu tóc mới hợp với bạn lắm", "xam": "Hình xăm đẹp lắm, mặc đồ hở chỗ xăm là thấy"}
 
 var main: Node
 var desks: Array = []
@@ -33,7 +37,7 @@ func prompt() -> String:
 	var d := near()
 	if d.is_empty():
 		return ""
-	return Keys.text("nhat_do") + (": THỬ VÀ MUA QUẦN ÁO, PHỤ KIỆN" if d.shop == StyleShops.CLOTH else ": CẮT TÓC, NHUỘM TÓC, TỈA RÂU")
+	return Keys.text("nhat_do") + ": " + ASK[MODE[d.shop]]
 
 
 func take(event: InputEvent) -> bool:
@@ -42,7 +46,7 @@ func take(event: InputEvent) -> bool:
 	var d := near()
 	if d.is_empty():
 		return false
-	open("quan_ao" if d.shop == StyleShops.CLOTH else "toc")
+	open(MODE[d.shop])
 	return true
 
 
@@ -54,5 +58,5 @@ func open(shop: String) -> CharCreator:
 		if look.is_empty():
 			return
 		var text := "Đã trả %s. " % Wallet.vnd(c.paid) if c.paid > 0 else ""
-		main.hud.say(text + ("Đồ cũ cất trong tủ, lần sau tới mặc lại không mất tiền" if shop == "quan_ao" else "Kiểu tóc mới hợp với bạn lắm"), 4.0))
+		main.hud.say(text + THANKS[shop], 4.0))
 	return c

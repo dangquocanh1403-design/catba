@@ -2,7 +2,7 @@ class_name CharCreator
 extends CanvasLayer
 ## Màn hình tạo nhân vật: phòng chụp riêng (thế giới 3D, camera, đèn riêng, không đụng tới map), danh mục bên trái, lựa chọn bên phải, nút điều khiển ở dưới.
 ## Mở bằng CharCreator.open(cha, ngoại hình); xong thì phát done(look), hủy thì phát done({}).
-## `mode`: "" tạo mới, đủ mọi mục; "nguoi" sửa trong Cài đặt (tóc, quần áo phải ra tiệm); "quan_ao", "toc": đang ở cửa hàng, có hóa đơn (prices.gd) và trả tiền qua Wallet.
+## `mode`: "" tạo mới, đủ mọi mục; "nguoi" sửa trong Cài đặt (tóc, quần áo, hình xăm phải ra tiệm); "quan_ao", "toc", "xam": đang ở cửa hàng, có hóa đơn (prices.gd) và trả tiền qua Wallet.
 
 signal done(look: Dictionary)
 
@@ -20,9 +20,10 @@ const VIEWS := {
 	"lung": [0.72, 2.0, 180.0], "co": [0.85, 1.0, 40.0], "chan_trai": [0.28, 2.3, 60.0], "chan_phai": [0.28, 2.3, -60.0], "co_tay": [0.50, 1.1, 70.0], "co_tay_phai": [0.50, 1.1, -70.0], "tai": [0.93, 0.85, 80.0], "tui": [0.66, 2.6, 150.0],
 }
 
-const MODES := {"nguoi": ["gioi", "mat", "dang", "xam"], "quan_ao": ["quan_ao", "phu_kien"], "toc": ["toc"]}
-const SHOPS := {"quan_ao": ["Cửa hàng quần áo", "Quốc Store"], "toc": ["Tiệm tóc", "Quốc Barber"]}
-const SHOP_KEYS := ["hairstyle", "hair_color", "hair_tip", "beard", "beard_color", "clothing", "accessories"] # những gì chỉ đổi ở tiệm
+const MODES := {"nguoi": ["gioi", "mat", "dang"], "quan_ao": ["quan_ao", "phu_kien"], "toc": ["toc"], "xam": ["xam"]}
+const SHOPS := {"quan_ao": ["Cửa hàng quần áo", "Quốc Store"], "toc": ["Tiệm tóc", "Quốc Barber"], "xam": ["Tiệm xăm", "Quốc Tattoo"]}
+const PAY_FOR := {"quan_ao": "Mua quần áo ở Quốc Store", "toc": "Làm tóc ở Quốc Barber", "xam": "Xăm hình ở Quốc Tattoo"}
+const SHOP_KEYS := ["hairstyle", "hair_color", "hair_tip", "beard", "beard_color", "clothing", "accessories", "tattoos"] # những gì chỉ đổi ở tiệm
 
 var look := {}
 var mode := ""
@@ -75,11 +76,15 @@ func bill() -> Array:
 	return StylePrice.bill(mode, _from, look, closet)
 
 
-## Sửa trong Cài đặt: tóc, quần áo, phụ kiện giữ nguyên, muốn đổi thì ra tiệm.
+## Sửa trong Cài đặt: tóc, quần áo, phụ kiện, hình xăm giữ nguyên, muốn đổi thì ra tiệm.
 func _hold_shop_things(was: Dictionary) -> void:
 	if mode == "nguoi" and was.gender == look.gender:
 		for k: String in SHOP_KEYS:
-			look[k] = was[k] if not (was[k] is Dictionary) else was[k].duplicate(true)
+			look[k] = _copy(was[k])
+
+
+static func _copy(v: Variant) -> Variant:
+	return v.duplicate(true) if v is Dictionary or v is Array else v
 
 
 func _ready() -> void:
@@ -111,6 +116,8 @@ func _ready() -> void:
 	add_child(panel)
 	get_viewport().size_changed.connect(panel.rebuild)
 	go(0)
+	if mode == "xam":
+		aim("tay_trai")
 	_now = _aim.duplicate()
 
 
@@ -359,7 +366,7 @@ func set_gender(g: String) -> void:
 		return
 	remember()
 	var fresh := CharLook.fresh(g)
-	for k in ["skin_color", "eye_color", "hair_color", "body"]: # giữ lại những gì hợp với cả hai
+	for k: String in ["skin_color", "eye_color", "hair_color", "body"] + (["tattoos"] if mode == "nguoi" else []): # giữ lại những gì hợp với cả hai
 		fresh[k] = look[k]
 	look = CharStore.clean(fresh)
 	touched()
@@ -369,6 +376,8 @@ func shuffle() -> void:
 	remember()
 	var was := look
 	look = CharLook.shuffle(look, "" if steps[step][0] == "gioi" else steps[step][0])
+	if mode == "xam": # hình đã xăm giữ nguyên, chỉ gợi ý thêm hình mới
+		look.tattoos = (_copy(_from.tattoos) + look.tattoos).slice(0, CharStore.MAX_INK)
 	_hold_shop_things(was)
 	touched()
 	panel.refresh()
@@ -382,7 +391,7 @@ func reset() -> void:
 	var keys: Array = {"mat": ["face", "face_preset", "skin_color", "eye_color", "brow", "brow_color"], "toc": ["hairstyle", "hair_color", "hair_tip", "beard", "beard_color"],
 		"dang": ["body"], "xam": ["tattoos"], "phu_kien": ["accessories"], "quan_ao": ["clothing"]}.get(steps[step][0], fresh.keys())
 	for k: String in keys:
-		look[k] = _from[k].duplicate(true) if is_shop() and _from[k] is Dictionary else _from[k] if is_shop() else fresh[k]
+		look[k] = _copy(_from[k]) if is_shop() else fresh[k]
 	_hold_shop_things(was)
 	touched()
 	panel.refresh()
@@ -393,7 +402,7 @@ func confirm() -> void:
 	if is_shop():
 		var cost := StylePrice.total(bill())
 		if cost > 0 and Wallet.me != null:
-			if not Wallet.me.pay(cost, "Mua quần áo ở Quốc Store" if mode == "quan_ao" else "Làm tóc ở Quốc Barber"):
+			if not Wallet.me.pay(cost, PAY_FOR[mode]):
 				panel.ask() # hiện lại hóa đơn, có dòng báo thiếu tiền
 				return
 			paid = cost
