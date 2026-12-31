@@ -12,7 +12,7 @@ const STANDS := [
 	{"id": "xang25", "name": "cây xăng Hà Sen", "sign": "ĐỒ ĐI ĐƯỜNG", "at": Vector3(-135.53, 25.52, -504.3), "turn": 0.0, "items": ["nuoc_suoi", "sua", "ca_hop", "bang_gac", "den_pin"]},
 	{"id": "xang69", "name": "cây xăng Hùng Sơn", "sign": "ĐỒ ĐI ĐƯỜNG", "at": Vector3(-1665.56, 5.32, -1222.0), "turn": 32.3, "items": ["nuoc_suoi", "sua", "ca_hop", "bang_gac", "den_pin"]},
 	{"id": "benh_vien", "name": "quầy thuốc bệnh viện", "sign": "QUẦY THUỐC", "at": Vector3(-487.53, 10.9, -859.3), "turn": 0.0, "items": ["hop_y_te", "bang_gac", "nuoc_suoi", "sua"]},
-	{"id": "ben_beo", "name": "nhà chờ Bến Bèo", "sign": "ĐỒ ĐI BIỂN", "at": Vector3(1148.0, 2.86, -497.0), "turn": 0.0, "items": ["nuoc_suoi", "banh_mi_cay", "dua", "mu_vai", "ong_nhom"]},
+	{"id": "ben_beo", "name": "nhà chờ Bến Bèo", "sign": "ĐỒ ĐI BIỂN", "at": Vector3(1126.91, 2.86, -501.77), "turn": 150.7, "items": ["nuoc_suoi", "banh_mi_cay", "dua", "mu_vai", "ong_nhom"]},
 	{"id": "cai_vieng", "name": "nhà chờ Cái Viềng", "sign": "ĐỒ ĐI ĐƯỜNG", "at": Vector3(-14036.15, 3.15, -9859.77), "turn": 135.0, "items": ["nuoc_suoi", "banh_mi_cay", "ca_hop", "ban_do", "mu_vai"]},
 	{"id": "vuon", "name": "Vườn quốc gia", "sign": "ĐỒ ĐI RỪNG", "at": Vector3(-6038.4, 32.608, -7355.6), "turn": 0.0, "items": ["nuoc_suoi", "ca_hop", "bang_gac", "den_pin", "ong_nhom", "ban_do"]},
 	{"id": "tung_thu", "name": "chòi Tùng Thu", "sign": "NƯỚC DỪA", "at": Vector3(-792.31, 3.257, -369.44), "turn": 90.0, "items": ["dua", "nuoc_suoi", "chuoi", "mu_vai", "non_la"]},
