@@ -87,7 +87,7 @@ func _on_bone(bone: String) -> BoneAttachment3D:
 
 ## Gắn vật vào xương sao cho ở tư thế gốc nó nằm đúng `at` trong hệ khung xương.
 func _fit(b: BoneAttachment3D, n: Node3D, at: Transform3D) -> void:
-	n.transform = _sk.get_bone_global_rest(_sk.find_bone(b.bone_name)).affine_inverse() * at
+	n.transform = CharBody.place(_sk, b.bone_name, at)
 	b.add_child(n)
 
 
@@ -95,43 +95,21 @@ const HATS := {"non_la": [Vector3(0.0, 1.665, 0.035), -4.0, 0.98], "mu_vai": [Ve
 const MOUTH := Vector3(0.0, 1.545, 0.165)
 
 
-var _hair: MeshInstance3D
-var _hair_full: Mesh
-var _hair_flat: ArrayMesh
-
-
-## Tóc bị nón, mũ ép xuống: hạ phần tóc trên trán để không đâm xuyên qua vành và chóp mũ.
-func _flatten_hair() -> void:
-	if _hair == null:
-		_hair = _sk.find_child("toc", true, false)
-		_hair_full = _hair.mesh
-		_hair_flat = ArrayMesh.new()
-		for i in _hair_full.get_surface_count():
-			var a := _hair_full.surface_get_arrays(i)
-			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-			for k in v.size():
-				var up := v[k].y - 1.665
-				if up > 0.0:
-					var pull := 1.0 - 0.16 * smoothstep(0.0, 0.04, up)
-					v[k] = Vector3(v[k].x * pull, 1.665 + up * 0.45, 0.047 + (v[k].z - 0.047) * pull)
-			a[Mesh.ARRAY_VERTEX] = v
-			_hair_flat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, _hair_full.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
-			_hair_flat.surface_set_material(i, _hair_full.surface_get_material(i))
-	_hair.mesh = _hair_flat
+var _worn_on := 0 # đời của thân người mà mũ đang gắn theo
 
 
 func _dress() -> void:
-	if bag.worn != _hat_id:
+	var age := int(_sk.get_meta("tuoi", 0))
+	if bag.worn != _hat_id or age != _worn_on: # đổi mũ, hoặc vừa sửa nhân vật
+		_worn_on = age
 		if _hat:
 			_hat.get_parent().queue_free()
 			_hat = null
 		_hat_id = bag.worn
-		if _hair:
-			_hair.mesh = _hair_full
+		CharBody.cover(_sk, "tui_do", _hat_id != "")
 		if _hat_id != "":
 			var h: Array = HATS[_hat_id]
 			_hat = Items.model(_hat_id)
-			_flatten_hair()
 			_fit(_on_bone("head"), _hat, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(h[1])).scaled(Vector3.ONE * float(h[2])), h[0]))
 	if bag.held != _tool_id:
 		if _tool:
@@ -194,7 +172,7 @@ func _process(delta: float) -> void:
 ## Điểm quanh miệng, trong hệ khung xương, theo đầu đang cử động.
 func _mouth(off: Vector3) -> Vector3:
 	var b := _sk.find_bone("head")
-	return _sk.get_bone_global_pose(b) * _sk.get_bone_global_rest(b).affine_inverse() * (MOUTH + off)
+	return _sk.get_bone_global_pose(b) * (CharBody.place(_sk, "head", Transform3D.IDENTITY) * (MOUTH + off))
 
 
 ## Đặt món đang ăn uống giữa lòng bàn tay và miệng; chai thì nghiêng miệng chai vào môi.

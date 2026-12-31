@@ -154,3 +154,25 @@ Balo (v56): Tab mở, đóng; đựng tối đa 20 món tính tổng (`Bag.CAPAC
 - Dữ liệu: `tools/bus.py` → `data/bus.json`, `data/bus.f32`. **Sau mỗi lần chạy `tools/traffic.py` phải chạy lại `tools/bus.py`** (quên thì Godot nhắc, xe buýt không nhường NPC ở ngã tư). Dời xe đậu lấn đường xe buýt: `tests/find_parking.gd -- --no-bus --slide=số`.
 - Nguồn: lộ trình và tên trạm tuyến 14 theo Moovit; giá vé, giờ chạy theo catbaduky.vn, quangthangcatba.com, catbaexpress.com. ESTIMATED: chỗ đứng chính xác của trạm trong phố, trạm và giá vé tuyến ven biển, trạm tuyến Vườn quốc gia, trạm nào có nhà chờ. Giãn cách 3,5 phút một chuyến là rút ngắn cho trò chơi (thật là 34 đến 45 phút).
 - Thử: `tests/check_bus.gd` (`--part=di|tuyen|hong|do`), ảnh: `tests/view_bus_trip.gd`, `tests/view_bus.gd`.
+
+## Trình tạo nhân vật (v92)
+
+- Mở game lần đầu (chưa có nhân vật) thì màn hình tạo hiện ngay sau logo. Sửa lại: **Esc** → Cài đặt → **Sửa nhân vật**. Bảy bước: giới tính, khuôn mặt, tóc và râu, dáng người, hình xăm, phụ kiện, quần áo. Kéo chuột xoay 360°, lăn chuột phóng to, A/D xoay, Ctrl+Z hoàn tác, chọn được động tác để xem đồ khi cử động.
+- Mã, ở `scripts/character_creator/`: `look.gd` (ngoại hình là một Dictionary, danh sách nét), `store.gd` (lưu), `figure.gd` (người đầy đủ trong phòng tạo), `body.gd` (bản nhẹ trong game), `mats.gd`, `tattoos.gd`, `creator.gd` (phòng, đèn, camera), `panel.gd` (bảng chọn). Người chơi mang vào bằng `player.wear(look)`.
+- Lưu: `user://characters.json`, mỗi tài khoản một nhân vật, có bản dự phòng. Cho máy chủ sau này: `CharStore.pack(look)` ra gói dưới 1 KB, `unpack` đọc lại, `clean` bỏ mọi giá trị lạ. **Máy chủ phải tự gọi `clean`, không tin dữ liệu từ máy người chơi.**
+- Bản nhẹ: `CharBody.wear(bộ_xương, look, CharBody.OWN)` cho người chơi, `CharBody.OTHERS` cho người khác. Trộn sẵn dáng người, bỏ phần da và vải khuất, giảm chi tiết theo khoảng cách, từ 18 m (người khác) hoặc 32 m (mình) chỉ còn một lưới. Đo: `tests/check_people_load.gd`.
+- Thử: `tests/check_character.gd` (không cần màn hình); ảnh: `tests/view_creator.gd`, `tests/view_person.gd` (trên map thật, cả lần mở đầu tiên).
+
+### Thêm đồ mới
+
+Mọi món nằm trong `characters/catalog.json`; giao diện, ngẫu nhiên, lưu đều đọc từ đó nên thêm món không phải sửa mã game.
+
+Công cụ ở `tools/nhan_vat/` (Python 3 với numpy, scipy, Pillow; quần áo cần thêm bpy). `NV_WORK` là thư mục chứa các gói CC0 của MakeHuman đã giải nén, xem `characters/NGUON.md`.
+
+1. **Quần áo, giày**: viết một hàm `@wear(ô, mã, tên, màu)` trong `make_cloth.py` (ô: `ao`, `quan`, `dam`, `giay`), hoặc một dòng `dress(...)`, `shoe(...)` nếu đã có mẫu MakeHuman. Chạy `python3 make_cloth.py --only=mã`, rồi `--catalog`.
+2. **Tóc, râu**: hàm `@style(giới, mã, tên)` trong `make_hair.py`, chạy `python3 make_hair.py --only=mã`.
+3. **Phụ kiện**: hàm `@item(ô, mã, tên, màu)` trong `make_acc.py`, chạy `python3 make_acc.py --only=mã`.
+4. **Hình xăm**: thêm mẫu trong `make_tattoos.py`, chạy với `--art`.
+5. Sau mỗi loại: `python3 imports.py`, `godot --headless --path . --import`, chụp ảnh nhỏ cho bảng chọn: `xvfb-run godot --path . --script tools/nhan_vat/chup_anh_nho.gd -- --new`, rồi chạy `tests/check_character.gd`.
+
+Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng bộ xương trong `male_base.glb` hoặc `female_base.glb` (53 xương, giữ nguyên tên), shape key đặt tên giống người mẫu để món co giãn theo dáng, vật liệu đổi được màu có đuôi `_m`. Chép vào `characters/clothing/{male,female}/` và thêm một mục vào catalog.

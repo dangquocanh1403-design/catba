@@ -111,6 +111,7 @@ func _ready() -> void:
 
 	_body = _make_figure()
 	add_child(_body)
+	wear(CharStore.load_look()) # phải ở trong cây: hình xăm in bằng khung vẽ riêng
 
 	_arm = Node3D.new()
 	_arm.top_level = true
@@ -124,7 +125,7 @@ func _ready() -> void:
 	snap_camera()
 
 
-## Người thật tỉ lệ 1:1 (cao 1,73 m, có xương và 9 động tác), dựng bằng tools/make-player.py. Nguồn: characters/NGUON.md.
+## Bộ xương và 9 động tác lấy từ characters/player.glb (tools/make-player.py); thân, tóc, quần áo theo nhân vật người chơi tạo (scripts/character_creator). Nguồn: characters/NGUON.md.
 func _make_figure() -> Node3D:
 	var root := Node3D.new()
 	var model: Node3D = (load("res://characters/player.glb") as PackedScene).instantiate()
@@ -142,24 +143,10 @@ func _make_figure() -> Node3D:
 	_anim.add_animation_library("", lib)
 	for n in ["dung", "di", "roi", "boi", "boi_dung"]:
 		_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		mi.extra_cull_margin = 0.6 # tay chân vung ra ngoài khung hộp lúc đứng
-		var m := mi.get_active_material(0) as BaseMaterial3D
-		match String(mi.name):
-			"toc":
-				m.roughness = 0.62
-				m.metallic_specular = 0.35
-			"da":
-				m.metallic_specular = 0.4
-				m.rim_enabled = true # viền sáng nhẹ, da bớt cảm giác nhựa
-				m.rim = 0.08
-				m.rim_tint = 0.7
-			"long_may", "long_mi":
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_anim.play("dung")
 	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	_model = model
+	_bones = sk
 	feel = MoveFeel.new()
 	sk.add_child(feel)
 	_grip = RidePose.new()
@@ -167,6 +154,18 @@ func _make_figure() -> Node3D:
 	ragdoll = Ragdoll.new()
 	sk.add_child(ragdoll) # nằm sau cùng nên đè lên mọi tư thế khác
 	return root
+
+
+var look := {} # ngoại hình đang mang (CharLook)
+var _model: Node3D
+var _bones: Skeleton3D
+
+
+## Mặc ngoại hình lên người đang chơi: lúc vào game và mỗi khi sửa xong nhân vật. Bộ xương, động tác giữ nguyên.
+func wear(to: Dictionary) -> void:
+	look = to
+	CharBody.wear(_bones, to)
+	_model.position.y = float(_bones.get_meta("nang", 0.0)) # đế giày
 
 
 # ---------- ngã, văng, rung ----------

@@ -7,6 +7,7 @@ signal changed(key: String) # vừa đổi một mục, để main.gd áp dụng
 signal quality_picked(level: int)
 signal resumed
 signal quit_asked
+signal person_asked # sửa nhân vật
 
 const PAGES := [["phim", "Phím"], ["am_thanh", "Âm thanh"], ["chuot", "Chuột và góc nhìn"], ["do_hoa", "Đồ họa"], ["man_hinh", "Màn hình chơi"]]
 const TEAL := Color("7feadf")
@@ -109,6 +110,10 @@ func _build() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(gap)
+	var person := _button("Sửa nhân vật")
+	person.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	person.pressed.connect(func() -> void: person_asked.emit())
+	side.add_child(person)
 	var leave := _button("Thoát game")
 	leave.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	leave.pressed.connect(_ask_quit.bind(leave))

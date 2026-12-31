@@ -1231,6 +1231,9 @@ func _make_hud(layers: Dictionary) -> void:
 	settings_panel.quality_picked.connect(set_quality)
 	settings_panel.resumed.connect(func() -> void: get_tree().paused = false)
 	settings_panel.quit_asked.connect(func() -> void: get_tree().quit())
+	settings_panel.person_asked.connect(func() -> void:
+		hud.close_modal()
+		edit_person())
 	sounds = Sounds.new(self)
 	sounds.name = "Sounds"
 	add_child(sounds)
@@ -1250,6 +1253,20 @@ func open_settings() -> void:
 	settings_panel.quality = quality_level
 	hud.open_modal(settings_panel)
 	get_tree().paused = true
+
+
+## Mở màn hình tạo nhân vật (scripts/character_creator). `first`: chưa có nhân vật nào, phải tạo rồi mới vào game.
+func edit_person(first := false) -> void:
+	if player == null or get_node_or_null("TaoNhanVat"):
+		return
+	var c := CharCreator.open(self, player.look, not first)
+	c.name = "TaoNhanVat"
+	c.done.connect(func(look: Dictionary) -> void:
+		if look.is_empty():
+			return
+		CharStore.save_look(look)
+		player.wear(look)
+		bag_world._dress())
 
 
 func set_quality(level: int) -> void:
