@@ -1,7 +1,7 @@
 extends SceneTree
 ## Bước 1 của tools/solids.py: xuất mọi tam giác nhìn thấy (trừ đất, đường, nước, lá) để tách khối ở python.
 const SKIP := ["leaves", "fronds", "lawn", "grass", "water", "road", "road_mark", "terrain", "karst", "pool", "sky", "crowd", "ground_decal", "laser", "bulb", "boat_paint", "park_paving", "paving", "coast_road", "island_road", "building_roof"]
-const LEAVE := ["Buildings", "Roads", "Fleet", "Fight", "Phone", "BagWorld", "Smash", "Solids"]
+const LEAVE := ["Buildings", "Roads", "Traffic", "Fleet", "Fight", "Phone", "BagWorld", "Smash", "Solids"]
 
 var _main: Node
 var _frames := 0
