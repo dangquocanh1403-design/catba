@@ -1,0 +1,126 @@
+{
+ "status": "VERIFIED (Google Maps 12/2026, haiphongreview.com, chỉ xem): Souvenirs CatBa, cửa hàng quần áo, 164b đường 1/4, ghim 20.7266863, 107.0466684;\nMinh Thu Salon Hair & Barber Shop, 119 đường 1/4, ghim 20.7273653, 107.0479652; mặt tiền cửa hàng quần áo và đồ trong tiệm tóc theo ảnh khách chụp.\nESTIMATED: căn nào trên ảnh Esri là cửa hàng nào (ghim lệch vài mét), mọi kích thước, khoảng lùi vỉa hè; mặt tiền tiệm tóc (không có ảnh chụp từ ngoài phố).\nTRANG TRÍ: phòng thử đồ, quầy, ma nơ canh, người, giá tiền.",
+ "shops": {
+  "cua-hang-quan-ao": {
+   "name": "Cửa hàng quần áo Souvenirs Cát Bà",
+   "o": [
+    -83.574,
+    -87.922
+   ],
+   "z": [
+    -0.99576,
+    0.09202
+   ],
+   "w": 4.36,
+   "back": 12.6,
+   "front": 2.3
+  },
+  "tiem-toc": {
+   "name": "Minh Thu Salon Hair & Barber Shop",
+   "o": [
+    47.513,
+    -11.096
+   ],
+   "z": [
+    -0.41609,
+    0.90932
+   ],
+   "w": 6.4,
+   "back": 11.0,
+   "front": 2.6
+  }
+ },
+ "replaces": [
+  "overture/e0c78ef5-e215-4c95-baed-d841730af335"
+ ],
+ "trims": {
+  "overture/0f9c9712-4956-4683-86e8-812e98256705": [
+   [
+    44.05,
+    -11.47
+   ],
+   [
+    29.3,
+    -18.22
+   ],
+   [
+    37.65,
+    -36.47
+   ],
+   [
+    52.4,
+    -29.72
+   ]
+  ]
+ },
+ "rings": [
+  {
+   "id": "dien-mao/cua-hang-quan-ao",
+   "ring": [
+    [
+     -85.66,
+     -85.54
+    ],
+    [
+     -86.07,
+     -89.88
+    ],
+    [
+     -71.23,
+     -91.25
+    ],
+    [
+     -70.83,
+     -86.91
+    ]
+   ]
+  },
+  {
+   "id": "dien-mao/tiem-toc",
+   "ring": [
+    [
+     49.34,
+     -7.4
+    ],
+    [
+     43.52,
+     -10.06
+    ],
+    [
+     49.18,
+     -22.43
+    ],
+    [
+     55.0,
+     -19.77
+    ]
+   ]
+  }
+ ],
+ "places": [
+  {
+   "id": "cua-hang-quan-ao",
+   "name": "Cửa hàng quần áo Souvenirs Cát Bà",
+   "game": [
+    -85.47,
+    -87.75
+   ],
+   "look": [
+    -80.59,
+    -88.2
+   ]
+  },
+  {
+   "id": "tiem-toc",
+   "name": "Minh Thu Salon Hair & Barber Shop",
+   "game": [
+    46.6,
+    -9.1
+   ],
+   "look": [
+    48.76,
+    -13.82
+   ]
+  }
+ ]
+}

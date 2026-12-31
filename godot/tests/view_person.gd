@@ -14,7 +14,8 @@ func _initialize() -> void:
 			_out = a.substr(6)
 	DirAccess.make_dir_recursive_absolute(_out)
 	CharStore.file = "user://nhan-vat-thu.json"
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(CharStore.file))
+	for tail in ["", ".cu", ".moi"]: # lần chạy trước dở dang để lại bản dự phòng
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(CharStore.file + tail))
 	RenderingServer.render_loop_enabled = false
 	_run.call_deferred()
 
@@ -25,6 +26,8 @@ func _ok(what: String, good: bool) -> void:
 
 
 func _shot(n: String) -> void:
+	if "--tiem" in OS.get_cmdline_user_args() and not n.begins_with("6"): # chỉ thử phần cửa hàng cho nhanh
+		return
 	RenderingServer.render_loop_enabled = true
 	for i in 3:
 		await process_frame
@@ -95,6 +98,33 @@ func _run() -> void:
 	_ok("Đổi sang nam ngay trong game", _p.look.gender == "nam" and not paused)
 	await _view(150.0)
 	await _shot("4-nam")
+	# hai cửa hàng: đứng trước gương, ghế cắt tóc bấm G, chọn, trả tiền
+	for shop: Array in [["quan_ao", "gương thử đồ", StyleShops.CLOTH], ["toc", "ghế cắt tóc", StyleShops.HAIR]]:
+		var desk: Dictionary = _m.style_shops.desks.filter(func(d: Dictionary) -> bool: return d.shop == shop[2] and d.name == shop[1])[0]
+		_p.global_position = desk.at + Vector3.UP * 0.1
+		_p.velocity = Vector3.ZERO
+		for i in 60:
+			await physics_frame
+		_ok("%s: có lời mời bấm phím" % shop[1], _m.style_visit.prompt() != "")
+		var press := InputEventAction.new()
+		press.action = "nhat_do"
+		press.pressed = true
+		Input.parse_input_event(press)
+		c = await _creator()
+		_ok("%s: mở đúng màn hình" % shop[1], c != null and c.mode == shop[0])
+		if shop[0] == "quan_ao":
+			c.look.clothing.ao = {"id": "hoodie", "color": "2f6f73"}
+		else:
+			c.look.hairstyle = "curly" if c.look.hairstyle != "curly" else "undercut"
+		var due := StylePrice.total(c.bill())
+		var want: String = JSON.stringify(CharStore.clean(c.look))
+		var had: int = Wallet.me.cash + Wallet.me.bank
+		c.confirm()
+		for i in 60:
+			await physics_frame
+		_ok("%s: trả %s, mặc ngay" % [shop[1], Wallet.vnd(due)], due > 0 and had - Wallet.me.cash - Wallet.me.bank == due and JSON.stringify(_p.look) == want and not paused)
+		await _view(150.0, 2.2)
+		await _shot("6-" + shop[0])
 	_p.hide()
 	await _shot("5-khong-nguoi")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CharStore.file))

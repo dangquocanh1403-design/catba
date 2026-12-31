@@ -1,11 +1,12 @@
 class_name CharStore
-## Lưu và đọc nhân vật. Tệp user://characters.json: {"version", "active", "people": {tài khoản: ngoại hình}}.
+## Lưu và đọc nhân vật. Tệp user://characters.json: {"version", "active", "people": {tài khoản: ngoại hình}, "closet": {tài khoản: đồ đã mua}}.
 ## Chơi một mình thì chỉ có tài khoản "local"; sau này có server thì mỗi tài khoản một mục, hoặc gửi thẳng pack() qua mạng.
 ## Dữ liệu từ ngoài vào (tệp, mạng) luôn đi qua clean(): bỏ khóa lạ, mã món không có, chặn số ngoài giới hạn.
 
 const FILE := "user://characters.json"
 const LOCAL := "local"
 const MAX_INK := 24
+const MAX_CLOSET := 400
 
 static var file := FILE # thử nghiệm đổi sang tệp khác
 
@@ -35,6 +36,10 @@ static func save_look(look: Dictionary, who := LOCAL) -> Error:
 	all.version = CharLook.VERSION
 	all.active = who
 	all.people[who] = clean(look)
+	return _write(all)
+
+
+static func _write(all: Dictionary) -> Error:
 	var f := FileAccess.open(file + ".moi", FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
@@ -44,6 +49,25 @@ static func save_look(look: Dictionary, who := LOCAL) -> Error:
 	if FileAccess.file_exists(file):
 		d.rename(file, file + ".cu")
 	return d.rename(file + ".moi", file)
+
+
+## Tủ đồ: khóa các món đã mua (StylePrice.key), món mới mua đứng cuối.
+static func closet(who := LOCAL) -> Array:
+	var all: Variant = _read().get("closet")
+	var mine: Variant = all.get(who) if all is Dictionary else null
+	return (mine as Array).filter(func(k: Variant) -> bool: return k is String) if mine is Array else []
+
+
+static func add_closet(keys: Array, who := LOCAL) -> Error:
+	var all := _read()
+	var mine := closet(who).filter(func(k: String) -> bool: return k not in keys)
+	for k: String in keys:
+		if k not in mine:
+			mine.append(k)
+	if not all.get("closet") is Dictionary:
+		all.closet = {}
+	all.closet[who] = mine.slice(-MAX_CLOSET)
+	return _write(all)
 
 
 ## Gói gọn để gửi qua mạng: chuỗi JSON nén, thường dưới 1 KB.
