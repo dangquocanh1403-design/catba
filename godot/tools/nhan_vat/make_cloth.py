@@ -43,6 +43,25 @@ def drape(g, name, pin=None, **kw):
         P.g = a
 Garment.drape = drape
 
+def lift_neck(P, g, h, lo=.013):
+    """Vải quanh chân cổ, vai nâng cao hơn da để cơ thang không lòi ra giữa các đỉnh."""
+    for q in (g, h):
+        w = np.interp(q.p[:, 1], [P.j["upperarm_l"][1] - .03, P.j["upperarm_l"][1] + .02], [0, 1]) * np.interp(np.abs(q.p[:, 0]), [.035, .055, .13, .17], [0, 1, 1, 0])  # chừa giữa ngực cho khóa kéo
+        q.clear(np.where(w > 0, .0035 + (lo - .0035) * w, -1.0), 2)
+
+def hide_pit(P, o):
+    """Ẩn da ở nách dưới áo dài tay: nếp gấp nách hay lòi da khi buông tay."""
+    f = os.path.join(os.path.dirname(o), "che_" + os.path.basename(o)[:-4] + ".png")
+    i_, bp, _ = P._buv
+    m = i_ >= 0
+    H = np.zeros(m.shape, np.float32)
+    for s in "lr":
+        a = P.j["upperarm_" + s]
+        H[m] = np.maximum(H[m], np.linalg.norm(bp[m] - (a + [-np.sign(a[0]) * .015, -.085, 0]), axis=1) < .075)
+    H = grow(H, m, 4)
+    a = np.asarray(Image.open(f), np.float32) / 255
+    Image.fromarray((np.minimum(a, 1 - H) * 255).astype(np.uint8)).save(f, optimize=True)
+
 def two(g, name, sim=True, ao=True, lo=.005, **kw):
     """Chia nhỏ một lần làm lưới trong game, hai lần làm lưới mịn; cho rủ; trả (thô, mịn)."""
     g.subdiv()
@@ -426,7 +445,9 @@ def _(P, o):
         p, no = front_line(g, P, y - .055, y + .055, 14, s * .105, .0025)
         p[:, 0] += s * np.linspace(.018, -.018, 14)
         g.extra.ribbon("gan_m", p, no, .016, .0022, closed=False, col="d0d0d0")
+    lift_neck(P, g, h)
     finish(g, h, o, "ao", mats=g.mats)
+    hide_pit(P, o)
 
 @wear("ao", "ao_gio", "Áo gió thể thao", "1f5f9e", hoa=1, day=.6)
 def _(P, o):
@@ -450,7 +471,9 @@ def _(P, o):
             for _ in range(3):
                 pq[1:-1] = pq[1:-1] * .5 + (pq[:-2] + pq[2:]) * .25
             g.extra.ribbon("du", pq, unit(nn[ii].mean(1)), w, .0008, closed=False, col=cc)
+    lift_neck(P, g, h)
     finish(g, h, o, "ao", mats=g.mats)
+    hide_pit(P, o)
 
 @wear("ao", "ao_khoac", "Áo khoác kaki", "5c5f4c", day=.7)
 def _(P, o):
