@@ -1,0 +1,25 @@
+[Unit]
+Description=CAT BA LIFE RP - May chu game
+After=catba-backend.service
+Wants=catba-backend.service
+
+[Service]
+User=catba
+Group=catba
+WorkingDirectory=/opt/catba
+Environment=HOME=/var/lib/catba
+ExecStart=/opt/catba/bin/godot --headless --path godot res://scenes/server.tscn -- --config=/etc/catba/may-chu.cfg
+# Dung an toan: tep dung-lai bao may chu luu moi nhan vat roi tu thoat
+ExecStop=/bin/sh -c 'touch /var/lib/catba/dung-lai; i=0; while kill -0 $MAINPID 2>/dev/null && [ $i -lt 25 ]; do sleep 1; i=$((i+1)); done'
+TimeoutStopSec=40
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/catba
+
+[Install]
+WantedBy=multi-user.target

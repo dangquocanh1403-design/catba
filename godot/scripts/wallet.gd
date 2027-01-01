@@ -116,7 +116,10 @@ func pay(amount: int, what: String, how := "", item := "") -> bool:
 	if amount == 0:
 		return true
 	var by_cash := how == CASH or how == "" and cash >= amount
-	return _commit({"kind": "mua", "cash": -amount if by_cash else 0, "bank": 0 if by_cash else -amount, "what": what, "item": item})
+	var tx := {"kind": "mua", "cash": -amount if by_cash else 0, "bank": 0 if by_cash else -amount, "what": what}
+	if item != "":
+		tx.item = item
+	return _commit(tx)
 
 
 ## Đã dùng rồi mới trả (đổ xăng, sạc điện): lấy hết mức có thể, tiền mặt trước nếu đủ, thiếu thì góp cả hai. Trả về số đã thu.

@@ -1,0 +1,9 @@
+[Unit]
+Description=CAT BA LIFE RP - sao luu moi ngay
+
+[Timer]
+OnCalendar=*-*-* 04:10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

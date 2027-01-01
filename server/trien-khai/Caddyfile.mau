@@ -1,0 +1,7 @@
+# Chứng chỉ HTTPS tự xin và tự gia hạn. Cổng 80, 443 phải mở, tên miền phải trỏ về máy này.
+TEN_MIEN {
+	# đường dành riêng cho máy chủ game, không mở ra ngoài
+	@rieng path /v1/server/*
+	respond @rieng 404
+	reverse_proxy 127.0.0.1:8787
+}

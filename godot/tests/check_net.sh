@@ -1,11 +1,12 @@
 #!/bin/bash
 # Bài thử mạng thật: 1 Backend + 1 máy chủ game + 2 máy khách đầy đủ. Chạy ở gốc repo: bash godot/tests/check_net.sh [ảnh.png]
+# GOI=/thư-mục/opt/catba: dùng máy chủ đã đóng gói bằng server/trien-khai/cai-dat.sh thay cho mã trong repo.
 export SCENE; N=${N:-0}; T=$(mktemp -d); cd "$(dirname "$0")/../.." || exit 1
 export CATBA_DATA=$T CATBA_API_PORT=$((18790 + N)) CATBA_HASH_ROUNDS=20000
 node --no-warnings server/backend/may-chu.mjs >"$T/api.log" 2>&1 & API=$!
 sleep 1
 sed -e "s|^url=.*|url=\"http://127.0.0.1:$((18790 + N))\"|" -e "s|server/du-lieu|$T|" -e "s|^port=.*|port=$((24690 + N))|" server/may-chu.mau.cfg >"$T/mc.cfg"
-game() { godot --headless --path godot res://scenes/server.tscn -- --config="$T/mc.cfg" >>"$T/game.log" 2>&1 & GAME=$!; }
+game() { ${GOI:+$GOI/bin/}godot --headless --path ${GOI:+$GOI/}godot res://scenes/server.tscn -- --config="$T/mc.cfg" >>"$T/game.log" 2>&1 & GAME=$!; }
 game; sleep 6
 grep -q "mở ở cổng" "$T/game.log" || { cat "$T/game.log"; kill $API; exit 1; }
 export CATBA_BACKEND=http://127.0.0.1:$((18790 + N))

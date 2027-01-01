@@ -1,4 +1,4 @@
-# Máy chủ CAT BA LIFE RP (v108, v111)
+# Máy chủ CAT BA LIFE RP (v108, v111 đến v114)
 
 Ba phần tách rời: **Game** (thư mục `godot/`), **máy chủ game** (cũng mã Godot, chạy không màn hình, UDP 24600) và **Backend** (Node, HTTP 8787, cơ sở dữ liệu SQLite).
 
@@ -30,10 +30,19 @@ Chỉ admin được bay và dịch chuyển; máy chủ tự kiểm tra, kéo n
 `net_account.gd` màn hình đăng nhập hỏi Backend; `cars.gd` (máy khách) và `garage.gd` (máy chủ) đồng bộ xe.
 
 ## Đăng nhập, nhân vật (v111)
-Có địa chỉ Backend thì màn hình đăng ký, đăng nhập của game dùng tài khoản trên máy chủ (khác với tài khoản lưu trên máy khi chơi một mình). Nhân vật trên máy chủ là bản chính, tải về mỗi lần đăng nhập. Chat toàn máy chủ; giọng nói chỉ tới người trong 35 m. Tiền, balo, máu, nghề nghiệp vẫn lưu trên máy người chơi.
+Có địa chỉ Backend thì màn hình đăng ký, đăng nhập của game dùng tài khoản trên máy chủ (khác với tài khoản lưu trên máy khi chơi một mình). Nhân vật trên máy chủ là bản chính, tải về mỗi lần đăng nhập. Chat toàn máy chủ; giọng nói chỉ tới người trong 35 m.
 
 ## Xe (v111)
 Xe đậu sẵn đánh số theo `data/vehicles.json`; xe mua, thuê, lấy của NPC có mã 1000 + slot, mỗi người một chiếc. Máy chủ quyết định ai được lái, ai ngồi ghế nào, nhớ chỗ đậu và xăng; máy người lái tính vật lý. Xe bỏ không 2 phút mà không ai trong 150 m thì về chỗ gốc; máy chủ khởi động lại thì mọi xe về chỗ gốc. Xe méo, vỡ kính chưa truyền sang máy khác.
+
+## Tiền, balo, máu, đánh nhau (v112)
+Máy chủ giữ số dư, đồ trong balo, đồ bỏ dưới đất và ba chỉ số máu, ăn, uống (`ledger.gd`; phía game: `goods.gd`). Mua đồ phải đủ giá, balo chỉ được bớt đi, máu chỉ tăng theo đồ đã dùng. Giao dịch lưu xuống cơ sở dữ liệu trong 3 giây. Tiền công: máy chủ không mô phỏng công việc, chỉ chặn số tiền vô lý theo quãng đường đã đi và theo phút, nên vẫn có thể gian trong mức đó. Đánh người chơi khác: máy chủ xét khoảng cách, hướng, nhịp đánh, đỡ và né rồi mới trừ máu; gục thì tỉnh lại ở bệnh viện.
+
+## Thuyền, xe buýt, xe NPC, người đi đường (v113)
+- Máy chủ không dựng map nên không tự chạy xe NPC. Trong nhóm người đứng gần nhau (150 m), nó chọn một người "dẫn" (`stage.gd`): máy đó chạy xe NPC, xe buýt và gửi 10 lần mỗi giây, máy khác vẽ theo (`scene.gd`). Người dẫn thoát thì máy khác chạy tiếp từ đúng chỗ đó.
+- Người đi bộ tính theo giờ chung của máy chủ, không tốn mạng. Ai đánh, tông người nào thì máy đó gửi người ấy.
+- Giờ xe buýt theo giờ máy chủ. Khách đứng đợi ở trạm thì máy người dẫn đưa xe tới. Thuyền bến Bèo giữ như xe đậu sẵn (`boats.gd`).
+- Giới hạn: lúc hai người mới tới gần nhau, xe NPC của một bên đổi sang bộ xe của bên kia nên có thể thấy xe biến mất, hiện ra một lần. Người đang ngồi xe buýt vẫn tự dẫn cho tới khi xuống. Xe NPC do máy người chơi chạy nên người sửa game có thể làm xe NPC chạy sai cho người đứng gần, không ảnh hưởng tiền, đồ.
 
 ## Thử tải (v111)
 `bash godot/tests/check_load.sh "32 64 100" [--wide]`: kết nối thật, gửi 15 lần mỗi giây, không dựng map. Đo trên máy 4 nhân dùng chung cho cả máy chủ và người giả; một nhịp có 66 ms để làm xong:
@@ -46,10 +55,27 @@ Xe đậu sẵn đánh số theo `data/vehicles.json`; xe mua, thuê, lấy củ
 | 250 | cùng một chỗ | | | 103 Mbit/s | quá tải, rớt 20 người |
 | 300 | rải trong bán kính 1,5 km | 109 ms | 49 % | 12 Mbit/s | chạy được, có nhịp trễ |
 
-RAM khoảng 100 MB. Chưa đo FPS của máy người chơi khi có nhiều người đứng cạnh nhau, chưa đo qua Internet.
+RAM khoảng 300 MB. Chưa đo qua Internet.
+
+Phía máy người chơi (`godot/tests/net_crowded.gd`, đo trên map thật, không có card đồ họa): mỗi người đứng gần thêm khoảng 0,025 ms CPU mỗi khung. 32 người trước mặt: thêm 0,8 ms CPU, 203 lệnh vẽ (khoảng 10 %), 260 nghìn tam giác và 380 MB bộ nhớ hình khi ai cũng mặc khác nhau, có người xăm. FPS thật trên máy Intel UHD chưa đo.
+
+## Cài lên VPS (v114)
+Cần: Ubuntu 22.04/24.04 hoặc Debian 12, từ 1 GB RAM, một tên miền trỏ về IP của máy, mở cổng TCP 80, 443 và UDP 24600 (cả ở trang quản lý của nhà cung cấp). Không mở 8787.
+```
+git clone --depth 1 --filter=blob:none --sparse https://github.com/dangquocanh1403-design/catba && cd catba
+git sparse-checkout set --no-cone /server/ /godot/scripts/ /godot/project.godot /godot/scenes/server.tscn /godot/data/vehicles.json /godot/characters/catalog.json
+sudo bash server/trien-khai/cai-dat.sh ten-mien-cua-ban.vn
+bash server/trien-khai/kiem-tra.sh ten-mien-cua-ban.vn
+```
+- Cài: Node, Godot, Caddy (có kiểm mã tải về), ba dịch vụ systemd tự chạy lại khi lỗi hoặc khởi động máy, HTTPS tự gia hạn, sao lưu mỗi ngày giữ 14 bản ở `/var/lib/catba/sao-luu`.
+- Cập nhật: `git pull` rồi chạy lại `cai-dat.sh`. Người đang chơi được lưu trước khi dừng. Game và máy chủ phải cùng phiên bản.
+- Cấu hình `/etc/catba/may-chu.cfg`, log `journalctl -u catba-game -f`, dừng `sudo systemctl stop catba-game`.
+- Cấp admin: `cd /opt/catba && sudo -u catba CATBA_DATA=/var/lib/catba bin/node --no-warnings server/backend/quyen.mjs <tên> admin`.
+- Trong game đặt `url="https://ten-mien-cua-ban.vn"` ở `godot/may_chu.cfg`.
+- Vị trí, chat và giọng nói đi qua UDP chưa mã hóa; mật khẩu thì chỉ đi qua HTTPS. Muốn mã hóa luôn thì đặt `cert`, `cert_key` trong `may-chu.cfg` và `dtls=true` trong game.
 
 ## Kiểm thử
-`node --no-warnings --test 'server/backend/*.test.mjs'` và `bash godot/tests/check_net.sh` (2 game đầy đủ + 1 máy chủ; `KILL=1` máy chủ chết đột ngột; `LOGIN=1` màn hình đăng nhập; `CARS=1` xe; `N=1` đổi cổng để chạy song song).
+`node --no-warnings --test 'server/backend/*.test.mjs'` và `bash godot/tests/check_net.sh` (2 game đầy đủ + 1 máy chủ; `KILL=1` máy chủ chết đột ngột; `LOGIN=1` màn hình đăng nhập; `CARS=1` xe; `GOODS=1` tiền, balo, máu, đánh nhau; `SCENE=1` xe NPC, xe buýt; `SCENE=2` thuyền, người dẫn thoát; `GOI=/opt/catba` dùng bản đã cài; `N=1` đổi cổng để chạy song song).
 
 ## Chưa làm
-Nhảy trạm trên xe buýt tính là dịch chuyển nên người thường bị kéo về. Chưa đồng bộ thuyền, xe buýt, xe và người NPC (mỗi máy tự chạy riêng); đánh nhau giữa người chơi; tiền, balo, máu do máy chủ giữ; gói cài lên VPS.
+Xe méo, vỡ kính và xe NPC cháy chưa truyền sang máy khác. Khách đi xe ôm, taxi của mỗi người chơi là riêng. Chưa chạy thử trên Windows (`CHAY-THU-2-NGUOI.bat`), trên VPS thật và qua Internet.
