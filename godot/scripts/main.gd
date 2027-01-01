@@ -1688,7 +1688,7 @@ func _process(delta: float) -> void:
 	camera.busy = player.busy
 	_rule_mouse()
 	_follow_map(delta)
-	guide.driving = walking and (player.riding is Vehicle or player.riding is BusRide)
+	guide.driving = walking and (player.riding is Vehicle or player.riding is BusRide or player.riding is BackSeat)
 	guide.track(_stand_point(), _on_boat(), not walking, _free_boats(), delta)
 	_hud_wait -= delta
 	if _hud_wait <= 0.0:
@@ -1722,7 +1722,7 @@ func _update_hud() -> void:
 			now = player.riding.call("status")
 		elif buses != null and buses.near_bus() != null:
 			now = buses.prompt()
-		elif fleet != null and fleet.nearest() != null:
+		elif fleet != null and (fleet.nearest() != null or fleet.hitch() != null):
 			now = fleet.prompt()
 		elif ben_beo != null and Boat.nearest(player, ben_beo.boats) != null:
 			now = Keys.text("thuyen") + ": LÊN THUYỀN, tự lái ra vịnh Lan Hạ"

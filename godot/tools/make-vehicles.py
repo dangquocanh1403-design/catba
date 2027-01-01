@@ -3,7 +3,7 @@
 
 Chạy: python3 tools/make-vehicles.py --out=vehicles [--only=xe_dien,xe_khach]   (cần `pip install bpy pillow numpy`, khoảng 1 phút)
 Mọi hình khối tự dựng ở đây, không lấy mẫu của ai. Kích thước, màu và chữ xem vehicles/NGUON.md. Trục, vật liệu: tools/vehicle_kit.py.
-Vật thể trong mỗi tệp: than (thân), banh_* (bánh), cua (cửa lái), volang / co_lai (vô lăng, cổ lái), chan_chong. Gốc xe nằm giữa hai trục, trên mặt đường."""
+Vật thể trong mỗi tệp: than (thân), banh_* (bánh), cua (cửa lái), cua_sau_t / cua_sau_p (cửa sau trái, phải), volang / co_lai (vô lăng, cổ lái), chan_chong. Gốc xe nằm giữa hai trục, trên mặt đường."""
 import sys, os, math, json
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -224,6 +224,7 @@ def car(kind):
     v, f, m = evaluate(v, f, m, sub=2)
     shell = tree(v, f)
     body, door = Part(), Part()
+    back = {"p": Part()} if like == "van" else {"t": Part(), "p": Part()}  # cửa sau mở được; xe 16 chỗ chỉ có cửa lùa bên phải
     r, ax, W = C["r"], C["ax"], C["st"][5][2]
     arch = [cylinder((0, s * ax, r + .005), r + .055, x0, x1) for s in (1, -1) for x0, x1 in ((W - .30, 1.3), (-1.3, -W + .30))]
     groups = ["son", "gam", "tru", "capo", "cop", "cua_cp", "cua_sp", "cua_st", "cua_ct"]
@@ -236,12 +237,12 @@ def car(kind):
         col = {"gam": "lot", "tru": "nhua"}.get(g, "son")
         gv, gf, gm = evaluate(gv, gf, col, solid=.022, solid_mat="noi_that", rim=99)
         gv, gf, gm = cut(gv, gf, gm, arch)
-        (door if g == "cua_ct" else body).raw(gv, gf, gm)
+        (door if g == "cua_ct" else back.get(g[-1], body) if g.startswith("cua_s") else body).raw(gv, gf, gm)
     for g in sorted(set(m)):
         if g.startswith("kinh"):
             gv, gf, gm = pick(v, f, m, {g})
             V, F, M = frame(gv, gf, .032 if g in ("kinh_t", "kinh_sau") else .022)
-            P = door if g == "kinh_ct" else body
+            P = door if g == "kinh_ct" else back.get(g[-1], body) if g.startswith("kinh_s") and g != "kinh_sau" else body
             a_, b_, c_ = pick(V, F, M, {"vien"})
             a_, b_, c_ = evaluate(a_, b_, "nhua", solid=.016)
             P.raw(a_, b_, c_)
@@ -342,7 +343,7 @@ def car(kind):
         body.box((0, ye - (.148 if kind == "suv" else .06), tz(0, ye + .14) - (.032 if kind == "suv" else .022)), (.30, .012, .012), "den_sau", .003)
     # tay nắm cửa, gương, gạt nước, ăng ten
     for s in (1, -1):
-        for y, P in ((st[b0][0] + .16, door if s < 0 else body), (st[c0][0] + .20, body)):
+        for y, P in ((st[b0][0] + .16, door if s < 0 else body), (st[c0][0] + .20, back.get("t" if s < 0 else "p", body))):
             z = st[8][3] - .115
             h = shell.ray_cast(Vector((s * 2, y, z)), Vector((-s, 0, 0)))
             x = h[0].x
@@ -425,8 +426,8 @@ def car(kind):
         body.box((0, -.05, zt2 + .080), (.46, .13, .115), "trang", .03, 3, taper=(.9, .7))
         for s in (1, -1):
             body.text("TAXI", (0, -.05 + s * .062, zt2 + .078), .085, "ngoc", (Matrix.Rotation(math.pi, 4, "Z") if s > 0 else Matrix()) @ Matrix.Rotation(math.radians(76), 4, "X"))
-            label(body, shell, "TAXI ĐIỆN", s, -.78, .80, .115, "trang")
-            label(body, shell, "CÁT BÀ", s, -.78, .67, .080, "trang")
+            label(back["t" if s < 0 else "p"], shell, "TAXI ĐIỆN", s, -.78, .80, .115, "trang")
+            label(back["t" if s < 0 else "p"], shell, "CÁT BÀ", s, -.78, .67, .080, "trang")
             label(door if s < 0 else body, shell, "XANH", s, .14, .74, .15, "trang")
     door.box((-W + .075, st[a][0] - .48, st[8][3] - .22), (.06, .50, .05), "nhua", .015)
     door.box((-W + (.105 if like != "sedan" else .15), st[a][0] - .46, st[8][1] + .22), (.05, .60, .14), "nhua", .02)
@@ -435,6 +436,12 @@ def car(kind):
     hinge = (-W, st[a][0], 0)
     door.v = [tuple(Vector(p) - Vector(hinge)) for p in door.v]
     objs = [(body.build("than"), (0, 0, 0)), (door.build("cua"), hinge)]
+    for sd, P in back.items():
+        s = -1 if sd == "t" else 1
+        P.box((s * (W - (.075 if like != "van" else .06)), (st[b1][0] + st[c0][0]) / 2, st[8][3] - .22), (.06, .42, .05), "nhua", .015)  # tay vịn trong cửa
+        pin = (s * W, st[b1][0], 0)
+        P.v = [tuple(Vector(p) - Vector(pin)) for p in P.v]
+        objs.append((P.build("cua_sau_" + sd), pin))
     for s, sx in ((1, "t"), (1, "p"), (-1, "t"), (-1, "p")):
         g = -1 if sx == "t" else 1
         objs.append((car_wheel("banh_%s%s" % ("truoc_" if s > 0 else "sau_", sx), r, C["w"], C["rim"], g), (g * (W - C["w"] / 2 - .012), s * ax, r)))
