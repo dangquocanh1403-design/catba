@@ -38,7 +38,7 @@ var _seed := 0.0
 func setup(v: Vehicle) -> void:
 	car = v
 	_seed = fposmod(v.get_instance_id() * 0.61803, 100.0)
-	for n: String in ["than", "cua", "co_lai"]:
+	for n: String in ["than", "cua", "cua_sau_t", "cua_sau_p", "co_lai"]:
 		if v._parts.has(n) and v._parts[n] is MeshInstance3D:
 			_skins.append({"node": v._parts[n], "base": [], "now": []})
 

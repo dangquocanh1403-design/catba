@@ -7,8 +7,9 @@ signal changed(key: String) # vừa đổi một mục, để main.gd áp dụng
 signal quality_picked(level: int)
 signal quit_asked
 signal person_asked # sửa nhân vật
+signal leave_asked # đăng xuất tài khoản
 
-const PAGES := [["phim", "Phím"], ["am_thanh", "Âm thanh"], ["chuot", "Chuột và góc nhìn"], ["do_hoa", "Đồ họa"], ["man_hinh", "Màn hình chơi"]]
+const PAGES := [["phim", "Phím"], ["am_thanh", "Âm thanh"], ["chuot", "Chuột và góc nhìn"], ["giong_noi", "Voice chat"], ["do_hoa", "Đồ họa"], ["man_hinh", "Màn hình chơi"]]
 const TEAL := Color("7feadf")
 const INK := Color("eef1f7")
 const DIM := Color("a3a9bd")
@@ -17,6 +18,7 @@ const PANEL := Color(0.055, 0.062, 0.10, 0.94)
 const RAISED := Color(0.13, 0.145, 0.205, 1.0)
 
 var quality := 1
+var voice: Voice # main.gd gán, để nghe thử micro
 var places: Array = [] # main.locations, để ghi tên thật cho "Địa danh số n"
 var _page := "phim"
 var _unit := 1.0
@@ -112,6 +114,17 @@ func _build() -> void:
 	person.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	person.pressed.connect(func() -> void: person_asked.emit())
 	side.add_child(person)
+	if Account.on():
+		var out := _button("Đăng xuất")
+		out.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		out.pressed.connect(func() -> void:
+			if out.text == "Đăng xuất":
+				out.text = "Bấm lần nữa để ra"
+				return
+			out.disabled = true
+			Settings.save()
+			leave_asked.emit())
+		side.add_child(out)
 	var leave := _button("Thoát game")
 	leave.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	leave.pressed.connect(_ask_quit.bind(leave))
@@ -168,6 +181,7 @@ func _show_page(id: String, quiet := false) -> void:
 		"phim": _keys_page()
 		"am_thanh": _sound_page()
 		"chuot": _mouse_page()
+		"giong_noi": _voice_page()
 		"do_hoa": _graphics_page()
 		"man_hinh": _hud_page()
 	if not quiet:
@@ -178,6 +192,8 @@ func _keys_page() -> void:
 	_note.text = "Bấm vào ô phím rồi bấm phím mới muốn dùng."
 	var group := ""
 	for r: Array in Keys.LIST:
+		if not Keys.allowed(r[0]):
+			continue
 		if r[2] != group:
 			group = r[2]
 			_heading(group)
@@ -222,6 +238,35 @@ func _mouse_page() -> void:
 	_slider("Độ nhạy chuột", "do_nhay", 20, 300, 5)
 	_switch("Đảo chiều lên xuống", "dao_doc")
 	_slider("Góc nhìn rộng hẹp", "goc_nhin", 50, 95, 1, "°")
+
+
+func _voice_page() -> void:
+	_switch("Bật voice chat", "bat_noi")
+	_slider("Tiếng người khác nói", "giong_noi", 0, 100, 5)
+	_slider("Độ to micro của bạn", "do_to_micro", 20, 300, 10)
+	var list := AudioServer.get_input_device_list()
+	var pick := _button("")
+	pick.custom_minimum_size.x = _u(330)
+	pick.clip_text = true
+	var show_name := func() -> void: pick.text = "Theo Windows" if Settings.values.micro == "Default" or not Settings.values.micro in list else str(Settings.values.micro)
+	show_name.call()
+	pick.pressed.connect(func() -> void: # bấm là sang micro kế tiếp
+		if not list.is_empty():
+			_set_value("micro", list[(list.find(Settings.values.micro) + 1) % list.size()])
+			show_name.call())
+	_row("Micro (bấm để đổi)", pick)
+	var try := _button("Nghe thử giọng mình")
+	try.disabled = voice == null or voice.testing()
+	try.pressed.connect(func() -> void:
+		voice.test()
+		try.disabled = true
+		_note.text = "Đang thu 3 giây, bạn nói gì đó đi..."
+		var ok: bool = await voice.tested
+		if is_instance_valid(try):
+			try.disabled = false
+			_note.text = "Đang phát lại: người khác sẽ nghe bạn như thế này." if ok else "Micro không có tiếng. Kiểm tra dây cắm, và trong Windows: Cài đặt > Quyền riêng tư > Micro > cho phép ứng dụng máy tính.")
+	_row("Thử micro", try)
+	_note.text = "Bấm phím %s để bật micro, bấm lần nữa để tắt. Người đứng trong khoảng %d m nghe thấy, càng xa càng nhỏ." % [Keys.text("noi"), int(ChatLink.HEAR)]
 
 
 func _graphics_page() -> void:
@@ -334,7 +379,7 @@ func _choice(text: String, names: Array, now: int, then: Callable) -> void:
 
 func _set_value(key: String, value: Variant) -> void:
 	Settings.values[key] = value
-	if key in Settings.TABS.am_thanh:
+	if key in Settings.TABS.am_thanh or key == "giong_noi":
 		Settings.apply_sound()
 	elif key in ["toan_man_hinh", "vsync", "gioi_han_fps"]:
 		Settings.apply_window()

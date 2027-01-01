@@ -7,6 +7,7 @@ const LOST := 900.0 # m: cách người chơi hơn mức này
 const LOST_TIME := 60.0 # giây
 const WRECK_TIME := 60.0 # giây: xe cháy, chìm, chết máy thì sau chừng này (và khuất mắt) có xe mới ở chỗ đậu cũ
 const GARAGE := 16.0 # m quanh cây xăng: dừng xe ở đây thì được sửa
+const HOLD := 0.35 # giây giữ phím xe để ngồi ghế sau
 const REPAIR := 3.0 # giây đứng yên
 
 var cars: Array[Vehicle] = []
@@ -16,6 +17,7 @@ var player: Player
 var garages: Array[Vector3] = [] # hai cây xăng nhận sửa xe, main.gd điền
 var _fixing := 0.0
 var _wait := 0.0
+var _held := -1.0 # giây đã giữ phím xe, âm là không giữ
 var _hand := 0 # đèn: 0 tự động theo trời tối, 1 luôn bật, -1 luôn tắt
 
 
@@ -27,18 +29,24 @@ func build(root: Node, list: Array) -> void:
 		var x := float(e[2])
 		var z := -float(e[3])
 		var y := maxf(terrain.surface_at(x, z), float(e[6]) if e.size() > 6 else -INF)
-		var v := Vehicle.new()
-		v.name = "Xe_%d_%s" % [cars.size(), e[0]]
-		v.terrain = terrain
-		v.road_dist = root._road_dist
-		v.sea_level = player.sea_level
-		v.launch(e[0], Color(str(e[1])) if str(e[1]).begins_with("#") else e[1], Transform3D(Basis(Vector3.UP, -deg_to_rad(float(e[4]))), Vector3(x, y, z)))
+		var v := put(e[0], Color(str(e[1])) if str(e[1]).begins_with("#") else e[1], Transform3D(Basis(Vector3.UP, -deg_to_rad(float(e[4]))), Vector3(x, y, z)))
 		if not v.pedalled():
-			v.fuel = 70.0 + fposmod(cars.size() * 13.7, 30.0) # mỗi xe đậu sẵn còn 70 tới 100 % bình
-		add_child(v)
-		if v.spec.bike and not v.pedalled():
-			v.keep_hat(Rider.HELMETS[(cars.size() * 5 + 2) % Rider.HELMETS.size()])
-		cars.append(v)
+			v.fuel = 70.0 + fposmod((cars.size() - 1) * 13.7, 30.0) # mỗi xe đậu sẵn còn 70 tới 100 % bình
+
+
+## Thêm một chiếc xe vào đội: xe đậu sẵn, xe người chơi mua hoặc thuê (scripts/jobs.gd).
+func put(kind: String, colour: Variant, at: Transform3D) -> Vehicle:
+	var v := Vehicle.new()
+	v.name = "Xe_%d_%s" % [cars.size(), kind]
+	v.terrain = main.terrain
+	v.road_dist = main._road_dist
+	v.sea_level = player.sea_level
+	v.launch(kind, colour, at)
+	add_child(v, true)
+	if v.spec.bike and not v.pedalled():
+		v.keep_hat(Rider.HELMETS[(cars.size() * 5 + 2) % Rider.HELMETS.size()])
+	cars.append(v)
+	return v
 
 
 ## Dừng xe ở cây xăng: xe hỏng thì được sửa như mới. Đổ xăng, sạc pin thì xuống xe tự làm (scripts/refuel.gd), ở đây chỉ nhắc.
@@ -125,15 +133,46 @@ func nearest() -> Vehicle:
 
 ## Phím lên / xuống xe. Trả về false nếu quanh đây không có xe.
 func toggle() -> bool:
+	if player.riding is BackSeat:
+		(player.riding as BackSeat).leave()
+		return true
 	var v := riding()
 	if v:
 		v.leave()
 		return true
 	v = nearest()
 	if v == null:
-		return false
+		v = hitch()
+		return v != null and v.take_guest(player) != null
 	v.board(player)
+	_held = 0.0
 	return true
+
+
+## Xe NPC có người lái đang dừng sát bên, còn ghế sau trống: đi nhờ được.
+func hitch() -> Vehicle:
+	if player.riding != null or player.swimming or player.fallen():
+		return null
+	for v: Vehicle in extra:
+		var c := v as TrafficCar
+		if c and not c is Bus and c.mode == TrafficCar.RAIL and c.speed < 0.6 and c._aboard() and c.global_position.distance_squared_to(player.global_position) < 60.0 and c.gap(player.global_position) < 1.8 and c.free_seat() >= 0:
+			return c
+	return null
+
+
+## Giữ phím xe: thay vì ghế lái thì ngồi ghế sau.
+func _hold(delta: float) -> void:
+	if _held < 0.0:
+		return
+	_held += delta
+	var v := riding()
+	if v == null or not v.state in [Vehicle.COMING, Vehicle.ENTERING] or not Input.is_action_pressed("xe"):
+		_held = -1.0
+	elif _held > HOLD:
+		_held = -1.0
+		if v.free_seat() >= 0:
+			v.release()
+			v.take_guest(player)
 
 
 ## Phím đội mũ bảo hiểm, thắt dây an toàn.
@@ -156,7 +195,10 @@ func switch_lights() -> void:
 
 func prompt() -> String:
 	var v := nearest()
-	return "" if v == null else "%s: %s %s" % [Keys.text("xe"), "DỰNG VÀ LÊN" if v.fallen else "LÊN", v.title().to_upper()]
+	if v == null:
+		v = hitch()
+		return "" if v == null else "%s: ĐI NHỜ GHẾ SAU %s" % [Keys.text("xe"), v.title().to_upper()]
+	return "%s: %s %s%s" % [Keys.text("xe"), "DỰNG VÀ LÊN" if v.fallen else "LÊN", v.title().to_upper(), "   Giữ %s: NGỒI GHẾ SAU" % Keys.text("xe") if not v.fallen and v.free_seat() >= 0 else ""]
 
 
 ## Chỗ các xe đang đậu, cho bản đồ nhỏ.
@@ -169,6 +211,7 @@ func spots() -> Array:
 
 
 func _process(delta: float) -> void:
+	_hold(delta)
 	var v := riding()
 	if v:
 		var dark: bool = main.day_night.night > 0.35 or v.global_position.y < v.terrain.height_at(v.global_position.x, v.global_position.z) - 3.0

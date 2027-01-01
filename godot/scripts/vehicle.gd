@@ -5,6 +5,9 @@ extends CharacterBody3D
 ## Lên xe: đi tới bên cửa, mở cửa, ngồi vào, đóng cửa, nổ máy. Xuống xe làm ngược lại. Tốc độ, độ bám: ESTIMATED, chỉnh cho dễ lái.
 ## Danh sách xe trên bản đồ, phím bấm, đèn đêm: scripts/fleet.gd. Mẫu xe: scripts/vehicle_models.gd.
 
+signal guest_seated(body: Node3D) # khách đã ngồi yên ở ghế sau
+signal guest_left(body: Node3D) # khách đã rời ghế: xuống xe, văng ra, hoặc không lên kịp
+
 enum {PARKED, COMING, ENTERING, DRIVING, LEAVING}
 
 ## Kích thước (m) khớp với tools/make-vehicles.py. top: tốc độ tối đa (km/h, hạ xuống cho giống xe thật theo yêu cầu 30/12/2026); push: gia tốc lúc xuất phát (m/s²), chọn để thời gian lên 60 km/h gần với xe thật; grip: gia tốc ngang tối đa khi cua.
@@ -87,6 +90,14 @@ const TURN_FAST := 0.85 # từ 105 km/h: cua thoải hơn cho khỏi chòng chà
 const YAW_CAR := 13.0 # thân xe xoay theo tay lái nhanh chừng nào; xe nặng chậm hơn (_yaw_ease)
 const YAW_BIKE := 14.0
 const PEDAL := 3.0 # mỗi giây: ga vào dần
+# Phanh (v110): lực vào dần, nhả dần, sắp dừng thì nhẹ tay. Tỉ lệ nhân với "brake" của từng xe.
+const BRAKE_FOOT := 0.6 # phím lùi: phanh thường, ô tô con khoảng 7 m/s²
+const BRAKE_HARD := 0.8 # phím phanh gấp: khoảng 9,6 m/s²
+const BRAKE_IN := 2.6 # mỗi giây: lực phanh thường vào dần (1 / số này là số giây tới hết lực)
+const BRAKE_IN_HARD := 4.5
+const BRAKE_OUT := 4.0 # mỗi giây: nhả phanh
+const BRAKE_SOFT := 14.0 # làm tròn hai đầu đường lực phanh: nhỏ hơn thì êm hơn, trễ hơn
+const BRAKE_END := Vector2(1.0, 2.6) # sắp dừng: lực hãm không quá x + y * tốc độ (m/s²), nhỏ hơn thì dừng êm hơn, dài hơn
 const CAM_TURN := 3.6 # camera quay theo xe; nhỏ thì thấy hông xe nhiều hơn lúc cua
 const STRIDE := 0.42 # m: chạy nhanh thì chia bước tính để bánh dò mặt đường dày như lúc chạy chậm
 const REACH := 2.4 # m: đứng cách thân xe chừng này thì lên được
@@ -123,6 +134,7 @@ var terrain: IslandTerrain
 var sea_level := -0.25
 var home := Transform3D.IDENTITY
 var rider: Player
+var guests: Array[BackSeat] = [] # người ngồi hàng ghế sau
 var state := PARKED
 var fuel := 100.0 # % bình xăng, xe điện là % pin
 var speed := 0.0 # m/s dọc thân, dương là tới
@@ -144,7 +156,9 @@ var _helm := 0.0 # tay lái đã làm mượt -1..1
 var _helm_v := 0.0
 var _hands := 0.0 # tay lái trước khi làm mềm hai đầu
 var _pedal := 0.0 # ga, phanh chân đã làm mượt -1..1
-var _press := 0.0 # lực phanh Space vào dần 0..1
+var _press := 0.0 # chân phanh 0..1, vào dần, nhả dần
+var _hard_foot := 0.0 # 0: lực phanh thường, 1: lực phanh gấp; đổi dần khi chuyển phím
+var _bite := 0.0 # lực phanh thật 0..1, đi theo _press đã làm tròn
 var _cam_yaw := INF
 var _spin := 0.0 # rad/s quay thân
 var _pitch := 0.0
@@ -222,7 +236,7 @@ func launch(which: String, colour: Variant, at: Transform3D) -> void:
 	_shell = VehicleModels.make(which, colour)
 	_shell.top_level = true
 	add_child(_shell)
-	for n: String in ["than", "cua", "volang", "co_lai", "chan_chong", "banh_truoc_t", "banh_truoc_p", "banh_sau_t", "banh_sau_p", "banh_truoc_g", "banh_sau_g", "dui_dia", "ban_dap_p", "ban_dap_t"]:
+	for n: String in ["than", "cua", "cua_sau_t", "cua_sau_p", "volang", "co_lai", "chan_chong", "banh_truoc_t", "banh_truoc_p", "banh_sau_t", "banh_sau_p", "banh_truoc_g", "banh_sau_g", "dui_dia", "ban_dap_p", "ban_dap_t"]:
 		var part := _shell.find_child(n, true, false) as Node3D
 		if part:
 			_parts[n] = part
@@ -338,11 +352,13 @@ func board(p: Player) -> void:
 
 
 ## Đường đi bộ vòng quanh đầu (đuôi) xe tới chỗ đứng bên trái.
-func _way_round(from: Vector3) -> Array:
+func _way_round(from: Vector3, goal: Vector3 = spec.stand, skip: Array[RID] = [get_rid(), rider.get_rid()]) -> Array:
 	var h: Vector3 = spec.half
 	var q := to_local(from)
 	var out := []
-	var goal: Vector3 = spec.stand
+	var flip := Vector3(-1 if goal.x > 0.0 else 1, 1, 1) # cửa bên phải: tính như bên trái rồi lật lại
+	q *= flip
+	goal *= flip
 	if q.x > -h.x and absf(q.z) < h.z + 0.4 or q.x > h.x * 0.5:
 		var s := -1.0 if q.z < goal.z else 1.0
 		if q.x > h.x * 0.5:
@@ -352,11 +368,11 @@ func _way_round(from: Vector3) -> Array:
 	var last := from + Vector3.UP * 0.9
 	var path := []
 	for v: Vector3 in out:
-		var w := to_global(v)
+		var w := to_global(v * flip)
 		w.y = _floor_at(w)
-		var ray := PhysicsRayQueryParameters3D.create(last, w + Vector3.UP * 0.9, 1, [get_rid(), rider.get_rid()])
+		var ray := PhysicsRayQueryParameters3D.create(last, w + Vector3.UP * 0.9, 1, skip)
 		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-			return [_ground_point(goal)] # vướng tường: tới thẳng cửa
+			return [_ground_point(goal * flip)] # vướng tường: tới thẳng cửa
 		path.append(w)
 		last = w + Vector3.UP * 0.9
 	return path
@@ -414,25 +430,111 @@ func _step_out() -> void:
 func exit_spot() -> Vector3:
 	var h: Vector3 = spec.half
 	var s: Vector3 = spec.stand
-	var space := get_world_3d().direct_space_state
-	var body := CapsuleShape3D.new()
-	body.radius = 0.30
-	body.height = 1.7
 	var skip: Array[RID] = [get_rid()]
 	if rider:
 		skip.append(rider.get_rid())
 	for v: Vector3 in [s, s + Vector3(0, 0, 0.9), s - Vector3(0, 0, 0.9), s + Vector3(-0.5, 0, 0), Vector3(-s.x, 0, s.z), Vector3(-s.x, 0, s.z + 0.9), Vector3(-s.x + 0.5, 0, s.z - 0.8), Vector3(0, 0, h.z + 0.55), Vector3(0, 0, -h.z - 0.55), Vector3(-h.x - 0.6, 0, h.z + 0.6), Vector3(h.x + 0.6, 0, h.z + 0.6)]:
-		var w := to_global(v)
-		var g := _ray(w, 1.0, 2.0)
-		if not is_finite(g) or absf(g - global_position.y) > 1.3 or g < _water(w) - 0.9:
-			continue
-		var o := PhysicsShapeQueryParameters3D.new()
-		o.shape = body
-		o.transform = Transform3D(Basis.IDENTITY, Vector3(w.x, g + 0.95, w.z))
-		o.exclude = skip
-		if space.intersect_shape(o, 1).is_empty():
-			return Vector3(w.x, g + 0.03, w.z)
+		var spot := free_spot(v, skip)
+		if spot != Vector3.INF:
+			return spot
 	return Vector3.INF
+
+
+## Điểm `v` (hệ xe) đủ chỗ cho một người đứng thì trả về chỗ đặt chân, không thì INF.
+func free_spot(v: Vector3, skip: Array[RID]) -> Vector3:
+	var w := to_global(v)
+	var g := _ray(w, 1.0, 2.0)
+	if not is_finite(g) or absf(g - global_position.y) > 1.3 or g < _water(w) - 0.9:
+		return Vector3.INF
+	var o := PhysicsShapeQueryParameters3D.new()
+	var body := CapsuleShape3D.new()
+	body.radius = 0.30
+	body.height = 1.7
+	o.shape = body
+	o.transform = Transform3D(Basis.IDENTITY, Vector3(w.x, g + 0.95, w.z))
+	o.exclude = skip
+	if get_world_3d().direct_space_state.intersect_shape(o, 1).is_empty():
+		return Vector3(w.x, g + 0.03, w.z)
+	return Vector3.INF
+
+
+# ---------- hàng ghế sau (scripts/back_seat.gd) ----------
+
+## Ghế sau còn trống, -1 nếu hết. `near`: ưu tiên ghế gần điểm này.
+func free_seat(near := Vector3.INF) -> int:
+	var best := -1
+	var far := INF
+	var all := BackSeat.places(kind)
+	for i in all.size():
+		if guests.any(func(g: BackSeat) -> bool: return g.seat == i) or _seat_taken(all[i]):
+			continue
+		var d := 0.0 if near == Vector3.INF else to_global(BackSeat.gate(kind, i, BackSeat.sides(kind, i)[0])).distance_to(near)
+		if d < far - 0.01:
+			far = d
+			best = i
+	return best
+
+
+func _seat_taken(_at: Vector3) -> bool:
+	return false
+
+
+func free_seats() -> int:
+	return BackSeat.places(kind).filter(func(p: Vector3) -> bool: return not _seat_taken(p)).size() - guests.size()
+
+
+## Người chơi hoặc NPC lên ghế sau. `walk_in`: đi tới, mở cửa, ngồi vào; false thì ngồi ngay. Trả về null nếu không lên được.
+func take_guest(who: Node3D, walk_in := true) -> BackSeat:
+	if sunk or loose or fallen or ruined():
+		return null
+	var i := free_seat(who.global_position)
+	if i < 0:
+		return null
+	if not (self is TrafficCar):
+		settle()
+	var g := BackSeat.new()
+	guests.append(g)
+	add_child(g)
+	g.board(self, who, i, walk_in)
+	return g
+
+
+func _guest(body: Node3D) -> BackSeat:
+	for g in guests:
+		if g.body == body:
+			return g
+	return null
+
+
+## Cho một NPC (Brawler, hoặc nút có Skeleton3D, AnimationPlayer của nhân vật, mặt nhìn về -Z) lên ghế sau còn trống. Trả về false nếu hết ghế.
+## Xong thì phát tín hiệu guest_seated. Lúc ngồi, vị trí của `body` do xe đặt mỗi khung hình.
+func seat_npc(body: Node3D, walk_in := true) -> bool:
+	return _guest(body) == null and take_guest(body, walk_in) != null
+
+
+func npc_seated(body: Node3D) -> bool:
+	var g := _guest(body)
+	return g != null and g.seated()
+
+
+## NPC tự mở cửa bước xuống khi xe đã dừng; xong thì phát guest_left, `body` đứng cạnh xe.
+func let_off(body: Node3D) -> void:
+	var g := _guest(body)
+	if g:
+		g.leave()
+
+
+## Gỡ NPC khỏi ghế ngay lập tức, trả về chỗ đứng cạnh xe (và đặt `body` ở đó).
+func unseat_npc(body: Node3D) -> Vector3:
+	var g := _guest(body)
+	if g:
+		g._scramble()
+	return body.global_position
+
+
+func drop_guests() -> void:
+	for g: BackSeat in guests.duplicate():
+		g._scramble()
 
 
 ## Thả người lái ngay tại chỗ (dịch chuyển nhanh, chuyển sang bay, ngất).
@@ -443,6 +545,7 @@ func release() -> void:
 	if p.gear:
 		p.gear.detach()
 	rider = null
+	_door = 0.0 if state == ENTERING else _door
 	p.riding = null
 	remove_collision_exception_with(p)
 	hand = false
@@ -729,6 +832,8 @@ func crash(dv: float, at: Vector3, n: Vector3) -> void:
 			Smash.dust(at, clampf(dv / 25.0, 0.2, 1.2))
 		var local := global_basis.inverse() * n
 		_jolt += Vector2(local.z, -local.x) * clampf(dv * 0.006, 0.0, 0.11) * (1.0 if not spec.bike else 0.0)
+	for g: BackSeat in guests.duplicate():
+		g.jolt(dv, n)
 	if rider == null or state != DRIVING:
 		return
 	var p := rider
@@ -861,6 +966,11 @@ func explode() -> void:
 			release()
 		p.shake(1.0)
 		if p.vitals:
+			p.vitals.hurt(200.0)
+	for g: BackSeat in guests.duplicate():
+		var p := g.player
+		g.thrown(planar() + Vector3(randf_range(-3, 3), 7.0, randf_range(-3, 3)))
+		if p and p.vitals:
 			p.vitals.hurt(200.0)
 	show_hat(false)
 	set_lights(false)
@@ -1015,6 +1125,10 @@ func _physics_process(delta: float) -> void:
 			gas = 0.0
 			hold = true
 			hand = false
+		if guests.any(func(g: BackSeat) -> bool: return g.moving()): # khách đang lên, xuống
+			gas = 0.0
+			hold = true
+			hand = false
 		if pedalled():
 			rush = _tire(rush and gas > 0.0 and not hold)
 	drive(delta, gas, helm, rush, hold)
@@ -1116,14 +1230,30 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 		gas = 0.0
 	if _pedal * gas < 0.0: # đổi từ ga sang phanh: nhả hẳn rồi mới đạp
 		_pedal = 0.0
-	_pedal = move_toward(_pedal, gas, delta * (PEDAL if absf(gas) > absf(_pedal) and gas * speed >= 0.0 else 6.0))
+	var coast := (0.9 + absf(speed) * 0.06) * (1.0 if not pedalled() else 0.45)
+	var want := 1.0 if hold else (absf(gas) if gas * speed < 0.0 and absf(speed) >= 0.2 else 0.0)
+	var hard := hold and hand
+	if want > _press:
+		_press = move_toward(_press, want, delta * (BRAKE_IN_HARD if hard else BRAKE_IN))
+	else: # vào ga lại thì nhả hẳn phanh cho xe bốc ngay
+		_press = move_toward(_press, want, delta * (BRAKE_OUT if gas * speed <= 0.0 else 12.0))
+	_bite = lerpf(_bite, _press, 1.0 - exp(-delta * BRAKE_SOFT))
+	if want == 0.0 and _bite < 0.005:
+		_bite = 0.0
+	_hard_foot = move_toward(_hard_foot, 1.0 if hard else 0.0, delta * 4.0)
+	_pedal = move_toward(_pedal, gas, delta * (PEDAL if absf(gas) > absf(_pedal) and gas * speed >= 0.0 else (1.5 if gas * speed < 0.0 and absf(speed) < 0.2 else 6.0)))
+	if want > 0.0 and not hold: # còn đang phanh chân: giữ sẵn chút ga, dừng xong mới lùi (hay tiến) từ từ
+		_pedal = clampf(_pedal, -0.3, 0.3)
 	gas = _pedal
-	_press = move_toward(_press, 1.0, delta * 5.0) if hold else 0.3
-	# Sắp dừng hẳn thì nhả bớt phanh, xe đứng lại êm chứ không khựng.
-	var soft := lerpf(0.4, 1.0, clampf(absf(speed) / 2.5, 0.0, 1.0))
 	_rear = move_toward(_rear, 1.0 if hand and absf(speed) > 5.0 and absf(helm) > 0.15 else (0.55 if absf(slip) > 3.5 else 0.0), delta * (5.0 if hand else 1.8))
-	if hold:
-		speed = move_toward(speed, 0.0, float(spec.brake) * (0.35 if state == PARKED else lerpf(1.0, 0.42, _rear if hand else 0.0)) * _press * soft * delta)
+	# Sắp dừng hẳn thì nhẹ phanh dần, xe đứng lại êm chứ không khựng.
+	var force := float(spec.brake) * (1.0 if pedalled() else lerpf(BRAKE_FOOT, BRAKE_HARD, _hard_foot)) * lerpf(1.0, 0.42, _rear if hand else 0.0)
+	force = minf(force * _bite, BRAKE_END.x + BRAKE_END.y * absf(speed))
+	if hold and state == PARKED:
+		speed = move_toward(speed, 0.0, float(spec.brake) * 0.35 * lerpf(0.4, 1.0, clampf(absf(speed) / 2.5, 0.0, 1.0)) * delta)
+		braking = true
+	elif hold:
+		speed = move_toward(speed, 0.0, maxf(force, coast) * delta)
 		braking = true
 	elif gas > 0.0 and speed > -0.2:
 		if speed < top:
@@ -1131,12 +1261,12 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 		else:
 			speed = move_toward(speed, top, (2.2 if not pedalled() else 0.7) * delta)
 	elif gas < 0.0 and speed < 0.2:
-		speed = move_toward(speed, gas * float(spec.back), float(spec.push) * 0.7 * delta)
+		speed = move_toward(speed, signf(gas) * float(spec.back), maxf(float(spec.push) * 0.7 * absf(gas), force if speed > 0.0 else 0.0) * delta)
 	elif gas != 0.0: # bấm ngược chiều đang chạy: phanh
-		speed = move_toward(speed, 0.0, float(spec.brake) * absf(gas) * soft * delta)
+		speed = move_toward(speed, 0.0, maxf(force, coast) * delta)
 		braking = true
 	else:
-		speed = move_toward(speed, 0.0, (0.9 + absf(speed) * 0.06) * (1.0 if not pedalled() else 0.45) * delta)
+		speed = move_toward(speed, 0.0, maxf(force, coast) * delta)
 	if grounded and (absf(speed) > 0.25 or gas != 0.0) and not hold:
 		speed -= 9.8 * sin(_pitch) * 0.42 * delta
 	if not grounded:
@@ -1377,7 +1507,7 @@ func _tyres(hold: bool) -> void:
 	if grounded and state != COMING:
 		skid = clampf((absf(slip) - 1.6) / 5.0, 0.0, 1.0)
 		if hold and fast > 6.0 and state == DRIVING:
-			skid = maxf(skid, 0.35 if not hand else 0.7)
+			skid = maxf(skid, (0.35 if not hand else 0.7) * smoothstep(0.55, 0.95, _bite) * smoothstep(6.0, 10.0, fast)) # phanh tới hết lực lốp mới rít
 	squeal = skid * (1.0 - 0.7 * _rough)
 	var i := 0
 	for x: float in ([-1.0, 1.0] if not spec.bike else [0.0]): # vệt của hai bánh sau
@@ -1575,6 +1705,7 @@ func settle() -> bool:
 
 ## Trả xe về chỗ đậu ban đầu.
 func go_home() -> void:
+	drop_guests()
 	if loose:
 		_drop_loose()
 	global_transform = home

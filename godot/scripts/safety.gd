@@ -122,6 +122,24 @@ func detach() -> void:
 	_way = 0
 
 
+## Ngồi sau xe máy: đội mũ bác tài đưa cho, không phải tự làm động tác.
+func lend(colour: Color) -> void:
+	_measure()
+	if not worn:
+		_hat.mesh = hat(colour)
+		_home = null
+	worn = true
+	_age = -INF
+	CharBody.cover(_sk, "bao_hiem", true)
+
+
+## Xuống xe thì trả mũ; văng khỏi xe (`keep`) thì còn đội một lúc rồi mới cất.
+func give_back(keep := false) -> void:
+	_age = 0.0
+	if worn and not keep:
+		_put_away()
+
+
 func _put_away() -> void:
 	worn = false
 	_hat.visible = false

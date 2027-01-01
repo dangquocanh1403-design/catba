@@ -191,7 +191,7 @@ func _engine(delta: float) -> void:
 		_car(player.riding, delta)
 		return
 	if not player.riding is Boat: # xe buýt: tiếng máy phát từ chính chiếc xe (scripts/traffic.gd), ở đây chỉ thêm tiếng bánh lăn
-		var fast := absf((player.riding as BusRide).speed)
+		var fast := absf(float(player.riding.get("speed")))
 		_goal["lan_banh"] = 0.6 * pow(clampf(fast / 38.0, 0.0, 1.0), 1.3)
 		return
 	var b := player.riding as Boat

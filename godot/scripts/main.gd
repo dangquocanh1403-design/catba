@@ -94,6 +94,7 @@ var bag_world: BagWorld # balo (scripts/bag.gd, bag_world.gd, bag_panel.gd, item
 var phone: Phone # điện thoại (scripts/phone.gd)
 var atm: Atm # cây ATM (scripts/atm.gd)
 var wallet: Wallet # tiền (scripts/wallet.gd); nơi khác gọi Wallet.me
+var jobs: Jobs # nghề nghiệp (scripts/jobs.gd)
 var vitals: Vitals # máu, thể lực, độ no, độ khát (scripts/vitals.gd)
 var locations: Array = []
 var _args := {}
@@ -1013,6 +1014,10 @@ func _ready() -> void:
 	atm.name = "Atm"
 	add_child(atm)
 	atm.setup(self)
+	jobs = Jobs.new() # nghề nghiệp, xe riêng, xe thuê (scripts/jobs.gd)
+	jobs.name = "Jobs"
+	add_child(jobs)
+	jobs.setup(self, not _args.has("new-bag"))
 	hud.map.atms = atm.dots()
 	hud.big.atms = hud.map.atms
 	hud.money.setup(wallet)
@@ -1284,6 +1289,7 @@ func _make_hud(layers: Dictionary) -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.map.gather(layers, self)
+	locations.append_array(JobSites.places()) # chỗ câu cá, ruộng lúa
 	hud.map.set_places(locations)
 	_make_guide()
 	hud.visible = not _args.has("no-hud")
@@ -1294,9 +1300,14 @@ func _make_hud(layers: Dictionary) -> void:
 	settings_panel.places = locations
 	hud.add_panel(settings_panel)
 	hud.gear.pressed.connect(open_settings)
+	chat = ChatBox.new(hud, player) # chat và voice chat (scripts/chat_box.gd); nối máy chủ: chat.use(lớp con của ChatLink)
+	chat.name = "Chat"
+	hud.add_panel(chat)
+	settings_panel.voice = chat.voice
 	settings_panel.changed.connect(_setting_changed)
 	settings_panel.quality_picked.connect(set_quality)
 	settings_panel.quit_asked.connect(func() -> void: get_tree().quit())
+	settings_panel.leave_asked.connect(_log_out)
 	settings_panel.person_asked.connect(func() -> void:
 		hud.close_modal()
 		edit_person())
@@ -1309,6 +1320,7 @@ func _make_hud(layers: Dictionary) -> void:
 
 
 var settings_panel: SettingsPanel
+var chat: ChatBox
 var refuel: Refuel
 var buses: BusLines # null khi chạy với --no-bus, --no-traffic
 var sounds: Sounds
@@ -1318,6 +1330,15 @@ var sounds: Sounds
 func open_settings() -> void:
 	settings_panel.quality = quality_level
 	hud.open_modal(settings_panel)
+
+
+## Đăng xuất giữa lúc chơi: lưu hết, gỡ map rồi về màn hình đăng nhập.
+func _log_out() -> void:
+	propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST) # ai đang giữ dữ liệu dở thì ghi, như lúc đóng cửa sổ
+	await get_tree().process_frame
+	await Account.logout()
+	Account.back = true
+	get_tree().change_scene_to_file("res://scenes/intro.tscn")
 
 
 ## Mở màn hình tạo nhân vật (scripts/character_creator). `first`: chưa có nhân vật nào, phải tạo rồi mới vào game.
@@ -1352,6 +1373,8 @@ func _setting_changed(key: String) -> void:
 			environment.adjustment_brightness = Settings.number(key) / 100.0
 		"co_giao_dien", "hien_minimap", "hien_thanh":
 			hud.refresh()
+		"micro":
+			chat.voice.change_mic()
 	_update_hud()
 
 
@@ -1498,6 +1521,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hud.modal != null and event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_SPACE:
 			hud.big.recentre()
 			return
+	if hud.modal == null and hud.visible and event.is_action_pressed("chat") and not event.is_echo():
+		hud.open_modal(chat)
+		get_viewport().set_input_as_handled()
+		return
 	if hud.modal != null or not event.is_pressed() or event.is_echo() or not (event is InputEventKey or event is InputEventMouseButton):
 		return
 	if bag_world.looking and not event.is_action_pressed("chup_anh"): # đang nhìn ống nhòm: phím nào cũng là cất ống nhòm
@@ -1508,6 +1535,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if gym_visit != null and walking and gym_visit.take(event): # đứng cạnh máy tập, đang tập
 		return
 	if refuel != null and refuel.take(event): # cầm vòi, cắm vòi, bơm; đang cầm vòi thì chặn điện thoại, lên xe
+		return
+	if jobs != null and jobs.take(event): # câu cá, làm ruộng, sửa điện, giao đồ ăn, nhận cuốc
 		return
 	if atm != null and atm.take(event): # đứng trước cây ATM
 		return
@@ -1551,9 +1580,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("den_cay_xang") and petrol != null: # bấm tiếp: cây xăng Cửa hàng 69 trên đường ven biển
 		_petrol_stop = (_petrol_stop + 1) % 2
 		teleport(["cay-xang-25", "cay-xang-69"][_petrol_stop])
-	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar, cửa hàng quần áo, tiệm tóc, tiệm xăm, phòng gym
-		_market_stop = (_market_stop + 1) % (6 if small_man_bar != null and style_shops != null and gym != null else 1)
-		teleport(["cho-cat-ba", "small-man-bar", "cua-hang-quan-ao", "tiem-toc", "tiem-xam", "quoc-fitness"][_market_stop])
+	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar, cửa hàng quần áo, tiệm tóc, tiệm xăm, phòng gym, Trung tâm nghề nghiệp
+		_market_stop = (_market_stop + 1) % (7 if small_man_bar != null and style_shops != null and gym != null else 1)
+		teleport(["cho-cat-ba", "small-man-bar", "cua-hang-quan-ao", "tiem-toc", "tiem-xam", "quoc-fitness", "trung-tam-nghe"][_market_stop])
 	elif event.is_action_pressed("den_tung_thu"): # bấm tiếp: khu đô thị Cái Giá, đảo biệt thự
 		_tung_stop = (_tung_stop + 1) % (3 if amatina != null else 1)
 		teleport(["tung-thu", "cai-gia", "cai-gia-dao"][_tung_stop])
@@ -1680,7 +1709,7 @@ func _process(delta: float) -> void:
 	camera.busy = player.busy
 	_rule_mouse()
 	_follow_map(delta)
-	guide.driving = walking and (player.riding is Vehicle or player.riding is BusRide)
+	guide.driving = walking and (player.riding is Vehicle or player.riding is BusRide or player.riding is BackSeat)
 	guide.track(_stand_point(), _on_boat(), not walking, _free_boats(), delta)
 	_hud_wait -= delta
 	if _hud_wait <= 0.0:
@@ -1714,7 +1743,7 @@ func _update_hud() -> void:
 			now = player.riding.call("status")
 		elif buses != null and buses.near_bus() != null:
 			now = buses.prompt()
-		elif fleet != null and fleet.nearest() != null:
+		elif fleet != null and (fleet.nearest() != null or fleet.hitch() != null):
 			now = fleet.prompt()
 		elif ben_beo != null and Boat.nearest(player, ben_beo.boats) != null:
 			now = Keys.text("thuyen") + ": LÊN THUYỀN, tự lái ra vịnh Lan Hạ"
@@ -1730,6 +1759,10 @@ func _update_hud() -> void:
 	if walking and atm != null and not bag_world.looking:
 		var tip := atm.prompt()
 		now = tip if tip != "" else now
+	if walking and jobs != null and not bag_world.looking:
+		var tip := jobs.prompt()
+		if tip != "":
+			now = tip if player.riding == null or now == "" else tip + "\n" + now
 	if walking and refuel != null and not bag_world.looking:
 		var tip := refuel.prompt()
 		now = tip if tip != "" else now
@@ -1765,7 +1798,10 @@ func _update_hud() -> void:
 		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ngồi  %s: ăn  %s: uống  %s: balo  %s: điện thoại  %s: nhặt đồ  %s: lên/xuống xe  Chuột: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("ngoi"), k.call("an"), k.call("uong"), k.call("balo"), k.call("dien_thoai"), k.call("nhat_do"), k.call("xe")])
 	else:
 		lines.append("BAY  %s: bay  %s / %s: lên, xuống  %s: nhanh  Chuột: xoay  Lăn: tốc độ" % [move, k.call("move_up"), k.call("move_down"), k.call("chay_nhanh")])
-	lines.append("Esc: cài đặt, đổi phím, âm thanh  %s: bản đồ, chỉ đường  %s: đổi đi bộ/bay  %s %s: giờ  %s: đồ họa  %s: chụp ảnh  %s: ẩn bảng này" % [k.call("ban_do"), k.call("bay"), k.call("gio_lui"), k.call("gio_tien"), k.call("do_hoa"), k.call("chup_anh"), k.call("bang_phim")])
+	lines.append("Esc: cài đặt, đổi phím, âm thanh  %s: bản đồ, chỉ đường%s  %s: đồ họa  %s: chụp ảnh  %s: ẩn bảng này" % [k.call("ban_do"), "  %s: đổi đi bộ/bay  %s %s: giờ" % [k.call("bay"), k.call("gio_lui"), k.call("gio_tien")] if Account.power() else "", k.call("do_hoa"), k.call("chup_anh"), k.call("bang_phim")])
+	if not Account.power():
+		hud.help.text = "\n".join(lines)
+		return
 	var row := PackedStringArray()
 	for r: Array in Keys.LIST: # mọi phím đến nhanh, kể cả phím các phần khác thêm sau này
 		if r[2] == "Đến nhanh" and not str(r[0]).trim_prefix("den_").is_valid_int():

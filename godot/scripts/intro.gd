@@ -4,6 +4,9 @@ extends CanvasLayer
 ## thì logo đứng chờ với vạch tiến độ ở đáy, xong là mờ đi.
 ## Chạy kèm tham số dòng lệnh (chụp ảnh, thử nghiệm) thì vào thẳng map; thêm --intro để vẫn xem intro.
 
+## Chơi thật thì sau logo là màn hình tài khoản (scripts/account/account_screen.gd); bấm VÀO CHƠI xong mới dựng map, vì map đọc dữ liệu của tài khoản.
+## Chạy kèm tham số thì không hỏi tài khoản, trừ khi có --account.
+
 const MAIN := "res://scenes/main.tscn"
 const WarmUp := preload("res://scripts/warm_up.gd")
 const LOGO := "res://textures/intro/logo.webp"
@@ -21,7 +24,7 @@ var _shown := 0 # lúc logo bắt đầu hiện (ms)
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	if not args.is_empty() and not args.has("--intro"):
+	if not args.is_empty() and not args.has("--intro") and not args.has("--account"):
 		get_tree().change_scene_to_file.call_deferred(MAIN)
 		return
 	layer = 128
@@ -60,7 +63,11 @@ func _play() -> void:
 	var tree := get_tree()
 	await tree.process_frame
 	_shown = Time.get_ticks_msec()
-	await _blend(_logo, 1.0, APPEAR)
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty() or args.has("--account"):
+		await _sign_in()
+	else:
+		await _blend(_logo, 1.0, APPEAR)
 	await tree.process_frame # logo rõ hẳn trên màn hình rồi mới bắt đầu việc nặng
 
 	tree.paused = true # map dựng dở dang chưa được chạy
@@ -98,6 +105,32 @@ func _play() -> void:
 	tree.root.set_disable_input(false)
 	await _blend(_page, 0.0, FADE)
 	queue_free()
+
+
+## Logo (bỏ qua nếu vừa đăng xuất từ trong game) -> đăng nhập, trang tài khoản, tạo nhân vật -> trở lại logo để dựng map.
+func _sign_in() -> void:
+	var tree := get_tree()
+	tree.paused = false
+	if not Account.back:
+		await _blend(_logo, 1.0, APPEAR)
+		await tree.create_timer(SHOW - APPEAR).timeout
+	var screen := AccountScreen.new()
+	var go := [false] # nghe ngay từ đầu: bấm Enter lúc logo còn đang mờ cũng không lỡ
+	screen.play.connect(func() -> void: go[0] = true)
+	add_child(screen)
+	for i in 2:
+		await tree.process_frame
+	await _blend(_page, 0.0, 0.0001 if Account.back else FADE)
+	Account.back = false
+	_page.hide()
+	while not go[0]:
+		await tree.process_frame
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	_logo.modulate.a = 1.0
+	_page.show()
+	await _blend(_page, 1.0, APPEAR)
+	screen.queue_free()
+	_shown = Time.get_ticks_msec()
 
 
 var _eyes := {} # camera của game đang bị bịt -> cull_mask cũ

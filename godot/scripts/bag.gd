@@ -1,6 +1,6 @@
 class_name Bag
 extends Node
-## Đồ trong balo: đựng được 20 món tính tổng cộng (Quoc Anh, 27/12/2026), cùng loại dồn vào một ô. Tự lưu vào user://balo.json, lần sau mở game vẫn còn.
+## Đồ trong balo: đựng được 20 món tính tổng cộng (Quoc Anh, 27/12/2026), cùng loại dồn vào một ô. Tự lưu vào balo.json của tài khoản, lần sau mở game vẫn còn.
 
 signal changed
 
@@ -11,7 +11,7 @@ var slots: Array = [] # mỗi ô: null hoặc {"id": String, "n": int}
 var worn := "" # mũ, nón đang đội (vẫn nằm trong balo)
 var held := "" # đồ đang cầm trên tay
 var drops: Array = [] # đồ đã bỏ xuống đất: {"id", "n", "at": [x, y, z], "turn"}
-var path := "user://balo.json"
+var path := Account.path("balo.json")
 var _dirty := false
 
 

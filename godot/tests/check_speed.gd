@@ -88,6 +88,7 @@ func _run() -> void:
 			"tối đa %.0f km/h sau %.1f s (%.0f m), 1 s đầu được %.0f km/h, 0-60 trong %.1f s, qua dốc chậm nhất %.0f, bay cao %.1f m, 1 s rẽ được %.0f độ, phanh %.0f m, dừng trước tường %.2f m" % [fastest, t, ran, first, to60, low, high, turned, stop, wall + 2899.0])
 		v.free()
 	await _smooth()
+	await _brakes()
 	print("%d lỗi" % _bad)
 	quit(_bad)
 
@@ -145,3 +146,62 @@ func _smooth() -> void:
 		var tap := rad_to_deg(Vector3.FORWARD.angle_to(v.forward()))
 		_ok("Êm tay " + k, rate < 2.6 and late < (0.46 if k == "xe_khach" else 0.42) and jerk < 0.4 and snap < 24.0 and tap < 3.0 and tap > 0.15 and full > 0.25, "xoay thân tăng tối đa %.1f rad/s², cua ổn định %.2f rad/s, ga giật %.1f m/s² mỗi nhịp, nhấp phím lệch %.1f độ, bắt lái sau %.2f s, đảo lái gắt nhất %.0f rad/s³" % [rate, full, jerk, tap, late, snap])
 		v.free()
+
+
+## Phanh êm: lực hãm không nhảy bậc lúc đạp, lúc nhả, lúc dừng hẳn; vẫn đủ ngắn để dùng trong phố.
+func _brakes() -> void:
+	for k: String in Vehicle.KINDS:
+		var v := Vehicle.new()
+		root.add_child(v)
+		v.launch(k, "vang" if k == "xe_dien" else Color.WHITE, Transform3D(Basis.IDENTITY, Vector3(150, 0, 0)))
+		await physics_frame
+		v.settle()
+		v.state = Vehicle.DRIVING
+		var from := minf(60.0, float(v.spec.top))
+		var note := "từ %.0f km/h" % from
+		var good := true
+		for way: String in ["S", "Space"]:
+			v.global_transform = Transform3D(Basis.IDENTITY, Vector3(150, 0, 0))
+			v.speed = from / 3.6
+			v.hand = way == "Space"
+			for i in 30: # thả trôi cho phanh nhả hẳn
+				v.drive(DT, 0.0, 0.0)
+			v.speed = from / 3.6
+			var at := v.global_position
+			var was := v.speed
+			var pull := 0.0
+			var most := 0.0
+			var jump := 0.0
+			var last := 0.0
+			var t := 0.0
+			while v.speed > 0.0 and t < 20.0:
+				v.drive(DT, -1.0 if way == "S" else 0.0, 0.0, false, way == "Space")
+				var a := (was - v.speed) / DT
+				if v.speed > 0.0:
+					jump = maxf(jump, absf(a - pull)) if t > 0.0 else 0.0
+					last = a
+				pull = a
+				most = maxf(most, a)
+				was = v.speed
+				t += DT
+			var far := v.global_position.distance_to(at)
+			# Đang phanh thì nhả ra ở 40 % tốc độ.
+			v.speed = from / 3.6
+			for i in 30:
+				v.drive(DT, 0.0, 0.0)
+			v.speed = from / 3.6
+			while v.speed > from / 3.6 * 0.6:
+				v.drive(DT, -1.0 if way == "S" else 0.0, 0.0, false, way == "Space")
+			var let := 0.0
+			was = v.speed
+			v.drive(DT, -1.0 if way == "S" else 0.0, 0.0, false, way == "Space")
+			pull = (was - v.speed) / DT
+			for i in 20:
+				was = v.speed
+				v.drive(DT, 0.0, 0.0)
+				let = maxf(let, absf((was - v.speed) / DT - pull))
+				pull = (was - v.speed) / DT
+			good = good and jump < 1.1 and let < 1.1 and last < 1.6 and t < 6.0 and far < 42.0
+			note += "; %s: %.1f m, %.1f s, hãm mạnh nhất %.1f m/s², nhảy bậc %.2f, lúc nhả %.2f, lúc dừng %.1f" % [way, far, t, most, jump, let, last]
+		v.free()
+		_ok("Phanh êm " + k, good, note)

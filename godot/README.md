@@ -11,6 +11,16 @@ Bản dựng lại bản đồ 3D bằng **Godot 4.7.2 (kiểu dựng hình Mobi
 - Lúc nạp map: 3D bật nhưng camera có `cull_mask` 0 để shader dịch ngầm; sau đó `scripts/warm_up.gd` vẽ thử mỗi kiểu một lần rồi hiện map từng phần.
 - Đo thử từng phần chỉ chạy khi mở game kèm `-- --intro --perf-log --do`.
 
+## Tài khoản (v106)
+
+- Mở game: logo → đăng nhập hoặc đăng ký → trang tài khoản (tên, Account ID, ảnh đại diện, trạng thái nhân vật) → **VÀO CHƠI**. Chưa có nhân vật thì tạo nhân vật trước, có rồi thì vào thẳng map. Đăng xuất ở trang tài khoản hoặc Esc → Cài đặt. Chỉ cần tên và mật khẩu, không dùng email, nên quên mật khẩu thì không lấy lại được.
+- Mã ở `scripts/account/`: `account.gd` (giao diện và game chỉ gọi lớp này), `account_store.gd` (sổ tài khoản trên máy, quy định tên và mật khẩu, khóa tạm khi sai 5 lần, phiên 30 ngày), `account_screen.gd`, `portrait.gd`. Nối máy chủ: gán `Account.remote`, xem đầu tệp `account.gd`.
+- Dữ liệu chơi nằm trong `user://tai-khoan/<Account ID>/`. **Tệp lưu riêng của người chơi phải lấy đường dẫn bằng `Account.path("ten.json")`**, đừng viết thẳng `user://`. Cài đặt, đồ họa và giờ game dùng chung cho cả máy. Tài khoản đầu tiên của máy nhận bản sao dữ liệu đã chơi từ trước (`OLD_FILES`), bản gốc để nguyên.
+- Sổ nằm trên máy người chơi nên chống được người ngồi vào máy gõ thử mật khẩu, không chống được người sửa tệp. Việc đó cần máy chủ.
+- Quyền (v109): tài khoản đầu tiên tạo trên máy là quản trị: bay (F2), phím Đến nhanh, tua giờ, taxi tới nơi luôn, tiền vô hạn. Mọi tài khoản sau là người chơi thường: các phím đó không gắn vào InputMap, không hiện trong Cài đặt; 115 và 112 chỉ đường thay vì chở đi. Hỏi quyền bằng `Account.power()`; phím mới chỉ dành cho quản trị thì thêm vào `Keys.ADMIN` hoặc nhóm "Đến nhanh".
+- Tên hiển thị: ô ở bước đầu của màn hình nhân vật, lưu ở `look.name`, đọc bằng `CharStore.display_name(player.look)`.
+- Chạy kèm tham số sau `--` thì bỏ qua tài khoản và dùng dữ liệu `user://` như trước; thêm `--account` để vẫn đăng nhập. Thử: `tests/check_account.gd` (vài giây), `tests/check_account_game.gd` (cả vòng qua map, 1,5 phút).
+
 ## Mở và chạy
 1. Mở Godot 4.7.2 → Import → chọn `godot/project.godot`.
 2. Lần đầu Godot tự nhập tài nguyên (vài giây), rồi bấm F5.
@@ -30,6 +40,8 @@ Lái thuyền: bấm J ra bến Bèo, đi qua cầu dẫn xuống phao, đứng 
 Lái xe (v59, thêm kiểu xe và tăng tốc độ ở v61): xe đậu lái được có hình ô tô trên bản đồ nhỏ và bản đồ lớn. Đứng cạnh xe bấm F để lên, bấm F lần nữa để xuống (đang chạy thì xe tự dừng trước). W ga, S phanh rồi lùi, A/D lái, Shift lên tốc độ nhanh hơn, Space phanh gấp, G còi, X đèn (trời tối tự bật). Giữ W là đạt tốc độ tối đa của xe: ô tô bốn cửa, gầm cao, bán tải 170 km/h; ô tô nhỏ 155; taxi điện 150; xe 16 chỗ 140; xe khách 120; xe tải nhỏ 115; xe điện du lịch 60; xe số, xe ga, xe ga cổ 125; xe cào cào 135; xe côn tay 150; xe ga phân khối lớn 160. Xe bỏ lại cách xa hơn 900 m thì sau một phút tự về chỗ cũ. Từ v71 tay lái, ga, phanh và thân xe đều vào từ từ, camera quay trễ theo xe; v77 hạ tốc độ tối đa và gia tốc cho gần xe thật (ô tô con 125 đến 140 km/h, xe 16 chỗ 110, xe khách và xe tải 90, xe điện 30, xe số và xe ga nhỏ 85 đến 90, các xe máy lớn 105 đến 120; ô tô con lên 60 km/h mất khoảng 6 đến 7 giây), số nằm ở `top` và `push` trong `KINDS`; chỉnh mềm hay nhạy ở các hằng `HELM_*`, `TURN_IN`, `YAW_*`, `PEDAL`, `CAM_TURN` đầu `scripts/vehicle.gd`, thử bằng `tests/check_speed.gd`.
 
 Đồng hồ tốc độ (v78): mặt tròn góc phải dưới, chỉ hiện khi lái xe; kim và số to chỉ km/h, thang đo theo tốc độ tối đa của từng kiểu xe (vạch đỏ là quá mức đó), lùi thì ghi LÙI. Mở điện thoại thì đồng hồ dạt sang trái. Cỡ theo thanh "Cỡ minimap và thanh trạng thái" trong Cài đặt. Mã: `scripts/hud_speed.gd`, thử bằng `tests/check_dial.gd`.
+
+Phanh (v110): lực phanh vào dần, nhả dần, sắp dừng thì tự nhẹ tay; giữ S tới khi dừng thì xe lùi từ từ. S là phanh thường, Space là phanh gấp. Chỉnh ở đầu `scripts/vehicle.gd`: `BRAKE_FOOT`, `BRAKE_HARD` (mạnh, yếu), `BRAKE_IN`, `BRAKE_OUT`, `BRAKE_SOFT`, `BRAKE_END` (êm). `tests/check_speed.gd` đo phần "Phanh êm" cho mọi kiểu xe.
 
 Vật lý va chạm (v63, theo kiểu GTA5): xe đâm vào vật cản, bờ đất, vách núi thì móp đúng chỗ va, vỡ đèn, vỡ kính, rụng cửa, rụng bánh, tắt máy tạm thời, kéo lệch lái. Xe bền: một cú đâm không làm rụng bánh hay chết máy, phải đâm mạnh nhiều lần (khoảng 5 cú 100 km/h). Máu mất theo lực đâm nhưng cả một vụ đâm không quá 45 % (`Vitals.knock`): trong ô tô đâm tường 60 km/h mất khoảng 2 %, 100 km/h 10 %, 170 km/h 30 %; chỉ xe nổ mới chết ngay. Máy yếu dần: khói trắng, khói đen, chết máy, cháy rồi nổ sau 9 giây. Xe máy đâm mạnh (khoảng 32 km/h trở lên) thì người văng khỏi xe; ô tô chỉ có khi văng qua kính ở cú đâm rất mạnh. Bấm F hai lần khi xe đang chạy để nhảy khỏi xe. Space khi đang đánh lái là phanh tay, xe trượt đuôi. Xe lật thì giữ A/D để lật lại, xe máy đổ thì F dựng lên. Xăng (v69): bình đầy đi khoảng 100 km, giữ Shift thì hao hơn, đồng hồ xăng hình tròn nhỏ hiện trên minimap khi đang lái (`scripts/hud_fuel.gd`); đỗ ở hai cây xăng thì được đổ đầy và sửa xe, hết xăng giữa đường thì gọi Thợ sửa xe trong điện thoại (các hằng `FUEL_*` trong `scripts/vehicle.gd`). Lao xuống biển thì xe chết máy và chìm. Cột đèn, ô tô trang trí ven đường bị tông thì gãy, văng, 150 giây sau trở lại khi người chơi ở xa.
 
@@ -219,6 +231,14 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 - Cài đặt > Sửa nhân vật không còn mục Hình xăm (giống tóc, quần áo); tạo nhân vật lần đầu vẫn chọn miễn phí.
 - Mã nằm chung với hai cửa hàng trên (`style_shops.gd` phần "tiệm xăm", `style_visit.gd`, `CharCreator` chế độ `"xam"`). Tranh treo tường: `tools/bang_mau_xam.py` ghép từ `characters/tattoos`. Vị trí, mặt tiền, nội thất, giá là tự đặt.
 
+## Chat và voice chat (v107)
+
+- **/** mở khung chat góc trên bên phải, Enter gửi, Esc thôi. Không ai nhắn thì khung ẩn; có tin thì tự hiện 12 giây rồi mờ đi. Bấm phím **`** (dưới Esc) để bật micro, bấm lần nữa để tắt. Hai phím đổi được trong Cài đặt.
+- Cài đặt > Voice chat: bật tắt, tiếng người khác, độ to micro, chọn micro, nghe thử giọng mình.
+- Micro chỉ mở khi người chơi bật, hoặc khi nghe thử; im lặng thì không gửi. `project.godot` phải có `audio/driver/enable_input=true`.
+- Mã: `scripts/chat_box.gd` (khung, tên người đang nói), `scripts/voice.gd` (micro, loa 3D), `scripts/voice_codec.gd` (nén, 8 KB mỗi giây), `scripts/chat_link.gd` (lớp gửi nhận, lọc chữ, giới hạn tần suất), `scripts/chat_net.gd` (nối vào autoload `Net` của máy chủ nếu có). Chưa vào máy chủ thì chỉ mình thấy tin của mình.
+- Thử: `tests/check_chat.gd` (dưới một phút; `--mic` thử micro thật).
+
 ## Giờ trong game (v100)
 
 - Game có đồng hồ và lịch riêng, không theo giờ máy: một ngày đêm trong game dài 48 phút thật (1 phút game = 2 giây thật), mở lần đầu là 07:00 ngày 01/06/2027. Trời, đèn đường, đèn xe, tiếng gà và dế, đồng hồ điện thoại, giờ giao dịch đều theo đồng hồ này. Tiền sinh hoạt vẫn là mỗi ngày thật một lần.
@@ -234,3 +254,24 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 - Lưu: cơ nằm trong ngoại hình (`look.gym`, 0..1 mỗi nhóm) nên theo nhân vật, đi qua `CharStore.pack/clean`; vé, độ mỏi trong ngày, mức tạ ở `user://gym.json`. **Sau này có máy chủ thì máy chủ phải tự tính cơ, không tin số từ máy người chơi.**
 - Dữ liệu: `tools/gym.py` → `data/gym.json`, rồi chạy lại `tools/solids.py`. Vị trí, giá, cách bày là tự đặt.
 - Thử: `tests/view_gym.gd` (thử cả 16 máy, dưới một phút; `--out=` chụp tư thế, `--room` chụp phòng), `tests/check_catco.gd -- --part=gym`.
+
+## Ngồi hàng ghế sau (v104)
+
+- **Cách chơi**: cạnh xe đậu, bấm `F` lên ghế lái như cũ, **giữ `F`** thì ngồi ghế sau. Xe NPC có bác tài đang dừng sát bên và còn ghế thì `F` là đi nhờ; `F` lần nữa bác tài dừng cho xuống; bấm thêm lúc xe còn nhanh là nhảy ra.
+- **Xe có ghế sau**: mọi ô tô con, taxi, bán tải, xe 16 chỗ (cửa lùa bên phải), xe điện (6 chỗ), mọi xe máy (1 chỗ, tự đội mũ). Chưa có: xe khách, xe buýt lái tay, xe tải, xe đạp.
+- **Cửa sau mở được**: các tệp `vehicles/oto_*.glb`, `xe_16_cho.glb` có thêm bộ phận `cua_sau_t`, `cua_sau_p` (`tools/make-vehicles.py`).
+- **Mã**: `scripts/back_seat.gd` (một người ngồi sau; bảng `CARS` là chỗ ngồi, chỗ đứng trước cửa). `player.riding` lúc này là `BackSeat`, không phải `Vehicle`.
+- **Cho NPC lên xe** (nghề taxi, xe ôm), gọi trên `Vehicle`: `free_seats()`, `seat_npc(body, walk_in := true) -> bool`, `npc_seated(body)`, `let_off(body)` (tự mở cửa xuống khi xe dừng), `unseat_npc(body) -> Vector3` (gỡ ngay, trả chỗ đứng), tín hiệu `guest_seated(body)`, `guest_left(body)`. `body` là `Brawler`, hoặc nút mặt nhìn về -Z có Skeleton3D và AnimationPlayer của nhân vật. Khách đang lên, xuống thì xe tự đứng yên.
+- **Thử**: `tests/check_back_seat.gd` (không nạp map, thêm `--out=` để chụp), `tests/check_traffic.gd -- --new-bag --no-animals --part=nho` (đi nhờ xe NPC trên map thật).
+
+## Nghề nghiệp (v105)
+
+- Mở điện thoại (mũi tên lên) → **Việc làm**: xem nghề, thi lấy bằng, thuê xe, mua xe, vào ca. Khách gọi thì bấm **Enter** nhận cuốc; việc làm tại chỗ bấm **G**.
+- **Trung tâm nghề nghiệp** (`scripts/job_centre.gd`, chủ dự án chọn chỗ: đất trống đối diện cổng Sun Cát Bà; bấm phím phẩy tới lần cuối là tới): phải tới quầy bấm **G** đăng ký thì mới làm được nghề, thi lấy bằng cũng ở đây. Ở nơi khác, ứng dụng Việc làm chỉ để xem, chỉ đường, thuê, mua xe và vào ca. Nghề đã đăng ký lưu ở `joined`.
+- Ruộng lúa: 22 ruộng ở năm xã (`JobSites.FIELDS`). Thêm ruộng thì nối vào cuối, vì tệp lưu ghi theo số thứ tự.
+- Đánh cá Bến Bèo (câu trên cầu tàu, thả lưới từ thuyền ngoài vịnh, bán ở điểm thu mua); trồng lúa ở năm xã (cày, cấy, bón phân, 10 phút sau gặt); sửa cột điện (phải có bằng); xe điện và taxi điện (có bằng, thuê xe 300.000 đ mỗi ca 48 phút chơi); xe ôm và taxi xăng (có bằng, có xe riêng); giao đồ ăn từ các quán tới nhà dân.
+- Bài thi: 10 câu, đúng 8 là đậu, thi lại miễn phí (`scripts/job_quiz.gd`). Xe máy từ 400.000 đ, ô tô từ 6.000.000 đ (`SHOP` trong `scripts/jobs.gd`). Chủ dự án chọn: 300.000 đ tiền thuê, xe máy từ 400.000 đ, 10 câu hỏi; các số khác là tự đặt.
+- Mã: `scripts/jobs.gd` (bằng, ca, cuốc, xe riêng, lưu), `scripts/job_sites.gd` (cá, lúa, cột điện và hình của chúng), `scripts/job_app.gd` (ứng dụng). `Fleet.put()` thêm xe vào đội. Chỗ đặt do `tests/find_job_spots.gd` dò, là TRANG TRÍ.
+- Khách đặt từ người chơi thật: chưa có máy chủ nên hiện chỉ có khách NPC. Đầu `jobs.gd` ghi dạng dữ liệu của cuốc; máy chủ gọi `jobs.post(order)` với `source = "player"`, cuốc đó được xếp trước khách NPC; trạng thái gửi ngược qua tín hiệu `order_changed`. **Máy chủ phải tự tính tiền công, bằng nghề, xe riêng, không tin số từ máy người chơi.**
+- Lưu ở `nghe.json`, riêng từng tài khoản khi có `Account` (v106); `-- --new-bag` thì không đọc, không ghi.
+- Thử: `tests/check_jobs.gd` (`--part=nha|xe|don|tay`).
