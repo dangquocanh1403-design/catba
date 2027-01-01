@@ -21,7 +21,7 @@ func list() -> Array:
 
 func _card(c: Dictionary) -> Dictionary:
 	var d := {"id": c.id, "by": c.by, "at": c.at, "fuel": c.fuel, "dead": c.dead}
-	if c.id >= NetProto.OWN:
+	if c.id >= NetProto.OWN and c.id < NetProto.BOAT:
 		d.kind = c.kind
 		d.paint = c.paint
 	return d
@@ -52,7 +52,8 @@ func on_take(who: int, id: int, kind: String, paint: String, at: Transform3D) ->
 		return
 	var p: Dictionary = _srv.folk[who]
 	var own: bool = id == NetProto.OWN + p.slot
-	if not p.pos.is_finite() or not _sound(at) or not own and (id < 0 or id >= NetProto.fixed()) or own and (not kind.is_valid_identifier() or kind.length() > 30 or paint.length() > 20):
+	var boat := id >= NetProto.BOAT and id < NetProto.BOAT + NetProto.BOATS
+	if not p.pos.is_finite() or not _sound(at) or not own and not boat and (id < 0 or id >= NetProto.fixed()) or own and (not kind.is_valid_identifier() or kind.length() > 30 or paint.length() > 20):
 		_srv._strike(who, 1.0, "xin lái xe sai dạng")
 		return
 	var c: Dictionary = cars.get(id, {"id": id, "by": 0, "at": at, "fuel": 100.0, "dead": false, "kind": kind, "paint": paint, "idle": 0.0})
@@ -61,7 +62,7 @@ func on_take(who: int, id: int, kind: String, paint: String, at: Transform3D) ->
 		why = "Xe này đang có người lái"
 	elif c.dead and not own:
 		why = "Xe này hỏng rồi"
-	elif _flat(p.pos).distance_to(_flat(at.origin) if own else _where(id)) > NEAR:
+	elif _flat(p.pos).distance_to(_flat(at.origin) if own or boat and not cars.has(id) else _where(id)) > NEAR:
 		why = "Xe không còn ở đây"
 	if why != "":
 		_srv.net.car_no.rpc_id(who, id, why)
@@ -72,6 +73,9 @@ func on_take(who: int, id: int, kind: String, paint: String, at: Transform3D) ->
 		if cars[k].by == p.slot and k != id:
 			cars[k].by = 0
 			_all(cars[k])
+	if boat:
+		c.home = c.get("home", at)
+		p.shore = p.pos # chỗ đứng trước khi lên thuyền
 	c.by = p.slot
 	c.at = at.orthonormalized()
 	if own:
@@ -89,7 +93,9 @@ func on_park(who: int, id: int, at: Transform3D, fuel: float, dead: bool) -> voi
 	var p: Dictionary = _srv.folk[who]
 	if not p.pos.is_finite() or _flat(at.origin).distance_to(_flat(p.pos)) > PUSH:
 		return
-	if id < 0 or id >= NetProto.fixed() and not cars.has(id) or id >= NetProto.OWN and id != NetProto.OWN + p.slot:
+	if id < 0 or id >= NetProto.fixed() and not cars.has(id) or id >= NetProto.OWN and id != NetProto.OWN + p.slot and id < NetProto.BOAT:
+		return
+	if id >= NetProto.BOAT and cars[id].by != p.slot:
 		return
 	var c: Dictionary = cars.get(id, {"id": id, "by": 0, "at": at, "fuel": fuel, "dead": false, "kind": "", "paint": "", "idle": 0.0})
 	if c.by != 0 and c.by != p.slot or c.by == 0 and id < NetProto.OWN and _where(id).distance_to(_flat(at.origin)) > PUSH:
@@ -121,7 +127,7 @@ func allows(who: int, data: PackedByteArray, at: Vector3) -> bool:
 	var id := data.decode_u16(18)
 	if data[0] == NetProto.RIDE:
 		return id == NetProto.NONE or cars.has(id) and cars[id].by == p.slot
-	if not cars.has(id) and (id >= NetProto.fixed() or _where(id).distance_to(_flat(at)) > 15.0) or cars.has(id) and cars[id].by != p.slot and _where(id).distance_to(_flat(at)) > 25.0:
+	if id < NetProto.NPC and not cars.has(id) and (id >= NetProto.fixed() or _where(id).distance_to(_flat(at)) > 15.0) or cars.has(id) and cars[id].by != p.slot and _where(id).distance_to(_flat(at)) > 25.0:
 		return false
 	for o: int in _srv.folk:
 		var q: Dictionary = _srv.folk[o]
@@ -141,8 +147,8 @@ func left(p: Dictionary) -> void:
 	for id: int in cars.keys():
 		if cars[id].by == p.slot:
 			cars[id].by = 0
-			p.pos = cars[id].at * Vector3(-2.2, 0.3, 0.0)
-			if id < NetProto.OWN:
+			p.pos = cars[id].at * Vector3(-2.2, 0.3, 0.0) if id < NetProto.BOAT else p.shore
+			if id < NetProto.OWN or id >= NetProto.BOAT:
 				_all(cars[id])
 	_remove(NetProto.OWN + int(p.slot))
 
@@ -151,9 +157,9 @@ func left(p: Dictionary) -> void:
 func tidy() -> void:
 	for id: int in cars.keys():
 		var c: Dictionary = cars[id]
-		if c.by != 0 or id >= NetProto.OWN:
+		if c.by != 0 or id >= NetProto.OWN and id < NetProto.BOAT:
 			continue
-		var spots := [_flat(c.at.origin), NetProto.homes()[id]]
+		var spots := [_flat(c.at.origin), _flat(c.home.origin) if c.has("home") else NetProto.homes()[id]]
 		var near := false
 		for o: int in _srv.folk:
 			var q: Dictionary = _srv.folk[o]

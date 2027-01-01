@@ -13,6 +13,8 @@ const LEAN := 0.32 # rad: xe máy nghiêng nhiều nhất khi cua
 
 var traffic: Traffic
 var mode := STOWED
+var puppet := false # máy người dẫn đang chạy xe này, máy này chỉ vẽ (scripts/net/scene.gd)
+var pose := Transform3D.IDENTITY
 var route := PackedInt32Array()
 var s := 0.0 # m: trục trước cách đầu route[0]
 var shift := 0.0 # m: đang lách sang trái
@@ -215,7 +217,63 @@ func _on_rail(k: int, d: float) -> void:
 	_yaw_was = INF
 
 
+## Bắt đầu vẽ theo máy khác.
+func be_puppet() -> void:
+	if damage and (damage.body < 999.0 or damage.engine < 999.0 or damage.burnt):
+		repair()
+	puppet = true
+	sunk = false
+	settled = true
+	state = PARKED
+	visible = true
+	_shell.visible = true
+	_hull_col.disabled = false
+	blocker = null
+	stuck = 0.0
+	_asleep(false)
+	set_physics_process(false)
+
+
+func follow(at: Transform3D, delta: float) -> void:
+	pose = at
+	global_transform = Transform3D(Basis(Vector3.UP, at.basis.get_euler().y), at.origin) if not fallen else at
+	_was = global_transform
+	_now = global_transform
+	_bank = 0.0
+	_helm = clampf(_angle * 1.6, -1.0, 1.0)
+	_turned = fposmod(_turned + speed * delta / float(spec.r), TAU * 20.0)
+	_down = move_toward(_down, 1.0 if speed < 0.6 else 0.0, delta * 3.5)
+
+
+## Từ vẽ theo thành tự chạy. false nếu không có làn nào sát bên.
+func rejoin_lane() -> bool:
+	if fallen or not _aboard():
+		return false
+	var on := traffic.snap(global_position, forward(), need(), 4.5, 0.6)
+	if on.is_empty():
+		return false
+	var at := global_transform
+	var v := speed
+	_on_rail(on[0], minf(float(on[1]) + absf(float(spec.axle[0])), float(traffic.segs[on[0]].len)))
+	_settle_on(at, v)
+	return true
+
+
+func _settle_on(at: Transform3D, v: float) -> void:
+	mode = RAIL
+	_slide = Vector3.ZERO
+	_slew = 0.0
+	_pose_rail(0.0)
+	_slide = at.origin - global_position
+	_slew = angle_difference(_yaw(), atan2(at.basis.z.x, at.basis.z.z))
+	_pose_rail(0.0)
+	_was = _now
+	_yaw_was = _yaw()
+	speed = maxf(v, 0.0)
+
+
 func stow() -> void:
+	puppet = false
 	drop_guests()
 	traffic.release(self)
 	if loose:
@@ -552,6 +610,10 @@ func _off_rail() -> void:
 
 
 func shove(dv: Vector3, at: Vector3) -> void:
+	if puppet:
+		if dv.length() > 0.8:
+			traffic.shared.push_car(self, dv, at)
+		return
 	if rider or mode in [LEFT, STOWED]:
 		super(dv, at)
 		return
@@ -565,6 +627,8 @@ func shove(dv: Vector3, at: Vector3) -> void:
 
 
 func blasted(way: Vector3, k: float) -> void:
+	if puppet:
+		return
 	if not rider and mode in [RAIL, HURT, STEER]:
 		_off_rail()
 		if _aboard() and spec.bike:
@@ -603,11 +667,15 @@ func _ram() -> void:
 # ---------- mỗi nhịp ----------
 
 func board(p: Player) -> void:
+	if puppet:
+		traffic.shared.take_car(self)
 	mode = LEFT
 	super(p)
 
 
 func _physics_process(delta: float) -> void:
+	if puppet:
+		return
 	if rider or mode == LEFT:
 		lost = 0.0 if rider else lost + delta
 		super(delta)
@@ -732,6 +800,10 @@ func _process(delta: float) -> void:
 	if spec.bike and _aboard():
 		(cast[0][0] as Rider).foot_down(_down if mode == RAIL else (1.0 if absf(speed) < 0.6 else 0.0))
 	_draw(Engine.get_physics_interpolation_fraction())
+	if puppet:
+		_shell.global_transform = pose
+		if _seats:
+			_seats.global_transform = pose
 
 
 func _draw(t: float) -> void:

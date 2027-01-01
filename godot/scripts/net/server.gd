@@ -8,15 +8,17 @@ const SEE := Vector2(320.0, 380.0) # m: vào tầm, ra khỏi tầm
 const CLEAR := Vector2(80.0, 160.0) # m: gần hơn thì gửi đủ 15 lần mỗi giây, rồi một nửa, xa nữa thì một phần tư
 const WALK_TOP := 11.0 # m/s: chạy nhanh 8,5, cộng phần dốc và mạng chậm
 const RIDE_TOP := 50.0 # m/s: xe nhanh nhất 140 km/h và phần xuống dốc
+const BUS_TOP := 22.0 # m/s: ngồi xe buýt, xe NPC
 const SLACK := 1.5 # giây quãng đường được dồn khi mạng giật
 const HOSPITAL := Vector2(-443.5, -866.0) # Godot x, z: chỗ tỉnh lại khi kiệt sức (main.gd _faint)
 const EDGE := 25000.0 # m
 const HIGH := Vector2(-60.0, 1500.0)
-const RATES := {"move": [40.0, 25.0], "travel": [5.0, 0.5], "dress": [4.0, 0.2], "chat": [5.0, 1.0], "voice": [60.0, 50.0], "ready": [2.0, 0.1], "car": [12.0, 2.0], "goods": [20.0, 5.0], "body": [8.0, 4.0], "hit": [6.0, 4.0], "book": [6.0, 0.5]} # dồn được, mỗi giây
+const RATES := {"move": [40.0, 25.0], "travel": [5.0, 0.5], "dress": [4.0, 0.2], "chat": [5.0, 1.0], "voice": [60.0, 50.0], "ready": [2.0, 0.1], "car": [12.0, 2.0], "goods": [20.0, 5.0], "body": [8.0, 4.0], "hit": [6.0, 4.0], "book": [6.0, 0.5], "npc": [40.0, 30.0], "npc_do": [20.0, 12.0]} # dồn được, mỗi giây
 
 var cfg := ConfigFile.new()
 var cars := NetGarage.new(self)
 var ledger := NetLedger.new(self)
+var stage := NetStage.new(self)
 var net: NetNode
 var folk := {} # peer -> người
 var _slots := {} # slot -> peer
@@ -164,7 +166,7 @@ func on_hello(who: int, version: int, ticket: String) -> void:
 	if _late.has(r.character.id):
 		r.character.state = _late[r.character.id].state
 	while _slots.has(_next) or _next == 0:
-		_next = (_next + 1) % 65536
+		_next = (_next + 1) % 40000
 	var p: Dictionary = folk[who]
 	var old: Variant = r.character.state.get("pos")
 	var at := Vector3.INF
@@ -176,7 +178,7 @@ func on_hello(who: int, version: int, ticket: String) -> void:
 		"pos": at, "yaw": float(r.character.state.get("yaw", 0.0)), "rec": PackedByteArray(), "near": {}, "pace": {}, "budget": 0.0, "at": 0, "dirty": false}, true)
 	ledger.open(p, r.character.state)
 	_slots[_next] = who
-	_next = (_next + 1) % 65536
+	_next = (_next + 1) % 40000
 	note("VÀO %s %s slot %d, %d người" % [p.char, p.account, p.slot, _online()])
 	var info := ledger.welcome(p)
 	info.merge({"slot": p.slot, "account": p.account, "id": p.char, "admin": p.admin, "name": p.name, "look": p.look, "pos": p.pos, "yaw": p.yaw, "clock": net.world.clock, "uptime": net.world.uptime, "cars": cars.list(), "online": _online(), "most": net.world.most})
@@ -263,6 +265,8 @@ func on_move(who: int, data: PackedByteArray) -> void:
 		return
 	if p.pos.is_finite():
 		var top := RIDE_TOP if data[0] != NetProto.WALK or now < int(p.get("flung", 0)) else WALK_TOP
+		if data[0] in [NetProto.RIDE, NetProto.SEAT] and data.decode_u16(18) >= NetProto.NPC:
+			top = BUS_TOP
 		if data[0] != NetProto.WALK:
 			p.flung = now + 4000 # vừa văng, vừa nhảy khỏi xe còn đà
 		p.budget = minf(p.budget + top * (now - p.at) * 0.001, top * SLACK)
@@ -363,6 +367,8 @@ func _process(delta: float) -> void:
 		_count += 1
 		if _count % 4 == 0:
 			_look_round()
+		if _count % NetProto.TICK == 0:
+			stage.choose()
 		_send()
 		_worst = maxi(_worst, Time.get_ticks_usec() - t)
 	_beat -= delta

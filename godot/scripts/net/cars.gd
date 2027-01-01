@@ -33,6 +33,9 @@ func car(id: int) -> Vehicle:
 		return main.fleet.cars[id]
 	if id == NetProto.OWN + me:
 		return _own if is_instance_valid(_own) else null
+	if id >= NetProto.NPC and id != NetProto.NONE:
+		var c := (net.client.scene as NetScene).car(id - NetProto.NPC)
+		return c if c != null and c in main.traffic.cars else null
 	var g: Variant = _ghost.get(id)
 	return g if is_instance_valid(g) else null
 
@@ -46,6 +49,9 @@ func id_of(v: Vehicle) -> int:
 	for k: int in _ghost:
 		if is_instance_valid(_ghost[k]) and _ghost[k] == v:
 			return k
+	if v is TrafficCar:
+		var n := (net.client.scene as NetScene).id_of(v)
+		return NetProto.NPC + n if n >= 0 else -1
 	return -1
 
 
@@ -57,6 +63,7 @@ func begin(slot: int, list: Array) -> void:
 	var told := {}
 	for c: Dictionary in list:
 		told[c.id] = true
+	net.client.boats.begin(slot, told)
 	for i in fixed():
 		var v := car(i)
 		if not told.has(i) and v.rider == null and (v.ruined() or v.sunk or _off(v.global_transform, v.home) > 0.5):
@@ -174,6 +181,16 @@ func record() -> Array:
 			extra.encode_u16(0, k)
 			extra[2] = g.seat
 			return [NetProto.SEAT, extra, p.global_position, p._body.global_rotation.y]
+	if p.riding is Boat:
+		return net.client.boats.record(p.riding)
+	if p.riding is BusRide:
+		var b := p.riding as BusRide
+		if b.phase != BusRide.RIDE:
+			return [NetProto.WALK, extra, p.global_position, p._body.global_rotation.y]
+		extra.resize(3)
+		extra.encode_u16(0, NetProto.NPC + (net.client.scene as NetScene).id_of(b.bus))
+		extra[2] = b.seat
+		return [NetProto.SEAT, extra, p.global_position, p._body.global_rotation.y]
 	var v := p.riding as Vehicle
 	if v == null or _mine < 0:
 		extra.resize(NetProto.EXTRA[NetProto.RIDE])
@@ -198,6 +215,9 @@ func record() -> Array:
 ## c: id, by, at (Transform3D), fuel, dead, và kind, paint với xe riêng.
 func on_car(c: Dictionary) -> void:
 	var id: int = c.id
+	if id >= NetProto.BOAT:
+		net.client.boats.on_boat(c)
+		return
 	var was: int = _by.get(id, 0)
 	_by[id] = c.by
 	if c.by == me and id == _mine: # máy chủ đồng ý
@@ -266,6 +286,8 @@ func on_gone(id: int) -> void:
 func on_no(id: int, why: String) -> void:
 	if id == _mine:
 		_mine = -1
+	if id >= NetProto.BOAT and id < NetProto.NPC:
+		net.client.boats.refused(id)
 	var p: Player = main.player
 	if p.riding is Vehicle or p.riding is BackSeat:
 		p.riding.release()
@@ -295,6 +317,13 @@ func _show(v: Vehicle, on: bool) -> void:
 ## Vẽ xe và người lái theo hai gói a, b. Trả về false nếu máy này không biết xe đó.
 func drive(p: NetPerson, slot: int, a: Dictionary, b: Dictionary, k: float, delta: float) -> bool:
 	var id: int = b.car
+	if id >= NetProto.BOAT:
+		if p.on_car >= 0 and p.on_car != id:
+			off(p)
+		var yes: bool = id < NetProto.NPC and net.client.boats.drive(p, slot, a, b, k)
+		if not yes:
+			off(p)
+		return yes
 	var v := car(id)
 	if v == null or _by.get(id, 0) != slot:
 		off(p)
@@ -365,6 +394,10 @@ func _mount(p: NetPerson, v: Vehicle, id: int) -> void:
 ## Khách ngồi sau, trên xe của người khác hay xe mình đang lái.
 func sit(p: NetPerson, d: Dictionary) -> bool:
 	var v := car(d.car)
+	if v is Bus:
+		if p.on_car >= 0 or _seats.has(p):
+			off(p)
+		return net.client.scene.sit(p, d)
 	if v == null or not v.visible or d.seat >= BackSeat.places(v.kind).size():
 		off(p)
 		return false
@@ -386,6 +419,10 @@ func sit(p: NetPerson, d: Dictionary) -> bool:
 func off(p: NetPerson, away := false) -> void:
 	var g: Variant = _seats.get(p)
 	_seats.erase(p)
+	net.client.scene.up(p)
+	if p.on_car >= NetProto.BOAT:
+		net.client.boats.off(p)
+		return
 	if is_instance_valid(g) and not g.is_queued_for_deletion():
 		g.release()
 	if p.on_car >= 0:

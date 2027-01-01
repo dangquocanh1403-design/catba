@@ -257,6 +257,21 @@ func book(what: String, text: String) -> void:
 	if server: server.ledger.on_book(_from(), what, text)
 
 
+# Xe NPC, xe buýt, người tách khỏi đám đông: scripts/net/scene.gd.
+
+@rpc("any_peer", "call_remote", "unreliable", 1)
+func npc(data: PackedByteArray) -> void:
+	if server: server.stage.on_npc(_from(), data)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func npc_do(slot: int, what: Array) -> void:
+	if server: server.stage.on_do(_from(), slot, what)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func npc_keep(on: bool) -> void:
+	if server: server.stage.on_keep(_from(), on)
+
+
 # Xe: xin lái, báo chỗ đậu, bỏ xe riêng.
 
 @rpc("any_peer", "call_remote", "reliable", 0)
@@ -301,6 +316,18 @@ func struck(slot: int, harm: float, hard: bool, kind: String, blocked: bool) -> 
 @rpc("authority", "call_remote", "reliable", 0)
 func people_are(all: Dictionary) -> void:
 	Wallet.folk = all
+
+@rpc("authority", "call_remote", "unreliable", 1)
+func npc_is(slot: int, data: PackedByteArray) -> void:
+	if client and live: client.scene.on_npc(slot, data)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func npc_ask(slot: int, what: Array) -> void:
+	if client and live: client.scene.on_ask(slot, what)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func lead_is(slot: int, guests: int) -> void:
+	if client and live: client.scene.on_lead(slot, guests)
 
 @rpc("authority", "call_remote", "reliable", 0)
 func car_is(c: Dictionary) -> void:

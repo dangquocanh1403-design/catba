@@ -8,6 +8,8 @@ const STEP := 12.0 # giây mỗi bậc, 7 giây cuối mới đo
 class Bot extends Node:
 	var net: NetNode
 	var cars := self
+	var goods := self
+	var scene := self
 	var people := {}
 	var got := 0
 	var bytes := 0
@@ -26,6 +28,16 @@ class Bot extends Node:
 	func on_car(_c: Dictionary) -> void: pass
 	func on_gone(_i: int) -> void: pass
 	func on_no(_i: int, _w: String) -> void: pass
+	func on_purse(_s: int, _c: int, _b: int, _w: String, _r: Dictionary) -> void: pass
+	func on_bag(_d: Dictionary) -> void: pass
+	func on_drop(_k: int, _d: Dictionary) -> void: pass
+	func on_drop_gone(_k: int) -> void: pass
+	func on_body(_b: Array) -> void: pass
+	func on_struck(_s: int, _h: float, _d: bool, _k: String, _b: bool) -> void: pass
+	func on_npc(_s: int, d: PackedByteArray) -> void: bytes += d.size()
+	func on_ask(_s: int, _w: Array) -> void: pass
+	func on_lead(slot: int, _n: int) -> void: lead = slot == int(net.me.slot) and _n > 0
+	var lead := false
 	func on_place(_a: Vector3, _w: String) -> void: pulled += 1
 
 	func on_snap(d: PackedByteArray) -> void:
@@ -56,6 +68,10 @@ class Bot extends Node:
 			b.append_array(PackedByteArray([0, 0, 0, 0, 0, 0, 0, 20, 1, 0]))
 			b.encode_u16(18, NetProto.OWN + int(net.me.slot))
 		net.move.rpc_id(1, b)
+		if lead and Engine.get_process_frames() % 2 == 0: # gói xe NPC nặng như thật
+			var c := PackedByteArray()
+			c.resize(3 + 18 * 30)
+			net.npc.rpc_id(1, c)
 
 
 var bots: Array[Bot] = []

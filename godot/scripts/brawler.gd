@@ -26,6 +26,7 @@ var player: Player
 var mood := FLEE
 var health := FULL
 var child := false
+var puppet := false # máy khác đang giữ người này (scripts/net/scene.gd)
 var _anim: AnimationPlayer
 var _body: Node3D
 var _doll: Ragdoll
@@ -195,6 +196,9 @@ func standing() -> bool:
 
 ## Trúng đòn của người chơi. `hard`: cú đá, cú kết liên hoàn, hất ngã. `move`: đòn nào, để ngã và đau đúng hướng.
 func struck(harm: float, from: Vector3, hard: bool, move := "") -> void:
+	if puppet:
+		crowd.shared.hit_man(self, harm, from, hard, move)
+		return
 	health -= harm
 	var way := global_position - from
 	way.y = 0.0
@@ -241,6 +245,12 @@ func _play(clip: String, blend := 0.2, speed := 1.0) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if puppet:
+		_hit_t += delta
+		_hit_by_car()
+		return
+	if not is_instance_valid(player): # người chơi kia đã thoát
+		player = crowd.player as Player
 	_hit_t += delta
 	if mood == DOWN:
 		_lie(delta)
@@ -255,7 +265,7 @@ func _physics_process(delta: float) -> void:
 	match mood:
 		FIGHT:
 			look = to
-			if far > GIVE_UP or player.riding != null or player.fallen() or player.vitals.health <= 0.0:
+			if far > GIVE_UP or player.riding != null or player.fallen() or (player.vitals != null and player.vitals.health <= 0.0) or player is NetPerson and not (player as NetPerson).standing():
 				_calm += delta
 				if _calm > 2.5:
 					mood = HOME
@@ -296,7 +306,10 @@ func _physics_process(delta: float) -> void:
 	if _strike >= 0.0:
 		_strike -= delta
 		if _strike < 0.0 and far < float(_blow[4]) + 0.25:
-			player.fight.taken(_blow[3], global_position, _blow[5], _blow[6])
+			if player is NetPerson:
+				crowd.shared.ask((player as NetPerson).slot, ["blow", _blow[3], global_position, _blow[5], _blow[6]])
+			else:
+				player.fight.taken(_blow[3], global_position, _blow[5], _blow[6])
 	if _busy > 0.0:
 		go = Vector3.ZERO
 	if go != Vector3.ZERO and _detour > 0.0: # vướng tường thì vòng sang bên
@@ -364,6 +377,11 @@ func _hit_by_car() -> void:
 
 ## Bị xe đang chạy với vận tốc `v` tông: đầu xe hất văng tới trước, sườn xe quệt thì ngã sang bên. Càng nhanh càng văng xa, nằm lâu.
 func run_over(car: Vehicle, v: Vector3) -> void:
+	if puppet:
+		_hit_t = 0.0
+		crowd.shared.run_man(self, v)
+		car.struck_person(global_position + Vector3.UP * 0.8, 0.5)
+		return
 	var fast := v.length()
 	var way := v / fast
 	var q := car.to_local(global_position)
@@ -429,4 +447,4 @@ func _lie(delta: float) -> void:
 
 ## Còn nằm dưới đất và người chơi đã đi xa thì thôi, trả về đám đông.
 func far_off() -> bool:
-	return global_position.distance_to(player.global_position) > (Crowd.RANGES[2] if mood == DOWN else 70.0)
+	return not puppet and global_position.distance_to(player.global_position) > (Crowd.RANGES[2] if mood == DOWN else 70.0)

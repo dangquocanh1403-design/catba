@@ -15,6 +15,9 @@ var next := 0 # trạm sắp tới (thứ tự trong line.stops)
 var dwell := 0.0 # giây còn đỗ
 var wide := 0.0 # cửa mở tới đâu 0..1
 var guest: BusRide # người chơi đang ngồi trên xe
+var afar := 0.0 # giây còn coi như có người chơi ở máy khác đang ngồi
+var afar_hold := 0.0 # người đó đang bước lên, xuống
+var way := 0.0 # vẽ theo máy khác: quãng trên tuyến
 var hold := false # người chơi đang bước lên, xuống: chưa đóng cửa
 var _leaves: Array = [] # [cánh cửa, chiều quay]
 var _cabin: OmniLight3D
@@ -62,6 +65,8 @@ func _change_people() -> void:
 
 ## Quãng của giữa xe tính từ đầu tuyến.
 func along() -> float:
+	if puppet:
+		return way
 	return fposmod(float(line.begin[route[0] - int(line.base)]) + s + float(spec.axle[0]), line.len)
 
 
@@ -106,11 +111,27 @@ func boarding() -> bool:
 	return halted() and wide > 0.6
 
 
+## Từ vẽ theo thành tự chạy tiếp.
+func resume() -> void:
+	var at := global_transform
+	var v := speed
+	var was := [next, dwell, wide]
+	var front := fposmod(way + absf(float(spec.axle[0])), line.len)
+	var j := (line.begin as PackedFloat32Array).bsearch(front, false) - 1
+	_on_rail(int(line.base) + j, front - float(line.begin[j]))
+	next = was[0]
+	dwell = was[1]
+	wide = was[2]
+	_settle_on(at, v)
+
+
 func _rail(delta: float) -> void:
+	afar -= delta
+	afar_hold -= delta
 	if dwell > 0.0:
 		_cap = 0.0
 		if speed < 0.05:
-			if hold:
+			if hold or afar_hold > 0.0:
 				dwell = maxf(dwell, 2.6)
 			dwell -= delta
 			if dwell < 2.2 and _patience > 0.0 and _overtaken(): # xe khác đang vượt ngang hông: chờ nó qua rồi mới đóng cửa chạy
@@ -124,7 +145,7 @@ func _rail(delta: float) -> void:
 		if left <= 0.08:
 			speed = 0.0
 			_patience = 20.0
-			dwell = STAY if guest == null else 6.5
+			dwell = STAY if guest == null and afar <= 0.0 else 6.5
 			_cap = 0.0
 			_change_people()
 			lines.arrived(self)

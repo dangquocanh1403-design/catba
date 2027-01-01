@@ -10,6 +10,8 @@ var net: NetNode
 var people := {} # slot -> NetPerson
 var cars: NetCars
 var goods: NetGoods
+var boats: NetBoats
+var scene: NetScene
 var _wait := 0.0
 var _list: PackedStringArray
 var _was := Vector3.INF
@@ -31,6 +33,10 @@ func start(root: Node) -> void:
 	net.changed.connect(_changed)
 	cars = NetCars.new(root, net)
 	add_child(cars)
+	boats = NetBoats.new(root, net)
+	add_child(boats)
+	scene = NetScene.new(root, net)
+	add_child(scene)
 	goods = NetGoods.new(root, net)
 	add_child(goods)
 	add_child(NetScreen.new(net, self))
@@ -75,6 +81,7 @@ func enter(info: Dictionary) -> void:
 		_was = Vector3.INF
 	cars.begin(info.slot, info.cars)
 	goods.begin(info)
+	scene.begin(info.slot)
 	_clock_keep = main.day_night.keep
 	main.day_night.keep = false
 	await get_tree().process_frame
@@ -97,6 +104,8 @@ func _stand(at: Vector3) -> void:
 func stop() -> void:
 	if is_instance_valid(main) and main.is_inside_tree() and cars != null:
 		cars.end()
+		boats.end()
+		scene.end()
 	for k: int in people.keys():
 		on_out(k)
 	if is_instance_valid(main) and is_instance_valid(main.day_night):

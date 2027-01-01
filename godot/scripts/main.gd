@@ -36,6 +36,7 @@ var tung_thu: TungThu
 var tung_town: Neighbourhood
 var ben_beo: BenBeo
 var fleet: Fleet
+var crowd: Crowd # người đi dạo
 var traffic: Traffic # xe NPC chạy trong thành phố (scripts/traffic.gd)
 var beo_town: Neighbourhood
 var cai_vieng: CaiVieng
@@ -924,7 +925,7 @@ func _ready() -> void:
 
 	if not _args.has("no-traffic") and not _args.has("no-bus"):
 		BusStops.people() # khách đợi xe buýt
-	var crowd := Crowd.new() # sau mọi phần đã gọi Crowd.add()
+	crowd = Crowd.new() # sau mọi phần đã gọi Crowd.add()
 	crowd.name = "Crowd"
 	crowd.player = player
 	add_child(crowd)

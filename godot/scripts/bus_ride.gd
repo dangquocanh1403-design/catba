@@ -73,6 +73,9 @@ func _best_seat(door: int) -> int:
 		var r: Rider = c[0]
 		if r.has_meta("ghe") and r.visible:
 			taken[int(r.get_meta("ghe"))] = true
+	if lines.traffic.shared != null:
+		for k: int in lines.traffic.shared.seats_taken(bus):
+			taken[k] = true
 	var best := 0
 	var score := INF
 	for k in (bus.info.seats as Array).size():
@@ -255,13 +258,21 @@ func _place(at: Transform3D) -> void:
 
 func _sit() -> void:
 	var k := smoothstep(0.0, 1.0, _u)
+	var have := (bus._shell.global_basis.inverse() * player._body.global_basis).get_euler().y
+	_place(Transform3D(Basis(Vector3.UP, lerp_angle(have, 0.0, 0.25)), seat_spot(bus, seat, k).origin))
+	player._play("dung", 0.2)
+	seated_at(player, _pose, bus, seat, k)
+
+
+## Chỗ của người trong xe khi đã ngồi xuống được `k`.
+static func seat_spot(bus: Bus, seat: int, k: float) -> Transform3D:
+	var at: Array = bus.info.seats[seat]
+	return Transform3D(Basis.IDENTITY, Vector3(float(bus.info.aisle), float(bus.info.floor), float(at[2]) - 0.25).lerp(Vector3(at[0], float(bus.info.floor), float(at[2]) + 0.03), k))
+
+
+static func seated_at(_who: Player, _pose: RidePose, bus: Bus, seat: int, k: float) -> void:
 	var at: Array = bus.info.seats[seat]
 	var top := Vector3(at[0], at[1], at[2])
-	var from := Vector3(float(bus.info.aisle), float(bus.info.floor), float(at[2]) - 0.25)
-	var to := Vector3(top.x, float(bus.info.floor), top.z + 0.03)
-	var have := (bus._shell.global_basis.inverse() * player._body.global_basis).get_euler().y
-	_place(Transform3D(Basis(Vector3.UP, lerp_angle(have, 0.0, 0.25)), from.lerp(to, k)))
-	player._play("dung", 0.2)
 	var sk := _pose.get_skeleton()
 	_pose.frame = sk.global_transform.affine_inverse() * bus._shell.global_transform
 	_pose.hips = top + Vector3(0, 0.09, 0.03)

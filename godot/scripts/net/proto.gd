@@ -3,7 +3,7 @@ class_name NetProto
 ## Gói trạng thái của một người: mode, clip, pace, flags, t (ms, 16 bit), x, z (cm), y (2 cm), yaw. Lái xe thì vị trí, hướng là của xe và thêm:
 ## mã xe, chúi, nghiêng, tay lái, tốc độ (0,4 m/s), đèn phanh còi, góc bốc đầu. Ngồi sau thì thêm: mã xe, số ghế.
 
-const VERSION := 3
+const VERSION := 4
 const TICK := 15 # lần gửi mỗi giây
 const WALK := 0
 const RIDE := 1 # đang lái xe; mã NONE: thuyền, xe buýt, chưa đồng bộ, máy khác chỉ thấy tên
@@ -12,6 +12,9 @@ const SEAT := 3 # ngồi ghế sau
 const EXTRA := [0, 10, 0, 3] # byte thêm theo mode
 const SIZE := 18
 const OWN := 1000 # mã xe riêng = OWN + slot (slot dưới 64000)
+const BOAT := 50000 # mã thuyền = BOAT + thứ tự ở bến Bèo
+const BOATS := 100
+const NPC := 51000 # mã xe NPC, xe buýt để ngồi nhờ
 const NONE := 65535
 
 const F_LOW := 1 # ngồi

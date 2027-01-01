@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bài thử mạng thật: 1 Backend + 1 máy chủ game + 2 máy khách đầy đủ. Chạy ở gốc repo: bash godot/tests/check_net.sh [ảnh.png]
-N=${N:-0}; T=$(mktemp -d); cd "$(dirname "$0")/../.." || exit 1
+export SCENE; N=${N:-0}; T=$(mktemp -d); cd "$(dirname "$0")/../.." || exit 1
 export CATBA_DATA=$T CATBA_API_PORT=$((18790 + N)) CATBA_HASH_ROUNDS=20000
 node --no-warnings server/backend/may-chu.mjs >"$T/api.log" 2>&1 & API=$!
 sleep 1
@@ -14,14 +14,14 @@ if [ -n "$LOGIN" ]; then # chỉ thử màn hình đăng nhập, chat (2 phút)
   touch "$T/dung-lai"; wait $GAME; kill $API
   grep -E "^\[vao\]|SCRIPT ERROR|at: .*(net|account)" "$T/vao.log"; grep -vE "^Godot|^$" "$T/game.log"; echo "log: $T"; exit $R
 fi
-if [ -n "$CARS$GOODS" ]; then # chỉ thử xe, hoặc chỉ thử tiền, balo, máu, đánh nhau (2 phút)
-  test=net_cars; [ -n "$GOODS" ] && test=net_goods
+if [ -n "$CARS$GOODS$SCENE" ]; then # chỉ thử xe, hoặc chỉ thử tiền, balo, máu, đánh nhau (2 phút)
+  test=net_cars; [ -n "$GOODS" ] && test=net_goods; [ -n "$SCENE" ] && test=net_scene
   for r in lai nhin; do
     mkdir -p "$T/$r"
     curl -s --noproxy 127.0.0.1 "$CATBA_BACKEND/v1/register" -d "{\"username\":\"thu_$r\",\"password\":\"matkhau_88x\"}" >/dev/null
-    [ -n "$CARS" ] && node --no-warnings server/backend/quyen.mjs thu_$r admin
+    [ -n "$CARS$SCENE" ] && node --no-warnings server/backend/quyen.mjs thu_$r admin
     how=(--headless); [ "$r$1" != "$r" ] && [ $r = nhin ] && how=(--rendering-method gl_compatibility --resolution 1280x720)
-    (HOME=$T/$r CATBA_USER=thu_$r CATBA_PASS=matkhau_88x CATBA_NAME="Bạn $r" timeout 200 $([ ${#how[@]} -gt 1 ] && echo xvfb-run -a) godot "${how[@]}" --path godot -s res://tests/$test.gd -- --new-bag --no-traffic --no-bathers --no-animals --quality=0 --role=$r ${1:+--pic=$1} >"$T/$r.log" 2>&1; echo $? >"$T/$r.ma") &
+    (HOME=$T/$r CATBA_USER=thu_$r CATBA_PASS=matkhau_88x CATBA_NAME="Bạn $r" timeout 200 $([ ${#how[@]} -gt 1 ] && echo xvfb-run -a) godot "${how[@]}" --path godot -s res://tests/$test.gd -- --new-bag $([ -z "$SCENE" ] && echo --no-traffic) --no-bathers --no-animals --quality=0 --role=$r ${1:+--pic=$1} >"$T/$r.log" 2>&1; echo $? >"$T/$r.ma") &
   done
   while [ ! -f "$T/lai.ma" ] || [ ! -f "$T/nhin.ma" ]; do sleep 1; grep -qE "Parse Error" "$T"/*.log && break; done
   touch "$T/dung-lai"; wait $GAME; kill $API
