@@ -16,6 +16,10 @@ run/main_scene="res://scenes/intro.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/minimum_display_time=2000
 
+[audio]
+
+driver/enable_input=true
+
 [autoload]
 
 Geo="*res://scripts/geo.gd"
