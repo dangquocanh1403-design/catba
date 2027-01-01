@@ -56,7 +56,8 @@ func _ready() -> void:
 	else:
 		_log.seek_end()
 	net.server = self
-	net.api.url = str(_opt("backend", "url", "http://127.0.0.1:8787")).trim_suffix("/")
+	if not OS.has_environment("CATBA_BACKEND"): # có thì net.gd đã đọc rồi
+		net.api.url = str(_opt("backend", "url", "http://127.0.0.1:8787")).trim_suffix("/")
 	net.api.key = OS.get_environment("CATBA_SERVER_KEY")
 	if net.api.key == "":
 		net.api.key = FileAccess.get_file_as_string(_place(str(_opt("backend", "key_file", dir.path_join("khoa-may-chu.txt"))))).strip_edges()

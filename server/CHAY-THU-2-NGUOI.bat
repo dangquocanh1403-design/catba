@@ -8,9 +8,11 @@ if not exist "%GODOT%" (echo Khong thay tep Godot & pause & exit /b 1)
 if not exist server\may-chu.cfg copy server\may-chu.mau.cfg server\may-chu.cfg >nul
 start "Backend" cmd /k node --no-warnings server\backend\may-chu.mjs
 timeout /t 3 >nul
+rem May chu mo duoc thi tu xoa tep nay
+type nul > server\du-lieu\dung-lai
 start "May chu game" "%GODOT%" --headless --path godot res://scenes/server.tscn -- --config=server/may-chu.cfg
-timeout /t 8 >nul
-if not exist server\du-lieu\game-*.log echo LOI: may chu game chua mo duoc. Chup man hinh cua so nay gui lai cho Claude.
+timeout /t 10 >nul
+if exist server\du-lieu\dung-lai echo LOI: may chu game chua mo duoc. Chup man hinh cua so nay gui lai cho Claude.
 set CATBA_BACKEND=http://127.0.0.1:8787
 set CATBA_PASS=choithu_2027
 set CATBA_USER=nguoi_mot
