@@ -11,7 +11,7 @@ class_name Account
 ## Thêm tệp mới mà người chơi cũ đã có từ trước khi có tài khoản thì ghi thêm vào OLD_FILES.
 
 const SESSION := "user://tai-khoan/phien.dat"
-const OLD_FILES := ["characters.json", "balo.json", "vi_tien.json", "gym.json", "dien_thoai.json"]
+const OLD_FILES := ["characters.json", "balo.json", "vi_tien.json", "gym.json", "dien_thoai.json", "nghe.json"]
 const OLD_PHOTOS := "anh"
 
 static var id := "" # Account ID, "" là chưa đăng nhập
