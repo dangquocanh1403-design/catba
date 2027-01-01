@@ -5,6 +5,12 @@ Ba phần tách rời: **Game** (thư mục `godot/`), **máy chủ game** (cũn
 ## Chạy thử trên Windows
 Cần Node.js 22.13 trở lên. Mở dự án bằng Godot một lần cho nó nhập tài nguyên, rồi chạy `server\CHAY-THU-2-NGUOI.bat`.
 
+## Chơi với bạn bè, không thuê máy chủ (Tailscale, v116)
+Máy của chủ phòng làm máy chủ. Tailscale nối thẳng các máy và tự mã hóa đường truyền, không phải mở cổng ở cục phát Wi-Fi.
+- Chủ phòng: cài Node.js và [Tailscale](https://tailscale.com/download), đăng nhập, chạy `server\MO-MAY-CHU.bat`. Ở trang [Machines](https://login.tailscale.com/admin/machines) bấm dấu ba chấm của máy mình, Share, chép đường dẫn mời gửi cho từng bạn.
+- Bạn bè: cài Tailscale, mở đường dẫn mời, tải game (Code > Download ZIP) và Godot 4.7.2, chạy `server\VAO-CHOI.bat`, nhập địa chỉ `100.x.x.x` của chủ phòng. Không cần Node.js.
+- Hai bên phải cùng phiên bản game. Mới thử trên Linux qua địa chỉ mạng, chưa thử qua Tailscale và Windows thật.
+
 ## Chạy tay (gốc repo)
 ```
 node --no-warnings server/backend/may-chu.mjs

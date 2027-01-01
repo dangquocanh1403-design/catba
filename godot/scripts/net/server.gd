@@ -43,10 +43,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--config="):
 			path = a.get_slice("=", 1)
-	if path != "" and cfg.load(path) != OK:
+	if path != "" and cfg.load(_place(path)) != OK:
 		_die("Không đọc được cấu hình " + path)
 		return
-	var dir := str(_opt("du_lieu", "dir", "user://may-chu"))
+	var dir := _place(str(_opt("du_lieu", "dir", "user://may-chu")))
 	DirAccess.make_dir_recursive_absolute(dir)
 	_stop = dir.path_join("dung-lai")
 	DirAccess.remove_absolute(_stop)
@@ -56,10 +56,11 @@ func _ready() -> void:
 	else:
 		_log.seek_end()
 	net.server = self
-	net.api.url = str(_opt("backend", "url", "http://127.0.0.1:8787")).trim_suffix("/")
+	if not OS.has_environment("CATBA_BACKEND"): # có thì net.gd đã đọc rồi
+		net.api.url = str(_opt("backend", "url", "http://127.0.0.1:8787")).trim_suffix("/")
 	net.api.key = OS.get_environment("CATBA_SERVER_KEY")
 	if net.api.key == "":
-		net.api.key = FileAccess.get_file_as_string(str(_opt("backend", "key_file", dir.path_join("khoa-may-chu.txt")))).strip_edges()
+		net.api.key = FileAccess.get_file_as_string(_place(str(_opt("backend", "key_file", dir.path_join("khoa-may-chu.txt"))))).strip_edges()
 	if net.api.key == "":
 		_die("Chưa có khóa máy chủ. Chạy Backend trước, nó tự tạo khoa-may-chu.txt")
 		return
@@ -68,7 +69,7 @@ func _ready() -> void:
 	var api := multiplayer as SceneMultiplayer
 	api.server_relay = false # máy khách không nói chuyện thẳng với nhau, không biết địa chỉ nhau
 	var port := int(_opt("may_chu", "port", 24600))
-	var got := NetLink.listen(port, str(_opt("may_chu", "bind", "*")), net.world.most + 8, str(_opt("may_chu", "cert", "")), str(_opt("may_chu", "cert_key", "")))
+	var got := NetLink.listen(port, str(_opt("may_chu", "bind", "*")), net.world.most + 8, _place(str(_opt("may_chu", "cert", ""))), _place(str(_opt("may_chu", "cert_key", ""))))
 	if got[1] != OK:
 		_die("Không mở được cổng %d: %s" % [port, error_string(got[1])])
 		return
@@ -77,6 +78,11 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_came)
 	multiplayer.peer_disconnected.connect(_went)
 	note("Máy chủ mở ở cổng UDP %d, tối đa %d người" % [port, net.world.most])
+
+
+## Đường dẫn tương đối tính từ thư mục chứa `godot/` và `server/`: Godot tự chuyển vào thư mục dự án khi chạy với --path.
+func _place(path: String) -> String:
+	return path if path == "" or path.is_absolute_path() else ProjectSettings.globalize_path("res://").path_join("..").path_join(path).simplify_path()
 
 
 func _opt(part: String, key: String, other: Variant) -> Variant:
