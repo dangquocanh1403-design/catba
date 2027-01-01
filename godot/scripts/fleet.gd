@@ -29,18 +29,24 @@ func build(root: Node, list: Array) -> void:
 		var x := float(e[2])
 		var z := -float(e[3])
 		var y := maxf(terrain.surface_at(x, z), float(e[6]) if e.size() > 6 else -INF)
-		var v := Vehicle.new()
-		v.name = "Xe_%d_%s" % [cars.size(), e[0]]
-		v.terrain = terrain
-		v.road_dist = root._road_dist
-		v.sea_level = player.sea_level
-		v.launch(e[0], Color(str(e[1])) if str(e[1]).begins_with("#") else e[1], Transform3D(Basis(Vector3.UP, -deg_to_rad(float(e[4]))), Vector3(x, y, z)))
+		var v := put(e[0], Color(str(e[1])) if str(e[1]).begins_with("#") else e[1], Transform3D(Basis(Vector3.UP, -deg_to_rad(float(e[4]))), Vector3(x, y, z)))
 		if not v.pedalled():
-			v.fuel = 70.0 + fposmod(cars.size() * 13.7, 30.0) # mỗi xe đậu sẵn còn 70 tới 100 % bình
-		add_child(v)
-		if v.spec.bike and not v.pedalled():
-			v.keep_hat(Rider.HELMETS[(cars.size() * 5 + 2) % Rider.HELMETS.size()])
-		cars.append(v)
+			v.fuel = 70.0 + fposmod((cars.size() - 1) * 13.7, 30.0) # mỗi xe đậu sẵn còn 70 tới 100 % bình
+
+
+## Thêm một chiếc xe vào đội: xe đậu sẵn, xe người chơi mua hoặc thuê (scripts/jobs.gd).
+func put(kind: String, colour: Variant, at: Transform3D) -> Vehicle:
+	var v := Vehicle.new()
+	v.name = "Xe_%d_%s" % [cars.size(), kind]
+	v.terrain = main.terrain
+	v.road_dist = main._road_dist
+	v.sea_level = player.sea_level
+	v.launch(kind, colour, at)
+	add_child(v, true)
+	if v.spec.bike and not v.pedalled():
+		v.keep_hat(Rider.HELMETS[(cars.size() * 5 + 2) % Rider.HELMETS.size()])
+	cars.append(v)
+	return v
 
 
 ## Dừng xe ở cây xăng: xe hỏng thì được sửa như mới. Đổ xăng, sạc pin thì xuống xe tự làm (scripts/refuel.gd), ở đây chỉ nhắc.
