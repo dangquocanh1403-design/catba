@@ -68,6 +68,7 @@ sudo bash server/trien-khai/cai-dat.sh ten-mien-cua-ban.vn
 bash server/trien-khai/kiem-tra.sh ten-mien-cua-ban.vn
 ```
 - Cài: Node, Godot, Caddy (có kiểm mã tải về), ba dịch vụ systemd tự chạy lại khi lỗi hoặc khởi động máy, HTTPS tự gia hạn, sao lưu mỗi ngày giữ 14 bản ở `/var/lib/catba/sao-luu`.
+- Oracle Cloud (Ubuntu, x86 hoặc Ampere ARM): `cai-dat.sh` tự mở iptables trong máy; vẫn phải thêm Ingress Rule cho TCP 80, 443 và UDP 24600 trong Security List của mạng ở trang Oracle. Chưa chạy thử trên Oracle thật.
 - Cập nhật: `git pull` rồi chạy lại `cai-dat.sh`. Người đang chơi được lưu trước khi dừng. Game và máy chủ phải cùng phiên bản.
 - Cấu hình `/etc/catba/may-chu.cfg`, log `journalctl -u catba-game -f`, dừng `sudo systemctl stop catba-game`.
 - Cấp admin: `cd /opt/catba && sudo -u catba CATBA_DATA=/var/lib/catba bin/node --no-warnings server/backend/quyen.mjs <tên> admin`.

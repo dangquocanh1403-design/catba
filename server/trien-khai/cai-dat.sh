@@ -91,6 +91,15 @@ systemctl restart catba-game catba-sao-luu.timer
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
 	ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ufw allow 24600/udp >/dev/null
 fi
+# Ảnh Ubuntu của Oracle Cloud chặn sẵn bằng iptables (trừ cổng 22): thêm các cổng cần mở vào đầu và ghi lại
+LUAT=/etc/iptables/rules.v4
+if [ -f $LUAT ] && iptables -S INPUT | grep -q -- '-j REJECT'; then
+	for c in "tcp 80" "tcp 443" "udp 24600"; do
+		set -- $c
+		iptables -C INPUT -p $1 --dport $2 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p $1 --dport $2 -j ACCEPT
+		grep -q -- "-A INPUT -p $1 .*--dport $2 -j ACCEPT" $LUAT || sed -i "0,/^-A INPUT/s//-A INPUT -p $1 -m $1 --dport $2 -j ACCEPT\n&/" $LUAT
+	done
+fi
 sleep 8
 for s in catba-backend catba-game catba-caddy; do printf '%-16s %s\n' $s "$(systemctl is-active $s || true)"; done
 echo "Xong. Kiểm tra: bash $CAI/server/trien-khai/kiem-tra.sh $MIEN"
