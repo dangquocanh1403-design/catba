@@ -6,7 +6,7 @@ extends Node3D
 const SEA := -0.25
 ## Chỗ câu trên cầu tàu Bến Bèo, mặt nhìn ra +x.
 const RODS := [Vector3(1176.08, 2.30, -492.79), Vector3(1167.40, 2.30, -466.08), Vector3(1181.61, 2.30, -513.74), Vector3(1157.64, 2.30, -434.49), Vector3(1152.86, 2.30, -421.91)]
-const BUYER := Vector3(1103.65, 4.30, -495.83) # điểm thu mua hải sản
+const BUYER := Vector3(1164.0, 2.30, -480.0) # điểm thu mua hải sản
 const PIER := Vector2(1183.0, -458.0)
 const NET_NEAR := 130.0 # m: ra xa bến chừng này mới thả lưới
 const NET_FAR := 5000.0
@@ -284,7 +284,7 @@ func _make_buyer() -> void:
 	n.name = "ThuMuaCa"
 	add_child(n)
 	n.position = BUYER
-	n.rotation.y = deg_to_rad(45.0)
+	n.rotation.y = deg_to_rad(-90.0)
 	_piece(n, _box(Vector3(1.5, 0.06, 0.7)), Vector3(0, 0.78, 0), _mat(Color("b9bec2"), 0.35), 90.0)
 	for x: float in [-0.68, 0.68]:
 		for z: float in [-0.28, 0.28]:

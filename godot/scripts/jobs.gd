@@ -11,7 +11,7 @@ extends Node3D
 
 signal order_changed(order: Dictionary)
 
-const FILE := "user://nghe.json"
+
 const RENT := 300_000 # phí thuê xe điện, taxi điện mỗi ca
 const SHIFT := 2880.0 # giây chơi: một ca thuê bằng một ngày trong game (48 phút)
 const OFFER_TIME := 30.0 # giây chờ nhận một cuốc
@@ -44,6 +44,7 @@ var player: Player
 var sites: JobSites
 var app: JobApp
 var keep := true
+var path := "user://nghe.json"
 var licences := {} # bài thi đã đậu -> true
 var owned: Array = [] # {kind, colour, at: [x, y, z, góc], fuel, node: Vehicle}
 var rents := {} # nghề -> {left: giây còn lại, node: Vehicle}
@@ -79,8 +80,8 @@ func setup(root: Node, keep_: bool) -> void:
 	app = JobApp.new()
 	app.jobs = self
 	app.phone = root.phone
-	if keep and FileAccess.file_exists(FILE):
-		unpack(JSON.parse_string(FileAccess.get_file_as_string(FILE)))
+	if keep and FileAccess.file_exists(path):
+		unpack(JSON.parse_string(FileAccess.get_file_as_string(path)))
 
 
 func _exit_tree() -> void:
@@ -147,11 +148,11 @@ func save() -> void:
 	_save_in = 20.0
 	if not keep:
 		return
-	var f := FileAccess.open(FILE + ".moi", FileAccess.WRITE)
+	var f := FileAccess.open(path + ".moi", FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(pack()))
 		f.close()
-		DirAccess.rename_absolute(FILE + ".moi", FILE)
+		DirAccess.rename_absolute(path + ".moi", path)
 
 
 # ---------- bằng nghề, xe ----------
@@ -421,7 +422,7 @@ func name_of(p: Vector2) -> String:
 		if d < far:
 			far = d
 			best = l.name
-	return ("gần " if far < 400.0 else "phía ") + best
+	return ("gần " if far < 400.0 else "phía ") + best.get_slice(" (", 0)
 
 
 func _near_roads(at: Vector2, lo: float, hi: float) -> PackedVector2Array:
