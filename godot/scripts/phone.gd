@@ -427,17 +427,6 @@ func _app_goi() -> void:
 		_row(CONTACTS[id][0], CONTACTS[id][1], _call.bind(id))
 
 
-## Tài khoản người chơi không được đưa đi tức thì: 115 và 112 chỉ đường thay vì chở tới nơi.
-const GUIDED := {
-	"115": ["Cấp cứu", "115", "Cấp cứu 115 nghe. Bệnh viện Đa khoa Cát Bà luôn mở cửa, để tôi gửi đường đi.", "den:benh-vien-cat-ba", "Chỉ đường tới bệnh viện"],
-	"112": ["Tìm kiếm cứu nạn", "112", "Cứu nạn 112 nghe. Bạn bơi hoặc đi về phía Bến Bèo, tôi gửi đường cho.", "den:cai-beo", "Chỉ đường về Bến Bèo"],
-}
-
-
-static func contact(id: String) -> Array:
-	return GUIDED[id] if GUIDED.has(id) and not Account.power() else CONTACTS[id]
-
-
 # ---------- ngân hàng ----------
 ## Dọn danh sách để dựng trang con; quay lại thì về `back`.
 func _sub_page(back: Callable) -> void:
@@ -564,6 +553,17 @@ func _bank_log() -> void:
 		var sum := int(t.cash) + int(t.bank) if t.kind in ["mua", "nhan", "chuyen"] else absi(int(t.cash))
 		var from := "tiền mặt" if int(t.bank) == 0 else "tài khoản"
 		_row(t.what, "%s   %s%s" % [AtmPanel.when(t.time), "+" if t.kind == "nhan" else "", Wallet.vnd(sum) + ("" if t.kind in ["rut", "nop"] else ", " + from)], func() -> void: pass)
+
+
+## Tài khoản người chơi không được đưa đi tức thì: 115 và 112 chỉ đường thay vì chở tới nơi.
+const GUIDED := {
+	"115": ["Cấp cứu", "115", "Cấp cứu 115 nghe. Bệnh viện Đa khoa Cát Bà luôn mở cửa, để tôi gửi đường đi.", "den:benh-vien-cat-ba", "Chỉ đường tới bệnh viện"],
+	"112": ["Tìm kiếm cứu nạn", "112", "Cứu nạn 112 nghe. Bạn bơi hoặc đi về phía Bến Bèo, tôi gửi đường cho.", "den:cai-beo", "Chỉ đường về Bến Bèo"],
+}
+
+
+static func contact(id: String) -> Array:
+	return GUIDED[id] if GUIDED.has(id) and not Account.power() else CONTACTS[id]
 
 
 func _call(id: String) -> void:
