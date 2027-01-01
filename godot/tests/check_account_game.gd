@@ -123,6 +123,14 @@ func _run() -> void:
 	var words := " ".join(m.settings_panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
 	_ok("Cài đặt, bảng phím không nhắc tới bay, đến nhanh", not words.contains("Đến nhanh") and not words.contains("bay") and words.contains("Đi tới") and not m.hud.help.text.contains("bay") and not m.hud.help.text.contains("ĐẾN NHANH"))
 	m.hud.close_modal()
+	var ride := BusRide.new()
+	ride.phase = BusRide.RIDE
+	var space := InputEventKey.new()
+	space.physical_keycode = KEY_SPACE
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	_ok("Xe buýt: không nhảy thẳng tới trạm", not space.is_action_pressed("buyt_toi") and not ride.take(space))
+	ride.free()
 	m.phone._spot(m.locations[0])
 	var rows := " ".join(m.phone.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text) + m.phone.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text))
 	_ok("Điện thoại: không có taxi tới nơi luôn, 115 và 112 chỉ đường", rows.contains("Chỉ đường") and not rows.contains("taxi") and str(Phone.contact("115")[3]).begins_with("den:") and str(Phone.contact("112")[3]).begins_with("den:"))

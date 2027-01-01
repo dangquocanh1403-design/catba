@@ -77,7 +77,7 @@ const NAMES := {KEY_SPACE: "Space", KEY_SHIFT: "Shift", KEY_CTRL: "Ctrl", KEY_AL
 const MICE := {MOUSE_BUTTON_LEFT: "Chuột trái", MOUSE_BUTTON_RIGHT: "Chuột phải", MOUSE_BUTTON_MIDDLE: "Chuột giữa", MOUSE_BUTTON_XBUTTON1: "Chuột cạnh 1", MOUSE_BUTTON_XBUTTON2: "Chuột cạnh 2"}
 const MOUSE := 1 << 40 # mã nút chuột cất chung một số nguyên với mã phím
 
-const ADMIN := ["bay", "gio_tien", "gio_lui"] # cùng cả nhóm "Đến nhanh": chỉ tài khoản quản trị dùng được
+const ADMIN := ["bay", "gio_tien", "gio_lui", "buyt_toi"] # cùng cả nhóm "Đến nhanh": chỉ tài khoản quản trị dùng được
 
 static var _codes := {} # hành động -> mã đang dùng
 

@@ -98,8 +98,8 @@ func status() -> String:
 		return "Đang lên xe buýt"
 	if phase == STAND or phase == OUT:
 		return "Đang xuống xe"
-	var text := "%s: %s   %s: tới luôn trạm đang chọn   %s / %s: chọn trạm   %s: nhìn %s" % [Keys.text("xe"), "xuống xe" if bus.boarding() else ("thôi, chưa xuống" if goal >= 0 else "bấm chuông xuống trạm đang chọn"),
-		Keys.text("buyt_toi"), Keys.text("move_forward"), Keys.text("move_back"), Keys.text("buyt_nhin"), "ngoài xe" if inside else "trong xe"]
+	var text := "%s: %s%s   %s / %s: chọn trạm   %s: nhìn %s" % [Keys.text("xe"), "xuống xe" if bus.boarding() else ("thôi, chưa xuống" if goal >= 0 else "bấm chuông xuống trạm đang chọn"),
+		"   %s: tới luôn trạm đang chọn" % Keys.text("buyt_toi") if Keys.allowed("buyt_toi") else "", Keys.text("move_forward"), Keys.text("move_back"), Keys.text("buyt_nhin"), "ngoài xe" if inside else "trong xe"]
 	return text + ("\n" + _said if _clock < _said_until else "")
 
 
