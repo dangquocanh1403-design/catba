@@ -229,6 +229,14 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 - Cài đặt > Sửa nhân vật không còn mục Hình xăm (giống tóc, quần áo); tạo nhân vật lần đầu vẫn chọn miễn phí.
 - Mã nằm chung với hai cửa hàng trên (`style_shops.gd` phần "tiệm xăm", `style_visit.gd`, `CharCreator` chế độ `"xam"`). Tranh treo tường: `tools/bang_mau_xam.py` ghép từ `characters/tattoos`. Vị trí, mặt tiền, nội thất, giá là tự đặt.
 
+## Chat và voice chat (v107)
+
+- **/** mở khung chat góc trên bên phải, Enter gửi, Esc thôi. Không ai nhắn thì khung ẩn; có tin thì tự hiện 12 giây rồi mờ đi. Bấm phím **`** (dưới Esc) để bật micro, bấm lần nữa để tắt. Hai phím đổi được trong Cài đặt.
+- Cài đặt > Voice chat: bật tắt, tiếng người khác, độ to micro, chọn micro, nghe thử giọng mình.
+- Micro chỉ mở khi người chơi bật, hoặc khi nghe thử; im lặng thì không gửi. `project.godot` phải có `audio/driver/enable_input=true`.
+- Mã: `scripts/chat_box.gd` (khung, tên người đang nói), `scripts/voice.gd` (micro, loa 3D), `scripts/voice_codec.gd` (nén, 8 KB mỗi giây), `scripts/chat_link.gd` (lớp gửi nhận, lọc chữ, giới hạn tần suất), `scripts/chat_net.gd` (nối vào autoload `Net` của máy chủ nếu có). Chưa vào máy chủ thì chỉ mình thấy tin của mình.
+- Thử: `tests/check_chat.gd` (dưới một phút; `--mic` thử micro thật).
+
 ## Giờ trong game (v100)
 
 - Game có đồng hồ và lịch riêng, không theo giờ máy: một ngày đêm trong game dài 48 phút thật (1 phút game = 2 giây thật), mở lần đầu là 07:00 ngày 01/06/2027. Trời, đèn đường, đèn xe, tiếng gà và dế, đồng hồ điện thoại, giờ giao dịch đều theo đồng hồ này. Tiền sinh hoạt vẫn là mỗi ngày thật một lần.

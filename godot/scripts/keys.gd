@@ -41,6 +41,8 @@ const LIST := [
 	["nhat_do", "Nhặt đồ, mua đồ ở quầy, cầm vòi xăng, dùng ATM, tập gym, làm việc", "Hành động", KEY_G, WALK],
 	["nhan_viec", "Nhận cuốc xe, nhận đơn", "Hành động", KEY_ENTER, WALK | DRIVE],
 	["thuyen", "Lên / rời thuyền", "Hành động", KEY_X, WALK],
+	["chat", "Nhắn tin (chat)", "Hành động", KEY_SLASH, ALL | RIDE],
+	["noi", "Bật / tắt micro để nói", "Hành động", KEY_QUOTELEFT, ALL | RIDE],
 	["ban_do", "Bản đồ, chỉ đường", "Hành động", KEY_M, ALL],
 	["bang_phim", "Bảng phím và thông số", "Màn hình", KEY_F1, ALL],
 	["do_hoa", "Đổi mức đồ họa", "Màn hình", KEY_F3, ALL],
@@ -74,7 +76,7 @@ const LIST := [
 	["den_10", "Địa danh số 10", "Đến nhanh", KEY_0, ALL],
 ]
 const NAMES := {KEY_SPACE: "Space", KEY_SHIFT: "Shift", KEY_CTRL: "Ctrl", KEY_ALT: "Alt", KEY_TAB: "Tab", KEY_ENTER: "Enter", KEY_BACKSPACE: "Backspace",
-	KEY_UP: "Mũi tên lên", KEY_DOWN: "Mũi tên xuống", KEY_LEFT: "Mũi tên trái", KEY_RIGHT: "Mũi tên phải", KEY_COMMA: "Dấu phẩy (,)"}
+	KEY_UP: "Mũi tên lên", KEY_DOWN: "Mũi tên xuống", KEY_LEFT: "Mũi tên trái", KEY_RIGHT: "Mũi tên phải", KEY_COMMA: "Dấu phẩy (,)", KEY_SLASH: "/", KEY_QUOTELEFT: "` (dưới phím Esc)"}
 const MICE := {MOUSE_BUTTON_LEFT: "Chuột trái", MOUSE_BUTTON_RIGHT: "Chuột phải", MOUSE_BUTTON_MIDDLE: "Chuột giữa", MOUSE_BUTTON_XBUTTON1: "Chuột cạnh 1", MOUSE_BUTTON_XBUTTON2: "Chuột cạnh 2"}
 const MOUSE := 1 << 40 # mã nút chuột cất chung một số nguyên với mã phím
 
