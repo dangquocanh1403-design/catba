@@ -32,6 +32,7 @@ const PAYEES := {
 	"190010000005": ["Quỹ dọn rác vịnh Lan Hạ", "Cảm ơn bạn đã góp tiền giữ vịnh sạch!"],
 }
 
+static var folk := {} # số tài khoản -> tên những người chơi đang trực tuyến
 static var me: Wallet # ví của người đang chơi ở máy này
 
 var cash := 0
@@ -41,6 +42,7 @@ var log_: Array = [] # mới nhất đứng đầu
 var last_gift := "" # ngày đã nhận tiền sinh hoạt
 var path := Account.path("vi_tien.json")
 var endless := false # tiền vô hạn; số dư thật vẫn giữ trong tệp
+var remote := Callable() # máy chủ giữ ví (scripts/net/goods.gd): mỗi giao dịch gửi lên xin duyệt
 var _own := [0, 0]
 var _count := 0 # số thứ tự giao dịch
 var _dirty := false
@@ -77,7 +79,7 @@ func start(keep: bool) -> void:
 ## Tiền sinh hoạt mỗi ngày thật một lần. Trả về số tiền vừa nhận.
 func daily() -> int:
 	var today := Time.get_date_string_from_system()
-	if path == "" or endless or today <= last_gift:
+	if path == "" or endless or Account.remote.is_valid() or today <= last_gift:
 		return 0
 	last_gift = today
 	earn(DAILY, "Tiền sinh hoạt hằng ngày", BANK)
@@ -104,7 +106,7 @@ func most(how := "") -> int:
 
 
 # ---------- giao dịch ----------
-func pay(amount: int, what: String, how := "") -> bool:
+func pay(amount: int, what: String, how := "", item := "") -> bool:
 	if not can_pay(amount, how):
 		var short := "Không đủ tiền: %s giá %s" % [what.left(1).to_lower() + what.substr(1), vnd(amount)]
 		if how == CASH and bank >= amount:
@@ -114,7 +116,7 @@ func pay(amount: int, what: String, how := "") -> bool:
 	if amount == 0:
 		return true
 	var by_cash := how == CASH or how == "" and cash >= amount
-	return _commit({"kind": "mua", "cash": -amount if by_cash else 0, "bank": 0 if by_cash else -amount, "what": what})
+	return _commit({"kind": "mua", "cash": -amount if by_cash else 0, "bank": 0 if by_cash else -amount, "what": what, "item": item})
 
 
 ## Đã dùng rồi mới trả (đổ xăng, sạc điện): lấy hết mức có thể, tiền mặt trước nếu đủ, thiếu thì góp cả hai. Trả về số đã thu.
@@ -145,7 +147,7 @@ func deposit(amount: int, where := "Nộp tiền ở ATM") -> bool:
 
 ## Tên chủ tài khoản, "" nếu không có tài khoản này.
 func owner_of(number: String) -> String:
-	return PAYEES[number][0] if PAYEES.has(number) else ""
+	return PAYEES[number][0] if PAYEES.has(number) else str(folk.get(number, ""))
 
 
 ## Chuyển khoản. Trả về "" nếu xong, không thì là lý do.
@@ -178,6 +180,8 @@ func _commit(tx: Dictionary) -> bool:
 	tx["id"] = "%s-%d" % [account, _count]
 	tx["time"] = DayNight.stamp() # giờ game, khớp đồng hồ điện thoại
 	_apply(tx)
+	if remote.is_valid():
+		remote.call(tx)
 	return true
 
 

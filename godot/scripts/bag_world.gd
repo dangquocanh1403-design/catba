@@ -41,6 +41,7 @@ var _tool_id := ""
 var _bite: Node3D # món đang đưa lên miệng
 var _bite_left := 0.0
 var _drops: Array[Node3D] = []
+var remote: Node # NetGoods khi ở thế giới chung: đồ dưới đất là của chung, máy chủ giữ
 var _scope: Camera3D
 var _mask: CanvasLayer
 var _light: SpotLight3D
@@ -263,6 +264,10 @@ func drop(slot: int, n: int) -> bool:
 		hud.say("Chỗ này chật quá, không đặt đồ xuống được.", 2.5)
 		return false
 	var d := {"id": s.id, "n": n, "at": [spot.x, spot.y, spot.z], "turn": turn}
+	if remote:
+		remote.drop(s.id, n, spot, turn)
+		bag.remove(slot, n)
+		return true
 	bag.drops.append(d)
 	_show_drop(d)
 	if bag.drops.size() > MAX_DROPS:
@@ -313,6 +318,22 @@ func _show_drop(d: Dictionary) -> void:
 	_drops.append(n)
 
 
+func lay(d: Dictionary) -> void:
+	bag.drops.append(d)
+	_show_drop(d)
+
+
+func lift(i: int) -> void:
+	bag.drops.remove_at(i)
+	_drops[i].queue_free()
+	_drops.remove_at(i)
+
+
+func clear_drops() -> void:
+	while not _drops.is_empty():
+		lift(0)
+
+
 func _near_drop() -> int:
 	var best := -1
 	var far := REACH
@@ -358,6 +379,9 @@ func pick_up() -> void:
 		return
 	var i := _near_drop()
 	if i >= 0:
+		if remote:
+			remote.pick(i)
+			return
 		var d: Dictionary = bag.drops[i]
 		var left := bag.add(d.id, d.n)
 		if left == d.n:

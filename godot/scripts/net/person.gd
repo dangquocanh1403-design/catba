@@ -70,6 +70,11 @@ func snap_camera() -> void:
 	pass
 
 
+## Đánh được: đang đứng trên đất, không ngồi xe.
+func standing() -> bool:
+	return visible and dressed and not _log.is_empty() and _log[-1][1].mode == NetProto.WALK and not _log[-1][1].flags & NetProto.F_DOWN
+
+
 func fall_down(_vel: Vector3, _from: CollisionObject3D, _spin := Vector3.INF) -> void:
 	pass
 

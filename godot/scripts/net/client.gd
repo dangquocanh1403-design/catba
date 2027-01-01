@@ -9,6 +9,7 @@ var main: Node
 var net: NetNode
 var people := {} # slot -> NetPerson
 var cars: NetCars
+var goods: NetGoods
 var _wait := 0.0
 var _list: PackedStringArray
 var _was := Vector3.INF
@@ -30,6 +31,8 @@ func start(root: Node) -> void:
 	net.changed.connect(_changed)
 	cars = NetCars.new(root, net)
 	add_child(cars)
+	goods = NetGoods.new(root, net)
+	add_child(goods)
 	add_child(NetScreen.new(net, self))
 	_go()
 
@@ -71,6 +74,7 @@ func enter(info: Dictionary) -> void:
 	else:
 		_was = Vector3.INF
 	cars.begin(info.slot, info.cars)
+	goods.begin(info)
 	_clock_keep = main.day_night.keep
 	main.day_night.keep = false
 	await get_tree().process_frame
@@ -167,6 +171,8 @@ func _tell() -> void:
 	flags |= NetProto.F_LOW if p.crouching else 0
 	flags |= NetProto.F_SWIM if p.swimming else 0
 	flags |= NetProto.F_DOWN if p.fallen() else 0
+	flags |= NetProto.F_GUARD if p.fight.guarding else 0
+	flags |= NetProto.F_DODGE if p.fight._dodge > 0.0 else 0
 	var out := NetProto.person(mode, maxi(_list.find(clip), 0), p._anim.speed_scale, flags, Time.get_ticks_msec(), at, yaw)
 	out.append_array(extra)
 	net.move.rpc_id(1, out)

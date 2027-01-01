@@ -226,6 +226,37 @@ func voice(data: PackedByteArray) -> void:
 	if server: server.on_voice(_from(), data)
 
 
+# Ví, balo, máu, đánh nhau: scripts/net/ledger.gd.
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func pay(seq: int, tx: Dictionary) -> void:
+	if server: server.ledger.on_pay(_from(), seq, tx)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func bag_put(slots: Array, worn: String, held: String) -> void:
+	if server: server.ledger.on_bag(_from(), slots, worn, held)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func drop(id: String, n: int, at: Vector3, turn: float) -> void:
+	if server: server.ledger.on_drop(_from(), id, n, at, turn)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func pick(key: int) -> void:
+	if server: server.ledger.on_pick(_from(), key)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func body(data: PackedByteArray) -> void:
+	if server: server.ledger.on_body(_from(), data)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func hit(slot: int, kind: String, power: float, hard: bool) -> void:
+	if server: server.ledger.on_hit(_from(), slot, kind, power, hard)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func book(what: String, text: String) -> void:
+	if server: server.ledger.on_book(_from(), what, text)
+
+
 # Xe: xin lái, báo chỗ đậu, bỏ xe riêng.
 
 @rpc("any_peer", "call_remote", "reliable", 0)
@@ -242,6 +273,34 @@ func car_drop() -> void:
 
 
 # ---------- RPC máy chủ -> máy khách ----------
+
+@rpc("authority", "call_remote", "reliable", 0)
+func purse_is(seq: int, cash: int, bank: int, why: String, row: Dictionary) -> void:
+	if client and live: client.goods.on_purse(seq, cash, bank, why, row)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func bag_is(d: Dictionary) -> void:
+	if client and live: client.goods.on_bag(d)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func drop_is(key: int, d: Dictionary) -> void:
+	if client and live: client.goods.on_drop(key, d)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func drop_gone(key: int) -> void:
+	if client and live: client.goods.on_drop_gone(key)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func body_is(b: Array) -> void:
+	if client and live: client.goods.on_body(b)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func struck(slot: int, harm: float, hard: bool, kind: String, blocked: bool) -> void:
+	if client and live: client.goods.on_struck(slot, harm, hard, kind, blocked)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func people_are(all: Dictionary) -> void:
+	Wallet.folk = all
 
 @rpc("authority", "call_remote", "reliable", 0)
 func car_is(c: Dictionary) -> void:

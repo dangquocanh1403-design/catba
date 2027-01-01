@@ -12,10 +12,11 @@ const SLACK := 1.5 # giây quãng đường được dồn khi mạng giật
 const HOSPITAL := Vector2(-443.5, -866.0) # Godot x, z: chỗ tỉnh lại khi kiệt sức (main.gd _faint)
 const EDGE := 25000.0 # m
 const HIGH := Vector2(-60.0, 1500.0)
-const RATES := {"move": [40.0, 25.0], "travel": [5.0, 0.5], "dress": [4.0, 0.2], "chat": [5.0, 1.0], "voice": [60.0, 50.0], "ready": [2.0, 0.1], "car": [12.0, 2.0]} # dồn được, mỗi giây
+const RATES := {"move": [40.0, 25.0], "travel": [5.0, 0.5], "dress": [4.0, 0.2], "chat": [5.0, 1.0], "voice": [60.0, 50.0], "ready": [2.0, 0.1], "car": [12.0, 2.0], "goods": [20.0, 5.0], "body": [8.0, 4.0], "hit": [6.0, 4.0], "book": [6.0, 0.5]} # dồn được, mỗi giây
 
 var cfg := ConfigFile.new()
 var cars := NetGarage.new(self)
+var ledger := NetLedger.new(self)
 var net: NetNode
 var folk := {} # peer -> người
 var _slots := {} # slot -> peer
@@ -26,6 +27,7 @@ var _tick := 0.0
 var _count := 0
 var _beat := 0.0
 var _save := 0.0
+var _soon := 0.0
 var _say := 0.0
 var _worst := 0
 var _log: FileAccess
@@ -110,6 +112,8 @@ func _went(who: int) -> void:
 	_slots.erase(p.slot)
 	cars.left(p)
 	_keep(p)
+	ledger.close(p)
+	ledger.tell_people()
 	for o: int in folk:
 		if folk[o].get("near", {}).has(p.slot):
 			folk[o].near.erase(p.slot)
@@ -170,16 +174,24 @@ func on_hello(who: int, version: int, ticket: String) -> void:
 		at = Vector3.INF
 	p.merge({"slot": _next, "account": str(r.account.id), "admin": r.account.get("admin") == true, "char": str(r.character.id), "name": NetProto.tidy(str(r.character.name), 20), "look": CharStore.pack(r.character.look),
 		"pos": at, "yaw": float(r.character.state.get("yaw", 0.0)), "rec": PackedByteArray(), "near": {}, "pace": {}, "budget": 0.0, "at": 0, "dirty": false}, true)
+	ledger.open(p, r.character.state)
 	_slots[_next] = who
 	_next = (_next + 1) % 65536
 	note("VÀO %s %s slot %d, %d người" % [p.char, p.account, p.slot, _online()])
-	net.welcome.rpc_id(who, {"slot": p.slot, "account": p.account, "id": p.char, "admin": p.admin, "name": p.name, "look": p.look, "pos": p.pos, "yaw": p.yaw, "clock": net.world.clock, "uptime": net.world.uptime, "cars": cars.list(), "online": _online(), "most": net.world.most})
+	var info := ledger.welcome(p)
+	info.merge({"slot": p.slot, "account": p.account, "id": p.char, "admin": p.admin, "name": p.name, "look": p.look, "pos": p.pos, "yaw": p.yaw, "clock": net.world.clock, "uptime": net.world.uptime, "cars": cars.list(), "online": _online(), "most": net.world.most})
+	p.knew = ledger.drops.keys()
+	net.welcome.rpc_id(who, info)
 
 
 func on_ready(who: int) -> void:
 	if not _may(who, "ready") or folk[who].live:
 		return
 	folk[who].live = true
+	ledger.tell_people()
+	for k: int in ledger.drops:
+		if not folk[who].knew.has(k):
+			net.drop_is.rpc_id(who, k, ledger.drops[k])
 	for c: Dictionary in cars.list(): # xe đổi chỗ trong lúc người này đang tải
 		net.car_is.rpc_id(who, c)
 	folk[who].at = Time.get_ticks_msec()
@@ -263,11 +275,13 @@ func on_move(who: int, data: PackedByteArray) -> void:
 				net.place.rpc_id(who, p.pos, "")
 			return
 		p.budget -= way
+		p.odo += way
 	p.at = now
 	p.pos = at
 	p.yaw = data.decode_u16(16) / 65535.0 * TAU
 	p.rec = data
 	cars.moved(p, data, at)
+	ledger.watch(p, data)
 	p.dirty = true
 
 
@@ -278,11 +292,13 @@ func on_travel(who: int, at: Vector3) -> void:
 	var p: Dictionary = folk[who]
 	if p.pos.is_finite() and not p.admin:
 		var now := Time.get_ticks_msec()
-		if Vector2(at.x, at.z).distance_to(HOSPITAL) > 30.0 or now - int(p.get("faint", -60000)) < 60000:
+		if Vector2(at.x, at.z).distance_to(HOSPITAL) > 30.0 or p.body[0] > 0.0 or now - int(p.get("faint", -20000)) < 20000:
 			_strike(who, 1.0, "dịch chuyển mà không phải admin")
 			net.place.rpc_id(who, p.pos, "Chỉ tài khoản admin được dịch chuyển")
 			return
 		p.faint = now
+	if p.body[0] <= 0.0:
+		ledger.wake(who)
 	p.pos = at
 	p.budget = WALK_TOP
 	p.at = Time.get_ticks_msec()
@@ -360,6 +376,14 @@ func _process(delta: float) -> void:
 			if folk[o].get("dirty", false):
 				_keep(folk[o])
 		_flush()
+	_soon += delta
+	if _soon >= 3.0: # vừa có giao dịch tiền, đồ: lưu sớm
+		_soon = 0.0
+		var hot := folk.values().filter(func(q: Dictionary) -> bool: return q.get("soon", false))
+		for q: Dictionary in hot:
+			_keep(q)
+		if not hot.is_empty():
+			_flush()
 	_say += delta
 	if _say >= float(_opt("du_lieu", "stats_every", 60.0)):
 		_say = 0.0
@@ -420,6 +444,7 @@ func _each_beat() -> void:
 			kick(o, NetNode.LOST, "Quá giờ xác thực")
 	net.world.online = _online()
 	cars.tidy()
+	ledger.tidy()
 	if FileAccess.file_exists(_stop):
 		shut("Máy chủ tắt để bảo trì")
 		return
@@ -440,12 +465,17 @@ func _status(state: String) -> Dictionary:
 # ---------- lưu ----------
 
 func _state(p: Dictionary) -> Dictionary:
-	return {"pos": [snappedf(p.pos.x, 0.01), snappedf(p.pos.y, 0.01), snappedf(p.pos.z, 0.01)], "yaw": snappedf(p.yaw, 0.001)} if p.pos.is_finite() else {}
+	var s := ledger.state(p) if p.get("purse") != null else {}
+	if not p.pos.is_finite():
+		return s
+	s.merge({"pos": [snappedf(p.pos.x, 0.01), snappedf(p.pos.y, 0.01), snappedf(p.pos.z, 0.01)], "yaw": snappedf(p.yaw, 0.001)}, true)
+	return s
 
 
 func _keep(p: Dictionary) -> void:
 	p.dirty = false
-	if not p.pos.is_finite():
+	p.soon = false
+	if p.get("purse") == null:
 		return
 	var s := {"id": p.char, "state": _state(p)}
 	if p.get("dressed", false):

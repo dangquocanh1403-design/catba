@@ -23,6 +23,7 @@ const FIST_DOWN := 5.0 # giây không đánh thì buông tay
 
 var player: Player
 var crowd: Crowd
+var rivals := Callable() # người chơi khác đang ở gần (scripts/net/goods.gd)
 var guarding := false
 var heat := 0.0 # giây còn đứng thế thủ
 var _steps: FightSteps
@@ -147,13 +148,19 @@ static func _leg(move: String) -> bool:
 
 
 ## Đối thủ đáng nhắm nhất: gần và ở phía đang nhìn hoặc đang bấm đi tới.
-func target(reach: float) -> Brawler:
+func target(reach: float) -> Node3D:
 	if crowd == null:
 		return null
 	var ahead := -player._body.global_basis.z
 	crowd.wake(player.global_position + ahead * 0.9, 1.5) # người đứng ngay trước mặt
-	var best: Brawler = null
+	var best: Node3D = null
 	var score := INF
+	for o: NetPerson in rivals.call() if rivals.is_valid() else []:
+		var d := o.global_position - player.global_position
+		var turn := ahead.angle_to(Vector3(d.x, 0, d.z)) if d.length() > 0.3 else 0.0
+		if o.standing() and absf(d.y) < 1.2 and d.length() < reach and turn < 1.4 and d.length() + turn * 1.6 < score:
+			score = d.length() + turn * 1.6
+			best = o
 	for b in crowd.brawlers:
 		if b.child or not b.standing():
 			continue
@@ -194,6 +201,30 @@ func taken(harm: float, from: Vector3, hard: bool, low := false) -> void:
 		_busy = 0.34 if hard else 0.2
 		player._anim.stop(true)
 		player._play("danh/" + ("dau_bung" if low else ("dau_dau" if hard else "dau_nguc")), 0.05, 1.8 if low else 1.1)
+
+
+## Trúng đòn của người chơi khác: máy chủ đã tính xong đỡ, né và số máu mất.
+func taken_online(harm: float, from: Vector3, hard: bool, move: String, blocked: bool) -> void:
+	struck.emit()
+	var way := player.global_position - from
+	way.y = 0.0
+	way = way.normalized()
+	heat = FIST_DOWN
+	var on_foot := _able()
+	player.vitals.hurt(harm)
+	player.shake(0.08 if blocked else (0.3 if hard else 0.18))
+	Sounds.play("dam_trung", "HanhDong", 0.35 if blocked else 0.8, 1.3 if blocked else 0.9)
+	if blocked or not on_foot or player.vitals.health <= 0.0:
+		return
+	if hard:
+		player.fall_down(way * 3.4 + Vector3.UP * 1.8, null)
+		return
+	_slide = way * 0.8
+	_contact = -1.0
+	_striking = false
+	_busy = 0.25
+	player._anim.stop(true)
+	player._play("danh/" + ("dau_bung" if move in ["da_thap", "len_goi", "da"] else ("dau_dau" if move.begins_with("moc") else "dau_nguc")), 0.05, 1.3)
 
 
 ## Player gọi mỗi nhịp vật lý. Nhận hướng muốn đi, trả về [hướng thật, tốc độ tối đa, có được nhảy không].
@@ -291,9 +322,17 @@ func _land() -> void:
 		if d.length() < float(m[4]) and d.length() < near and (d.length() < 0.4 or _aim.angle_to(d) < 0.9):
 			near = d.length()
 			t = b
+	var hard := _last or _power > 1.5 or _move in ["da", "da_vong"]
+	for o: NetPerson in rivals.call() if rivals.is_valid() else []:
+		var d: Vector3 = o.global_position - player.global_position
+		d.y = 0.0
+		if o.standing() and d.length() < minf(near, float(m[4])) and (d.length() < 0.4 or _aim.angle_to(d) < 0.9):
+			(player.get_node("/root/Net") as NetNode).hit.rpc_id(1, o.slot, _move, _power, hard)
+			player.shake(0.16 if hard else 0.08)
+			Sounds.play("dam_trung", "HanhDong", 1.0 if hard else 0.75, 0.9)
+			return
 	if t == null:
 		return
-	var hard := _last or _power > 1.5 or _move in ["da", "da_vong"]
 	t.struck(float(m[3]) * _power * randf_range(0.9, 1.1), player.global_position, hard, _move)
 	crowd.alarm(t)
 	player.shake(0.16 if hard else 0.08)

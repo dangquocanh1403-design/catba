@@ -3,7 +3,7 @@ class_name NetProto
 ## Gói trạng thái của một người: mode, clip, pace, flags, t (ms, 16 bit), x, z (cm), y (2 cm), yaw. Lái xe thì vị trí, hướng là của xe và thêm:
 ## mã xe, chúi, nghiêng, tay lái, tốc độ (0,4 m/s), đèn phanh còi, góc bốc đầu. Ngồi sau thì thêm: mã xe, số ghế.
 
-const VERSION := 2
+const VERSION := 3
 const TICK := 15 # lần gửi mỗi giây
 const WALK := 0
 const RIDE := 1 # đang lái xe; mã NONE: thuyền, xe buýt, chưa đồng bộ, máy khác chỉ thấy tên
@@ -17,6 +17,8 @@ const NONE := 65535
 const F_LOW := 1 # ngồi
 const F_SWIM := 2
 const F_DOWN := 4 # ngã, văng
+const F_GUARD := 8 # đang đỡ đòn
+const F_DODGE := 16
 const F_AGAIN := 192 # 2 bit: động tác một lần vừa đánh lại từ đầu
 
 const CLOCK_RATE := 30.0 # giờ game nhanh gấp bấy nhiêu lần giờ thật (DayNight: 1440 / DAY_MINUTES)

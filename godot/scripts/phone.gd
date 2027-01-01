@@ -461,6 +461,9 @@ func _bank_payees() -> void:
 	_row("Nhập số tài khoản", "", _bank_number)
 	for number: String in Wallet.PAYEES:
 		_row(Wallet.PAYEES[number][0], number, _bank_amount.bind(number))
+	for number: String in Wallet.folk: # người chơi đang trực tuyến
+		if number != Wallet.me.account:
+			_row(Wallet.folk[number], number, _bank_amount.bind(number))
 
 
 ## Bàn phím số 3 cột; `act` nhận từng phím.
@@ -543,7 +546,8 @@ func _bank_send(number: String, n: int) -> void:
 		var t: Dictionary = Wallet.me.log_[0]
 		_say(Wallet.vnd(n), 25, Color.WHITE)
 		_say("Tới: %s\nSố tài khoản: %s\nLúc: %s\nMã: %s" % [Wallet.me.owner_of(number), number, AtmPanel.when(t.time), t.id], 13)
-		_say("“%s”" % Wallet.PAYEES[number][1], 13, TEAL)
+		if Wallet.PAYEES.has(number):
+			_say("“%s”" % Wallet.PAYEES[number][1], 13, TEAL)
 	else:
 		_say(why)
 	_row("Xong", "", _show.bind("ngan_hang"), Color("0f7a5a"))

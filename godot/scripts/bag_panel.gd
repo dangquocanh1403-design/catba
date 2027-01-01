@@ -312,7 +312,7 @@ func _get_one(index: int) -> void:
 		world.hud.say("Bạn đã có %s rồi." % Items.title(id).to_lower(), 2.0)
 	elif world.bag.total() >= Bag.CAPACITY:
 		world.hud.say("Balo đầy rồi, chỉ đựng được %d món." % Bag.CAPACITY, 2.5)
-	elif Wallet.me == null or Wallet.me.pay(int(Items.LIST[id].price), Items.title(id)):
+	elif Wallet.me == null or Wallet.me.pay(int(Items.LIST[id].price), Items.title(id), "", id):
 		world.bag.add(id, 1)
 		world.hud.say("Đã mua 1 %s, %s" % [Items.title(id).to_lower(), Wallet.vnd(int(Items.LIST[id].price))], 1.5)
 

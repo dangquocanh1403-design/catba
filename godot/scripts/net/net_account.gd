@@ -46,5 +46,18 @@ func _in(r: Dictionary) -> Dictionary:
 		var was := CharStore.file
 		CharStore.file = "%s/%s/characters.json" % [AccountStore.FOLDER, id]
 		CharStore.save_look(look)
+		var books: Variant = r.character.state.get("books") # sổ nghề, phòng gym, tủ đồ máy chủ cất hộ
+		if books is Dictionary:
+			for k: String in NetLedger.BOOKS:
+				if not books.get(k) is String:
+					continue
+				if k == "tu_do":
+					var mine: Variant = JSON.parse_string(books[k])
+					if mine is Array:
+						CharStore.add_closet(mine.filter(func(x: Variant) -> bool: return x is String))
+				else:
+					var f := FileAccess.open("%s/%s/%s" % [AccountStore.FOLDER, id, k], FileAccess.WRITE)
+					if f:
+						f.store_string(books[k])
 		CharStore.file = was
 	return {"ok": true, "id": id, "name": str(r.account.name), "token": net.token, "role": AccountStore.ADMIN if r.account.get("admin") == true else AccountStore.PLAYER}
