@@ -411,6 +411,8 @@ data = {
     "shrubs": [[round(x, 2), round(z, 2), y] for x, z, y in shrubs],
     "parasols": r2(parasols), "straw": r2(straw), "booths": [[round(x, 2), round(z, 2), int(c)] for x, z, c in booths], "floods": r2(floods), "benches": r2(benches),
 }
+from bed_shore import clip  # bồn cây dừng ở mép lối ven kênh
+clip(data, json.load(open(os.path.join(D, "lakes.json"))))
 json.dump(data, open(os.path.join(D, "xanh_axis.json"), "w"), ensure_ascii=False)
 bad = [(a["id"], b["id"]) for i, a in enumerate(KIOSKS) for b in KIOSKS[i + 1:] if Polygon(a["ring"]).intersection(Polygon(b["ring"])).area > 0.3]
 bad += [(q["id"], "đường") for q in KIOSKS if roads_area.intersection(Polygon(q["ring"])).area > 0.05]

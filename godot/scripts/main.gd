@@ -1768,6 +1768,8 @@ func _update_hud() -> void:
 		now = tip if tip != "" else now
 	if walking and player.fight and player.fight.prompt() != "":
 		now = player.fight.prompt()
+	if walking and player.prompt() != "":
+		now = player.prompt()
 	hud.set_prompt(now, walking)
 	hud.set_fps(Settings.on("hien_fps") and not hud.help.visible)
 	if not hud.help.visible:

@@ -169,6 +169,10 @@ Balo (v56): Tab mở, đóng; đựng tối đa 20 món tính tổng (`Bag.CAPAC
 - Thử: `tests/check_jump.gd` (nhảy loạn xạ ở mọi địa danh, tìm chỗ dính) và `tests/check_pace.gd` (đo tốc độ), cách chạy ghi ở đầu tệp.
 - Lối bị chắn, đầu chui qua trần (v88): trần tầng trệt quán Small Man Bar chừa lỗ cầu thang; quầy đồ ở nhà chờ Bến Bèo, xe khách và một xe máy ở bến Gia Luận dời khỏi lối đi. `tests/check_heads.gd` dò mọi lối đi khai báo xem đầu có chui qua hình vẽ nào không; dựng cầu thang, trần, mái mới thì chạy lại. Đi thử bằng `tests/check_catco.gd` nhớ thêm `--no-traffic`, nếu không xe NPC tông ngã người đi thử.
 
+### Bơi sát bờ thì trèo lên (v112)
+
+Bơi (hoặc đứng dưới nước) sát kè, bến, tảng đá: màn hình hiện "Space: TRÈO LÊN BỜ". Giữ Shift thì bơi nhanh (`SWIM_FAST`), tốn thể lực như chạy nhanh. Cao nhất `HAUL` trong `scripts/player.gd`, có lan can thì nhấc người qua. Bồn cây trục Xanh dừng ở mép lối ven kênh (`tools/bed_shore.py`), tường kè thấp xuống dưới bậc ngồi (`XanhAxis.quay_cap`). Thử: `tests/check_shore.gd`.
+
 ## Xe buýt (v90)
 
 - Ba tuyến chạy vòng khép kín: **14** Bến phà Cái Viềng – Phù Long – Hiền Hào – Xuân Đám – trung tâm Sun Cát Bà – Cái Bèo (46 km cả đi và về, 41 trạm); **Vườn quốc gia** Cái Bèo – trung tâm – Hang Quân Y – Vườn quốc gia – Bến phà Gia Luận (43 km, 26 trạm); **ven biển** Bến Bèo – Tùng Thu – trung tâm – Cát Cò 1 (8 km, 18 trạm).
