@@ -64,7 +64,7 @@ func _ready() -> void:
 		_die("Chưa có khóa máy chủ. Chạy Backend trước, nó tự tạo khoa-may-chu.txt")
 		return
 	net.world.clock = Time.get_unix_time_from_datetime_string(NetProto.CLOCK_START) - 7 * 3600.0
-	net.world.most = int(_opt("may_chu", "max_players", 32))
+	net.world.most = int(_opt("may_chu", "max_players", 50))
 	var api := multiplayer as SceneMultiplayer
 	api.server_relay = false # máy khách không nói chuyện thẳng với nhau, không biết địa chỉ nhau
 	var port := int(_opt("may_chu", "port", 24600))
