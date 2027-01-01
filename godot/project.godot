@@ -19,6 +19,7 @@ boot_splash/minimum_display_time=2000
 [autoload]
 
 Geo="*res://scripts/geo.gd"
+Net="*res://scripts/net/net.gd"
 
 [display]
 

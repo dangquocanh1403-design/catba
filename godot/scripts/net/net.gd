@@ -1,0 +1,256 @@
+class_name NetNode
+extends Node
+## Autoload "Net": cửa ngõ duy nhất của phần chơi mạng. Cùng một tệp ở máy khách và máy chủ vì RPC phải khớp hai đầu.
+## Máy khách: join() -> NetClient (scripts/net/client.gd). Máy chủ: scenes/server.tscn đặt `server` (scripts/net/server.gd).
+## Không có địa chỉ Backend thì online() = false và game chạy một mình như cũ.
+
+signal changed(state: int, text: String)
+signal chat_got(who: int, who_name: String, text: String) # who 0: thông báo của máy chủ
+signal voice_got(who: int, data: PackedByteArray)
+
+enum {OFF, CONNECTING, CHECKING, LOADING, LIVE, LOST, MAINTENANCE, FULL, REFUSED}
+const WORDS := {OFF: "", CONNECTING: "Đang kết nối…", CHECKING: "Đang xác thực…", LOADING: "Đang tải thế giới…", LIVE: "Kết nối thành công",
+	LOST: "Mất kết nối với máy chủ", MAINTENANCE: "Máy chủ bảo trì", FULL: "Máy chủ đầy người", REFUSED: "Không vào được máy chủ"}
+const CONFIG := ["res://may_chu.cfg", "user://may_chu.cfg"]
+
+var state := OFF
+var live := false
+var token := "" # mã phiên đăng nhập, không bao giờ ghi ra log
+var me := {} # slot, id, name, state: máy chủ báo lúc vào
+var api := NetApi.new()
+var world := NetWorld.new()
+var server: Node # NetServer, chỉ có ở máy chủ
+var client: Node # NetClient, chỉ có ở máy khách
+var dtls := false
+var peer: MultiplayerPeer
+var _wait := 0.0
+var _tries := 0
+var _why := [] # lời từ chối của máy chủ, tới trước lúc bị ngắt
+
+
+func _init() -> void:
+	name = "Net"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	add_child(api)
+	add_child(world)
+	for path: String in CONFIG:
+		var cfg := ConfigFile.new()
+		if cfg.load(path) == OK:
+			api.url = str(cfg.get_value("backend", "url", api.url)).trim_suffix("/")
+			dtls = bool(cfg.get_value("backend", "dtls", dtls))
+	if OS.has_environment("CATBA_BACKEND"):
+		api.url = OS.get_environment("CATBA_BACKEND").trim_suffix("/")
+	multiplayer.connected_to_server.connect(_linked)
+	multiplayer.connection_failed.connect(_dropped)
+	multiplayer.server_disconnected.connect(_dropped)
+
+
+## Có khai báo máy chủ hay không.
+func online() -> bool:
+	return api.url != "" and server == null
+
+
+func call_api(method: String, path: String, body := {}) -> Dictionary:
+	return await api.send(method, path, body, token)
+
+
+func _say(to: int, text := "") -> void:
+	state = to
+	live = to == LIVE
+	changed.emit(to, text if text != "" else str(WORDS[to]))
+
+
+# ---------- máy khách: vào, ra ----------
+
+var _ticket := ""
+
+
+## Gọi khi đã đăng nhập (token) và map đã dựng xong. true nếu đã đứng trong thế giới chung.
+func join() -> bool:
+	if not online() or state in [CONNECTING, CHECKING, LOADING, LIVE]:
+		return live
+	_why = []
+	_say(CONNECTING)
+	var r := await call_api("POST", "/v1/join")
+	if state != CONNECTING:
+		return false
+	if not r.ok:
+		_say({"maintenance": MAINTENANCE, "offline": MAINTENANCE, "full": FULL, "network": LOST}.get(r.error, REFUSED), str(r.message))
+		return false
+	var host := str(r.host)
+	if host == "": # máy chủ game nằm cùng máy với Backend
+		host = api.url.get_slice("://", 1).get_slice("/", 0).get_slice(":", 0)
+	connect_to(host, int(r.port), str(r.ticket))
+	while state in [CONNECTING, CHECKING, LOADING]:
+		await get_tree().process_frame
+	return live
+
+
+func connect_to(host: String, port: int, ticket: String) -> void:
+	_ticket = ticket
+	_say(CONNECTING)
+	var got := NetLink.reach(host, port, dtls)
+	if got[1] != OK:
+		_say(LOST, "Không mở được kết nối: " + error_string(got[1]))
+		return
+	peer = got[0]
+	multiplayer.multiplayer_peer = peer
+	_wait = 12.0
+
+
+func _linked() -> void:
+	NetLink.patience(peer, 1)
+	_say(CHECKING)
+	_wait = 15.0
+	hello.rpc_id(1, NetProto.VERSION, _ticket)
+	_ticket = ""
+
+
+func leave(to := OFF, text := "") -> void:
+	if peer != null:
+		if live:
+			bye.rpc_id(1)
+			multiplayer.poll()
+		peer.close()
+		peer = null
+		multiplayer.multiplayer_peer = null
+	if client:
+		client.stop()
+	_say(to, text)
+
+
+func _dropped() -> void:
+	if server or state == OFF:
+		return
+	var why := _why
+	leave(why[0] if not why.is_empty() else LOST, why[1] if not why.is_empty() else "")
+
+
+func _process(delta: float) -> void:
+	if state in [CONNECTING, CHECKING, LOADING] and peer != null:
+		_wait -= delta
+		if _wait <= 0.0:
+			leave(LOST, "Máy chủ không trả lời")
+
+
+func send_chat(text: String) -> void:
+	if live:
+		chat.rpc_id(1, NetProto.tidy(text, NetProto.CHAT_MAX))
+
+
+func send_voice(data: PackedByteArray) -> void:
+	if live and data.size() <= NetProto.VOICE_MAX:
+		voice.rpc_id(1, data)
+
+
+## Hình của người chơi khác, null nếu đang ở xa.
+func person(who: int) -> Node3D:
+	return client.people.get(who) if client else null
+
+
+# ---------- RPC máy khách -> máy chủ ----------
+# Người gửi luôn lấy từ get_remote_sender_id(), không tin số nào do máy khách tự khai.
+
+func _from() -> int:
+	return multiplayer.get_remote_sender_id()
+
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func hello(version: int, ticket: String) -> void:
+	if server: server.on_hello(_from(), version, ticket)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func ready_now() -> void:
+	if server: server.on_ready(_from())
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func bye() -> void:
+	if server: server.on_bye(_from())
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func move(data: PackedByteArray) -> void:
+	if server: server.on_move(_from(), data)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func travel(at: Vector3) -> void:
+	if server: server.on_travel(_from(), at)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func take(car: int, seat: int) -> void:
+	if server: server.on_take(_from(), car, seat)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func park(car: int, at: Vector3, turn: Vector3) -> void:
+	if server: server.on_park(_from(), car, at, turn)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func act(what: String, to: int, a: float, b: Vector3) -> void:
+	if server: server.on_act(_from(), what, to, a, b)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func dress(look: PackedByteArray) -> void:
+	if server: server.on_dress(_from(), look)
+
+@rpc("any_peer", "call_remote", "reliable", 2)
+func chat(text: String) -> void:
+	if server: server.on_chat(_from(), text)
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 3)
+func voice(data: PackedByteArray) -> void:
+	if server: server.on_voice(_from(), data)
+
+
+# ---------- RPC máy chủ -> máy khách ----------
+
+@rpc("authority", "call_remote", "reliable", 0)
+func refuse(to: int, text: String) -> void:
+	_why = [to, text]
+
+@rpc("authority", "call_remote", "reliable", 0)
+func welcome(info: Dictionary) -> void:
+	me = info
+	world.clock = info.clock
+	world.uptime = info.uptime
+	world.fresh = Time.get_ticks_msec()
+	_say(LOADING)
+	_wait = 60.0
+	if client:
+		await client.enter(info)
+	if state == LOADING:
+		ready_now.rpc_id(1)
+		_say(LIVE)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func person_in(who: int, info: Dictionary) -> void:
+	if client: client.on_in(who, info)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func person_out(who: int) -> void:
+	if client: client.on_out(who)
+
+@rpc("authority", "call_remote", "unreliable", 1)
+func snap(data: PackedByteArray) -> void:
+	if client: client.on_snap(data)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func cars(list: Array) -> void:
+	if client: client.on_cars(list)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func place(at: Vector3, why: String) -> void:
+	if client: client.on_place(at, why)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func event(who: int, what: String, a: float, b: Vector3) -> void:
+	if client: client.on_event(who, what, a, b)
+
+@rpc("authority", "call_remote", "reliable", 2)
+func chat_line(who: int, who_name: String, text: String) -> void:
+	chat_got.emit(who, who_name, text)
+
+@rpc("authority", "call_remote", "unreliable_ordered", 3)
+func voice_line(who: int, data: PackedByteArray) -> void:
+	voice_got.emit(who, data)
