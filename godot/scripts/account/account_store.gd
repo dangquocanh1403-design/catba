@@ -16,6 +16,8 @@ const LOCK_MAX := 900
 const SESSION_DAYS := 30
 const RESERVED := ["admin", "administrator", "quantri", "quantrivien", "system", "server", "local", "support"]
 const COMMON := ["password1", "password123", "matkhau1", "matkhau123", "12345678a", "a12345678", "123456789a", "a123456789", "abcd1234", "abc12345", "abc123456", "qwerty123", "qwerty12", "1q2w3e4r", "iloveyou1", "anhyeuem1", "anhyeuem123", "catba123", "catba2027"]
+const ADMIN := "admin"
+const PLAYER := "player"
 const WRONG := "Sai tên tài khoản hoặc mật khẩu."
 
 static var file := FOLDER + "/so.json" # thử nghiệm đổi sang tệp khác
@@ -173,11 +175,13 @@ static func _now() -> float:
 
 static func _open_session(book: Dictionary, who: Dictionary, device: String) -> Dictionary:
 	var token := Crypto.new().generate_random_bytes(32).hex_encode()
+	if not who.has("role"): # tài khoản đầu tiên của máy là quản trị, mọi tài khoản sau là người chơi
+		who["role"] = ADMIN if book.accounts.size() == 1 or str(book.get("claimed", "")) == who.id else PLAYER
 	who["last"] = int(_now())
 	who["session"] = {"hash": token.sha256_text(), "until": int(_now()) + SESSION_DAYS * 86400, "device": device}
 	if _write(book) != OK:
 		return _no("Không ghi được dữ liệu tài khoản. Kiểm tra dung lượng ổ đĩa rồi thử lại.")
-	return {"ok": true, "id": who.id, "name": who.name, "token": token}
+	return {"ok": true, "id": who.id, "name": who.name, "role": who.role, "token": token}
 
 
 static func _right_session(who: Dictionary, token: String, device: String) -> bool:

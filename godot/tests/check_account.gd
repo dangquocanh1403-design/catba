@@ -67,11 +67,11 @@ func _run() -> void:
 	_ok("Mật khẩu nhập lại sai", (await Account.register("QuocAnh", "Thuyen!2027", "Thuyen!2028", true)).field == "nhap_lai")
 	var a := await Account.register("QuocAnh", "Thuyen!2027", "Thuyen!2027", true)
 	_dirs.append(Account.path(""))
-	_ok("Đăng ký được, có Account ID", a.ok and RegEx.create_from_string("^CB-\\d{8}$").search(a.id) != null and Account.on())
+	_ok("Đăng ký được, có Account ID", a.ok and Account.power() and a.role == "admin" and RegEx.create_from_string("^CB-\\d{8}$").search(a.id) != null and Account.on())
 	var purse := Wallet.new()
 	root.add_child(purse)
 	purse.start(true)
-	_ok("Tài khoản đầu tiên nhận nhân vật, ví, ảnh cũ", CharStore.has() and CharStore.load_look().gender == "nu" and CharStore.load_look().gym.nguc == 0.4 and purse.cash == 777000 and FileAccess.file_exists(Account.path("anh/a.jpg")))
+	_ok("Tài khoản đầu tiên nhận nhân vật, ví, ảnh cũ", CharStore.has() and CharStore.load_look().gender == "nu" and CharStore.load_look().gym.nguc == 0.4 and purse._own[0] == 777000 and purse.endless and FileAccess.file_exists(Account.path("anh/a.jpg")))
 	_ok("Bản cũ còn nguyên", FileAccess.file_exists("user://thu-tk/cu/vi_tien.json"))
 	purse.free()
 	var text := FileAccess.get_file_as_string(AccountStore.file)
@@ -101,7 +101,18 @@ func _run() -> void:
 	_ok("Tên trùng (khác hoa thường) bị từ chối", (await Account.register("QUOCANH", "Thuyen!2027", "Thuyen!2027", false)).field == "ten")
 	var b := await Account.register("nguoi_hai", "Thuyen!2027", "Thuyen!2027", false)
 	_dirs.append(Account.path(""))
-	_ok("Tài khoản thứ hai: ID khác, chưa có nhân vật", b.ok and b.id != first and not CharStore.has())
+	_ok("Tài khoản thứ hai: ID khác, chưa có nhân vật", b.ok and not Account.power() and b.id != first and not CharStore.has())
+	await Account.logout()
+
+	var book := AccountStore._read()
+	for w: Dictionary in book.accounts.values():
+		w.erase("role")
+	AccountStore._write(book)
+	await Account.login("quocanh", "Thuyen!2027", false)
+	_ok("Sổ cũ chưa ghi quyền: tài khoản đầu vẫn là quản trị", Account.power())
+	await Account.logout()
+	await Account.login("nguoi_hai", "Thuyen!2027", false)
+	_ok("Sổ cũ chưa ghi quyền: tài khoản sau là người chơi", not Account.power())
 	await Account.logout()
 
 	# sai mật khẩu

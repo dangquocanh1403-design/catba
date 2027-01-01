@@ -2,7 +2,7 @@ class_name Account
 ## Tài khoản đang chơi trên máy này. Giao diện và game chỉ dùng lớp này; AccountStore là chỗ giữ sổ.
 ## Lên máy chủ: gán Account.remote = hàm(việc: String, tham số: Array) -> Dictionary (được phép await). Giao diện không phải sửa. Các việc:
 ##     "register" [tên, mật khẩu, nhập lại, mã máy]   "login" [tên, mật khẩu, mã máy]   "resume" [id, mã phiên, mã máy]   "logout" [id, mã phiên, mã máy]
-##     Trả về {"ok": true, "id", "name", "token"} hoặc {"ok": false, "error": lời báo tiếng Việt, "field": "ten" | "mat_khau" | "nhap_lai" | "", "wait": số giây bị khóa (nếu có)}.
+##     Trả về {"ok": true, "id", "name", "token", "role": "admin" | "player"} hoặc {"ok": false, "error": lời báo tiếng Việt, "field": "ten" | "mat_khau" | "nhap_lai" | "", "wait": số giây bị khóa (nếu có)}.
 ##     resume phải trả mã phiên mới, mã cũ hết hiệu lực. Mạng hỏng lúc resume thì thêm "keep": true để máy còn giữ phiên.
 ##
 ## Tệp lưu riêng của người chơi PHẢI lấy đường dẫn bằng Account.path("ten_tep.json"), đừng viết thẳng "user://...":
@@ -16,6 +16,7 @@ const OLD_PHOTOS := "anh"
 
 static var id := "" # Account ID, "" là chưa đăng nhập
 static var name := ""
+static var role := "" # AccountStore.ADMIN hoặc PLAYER
 static var back := false # vừa đăng xuất từ trong game: intro bỏ qua logo
 static var old_base := "user://" # thử nghiệm đổi chỗ dữ liệu cũ
 static var session_file := SESSION
@@ -25,6 +26,11 @@ static var _token := ""
 
 static func on() -> bool:
 	return id != ""
+
+
+## Quyền quản trị: bay, đến nhanh, tua giờ, đi taxi tới nơi luôn, tiền vô hạn. Chưa đăng nhập (bài kiểm, chụp ảnh) thì có đủ trừ tiền vô hạn.
+static func power() -> bool:
+	return id == "" or role == AccountStore.ADMIN
 
 
 static func path(what: String) -> String:
@@ -59,6 +65,7 @@ static func resume() -> Dictionary:
 static func logout() -> void:
 	var was := [id, _token]
 	id = ""
+	role = ""
 	_token = ""
 	CharStore.file = CharStore.FILE
 	_forget()
@@ -85,6 +92,7 @@ static func _enter(got: Dictionary, remember: bool) -> Dictionary:
 		return got
 	id = got.id
 	name = got.name
+	role = str(got.get("role", AccountStore.PLAYER))
 	_token = got.token
 	got.erase("token")
 	DirAccess.make_dir_recursive_absolute(path("").trim_suffix("/"))

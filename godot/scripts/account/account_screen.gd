@@ -206,7 +206,7 @@ func _home_page() -> void:
 	var facts := _column(4)
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(facts)
-	facts.add_child(_label("Tài khoản", 14, DIM))
+	facts.add_child(_label("Tài khoản quản trị" if Account.power() else "Tài khoản", 14, GOLD if Account.power() else DIM))
 	var who := _label(Account.name, 25 if Account.name.length() < 14 else 19, INK)
 	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	facts.add_child(who)

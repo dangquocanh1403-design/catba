@@ -17,6 +17,7 @@ Bản dựng lại bản đồ 3D bằng **Godot 4.7.2 (kiểu dựng hình Mobi
 - Mã ở `scripts/account/`: `account.gd` (giao diện và game chỉ gọi lớp này), `account_store.gd` (sổ tài khoản trên máy, quy định tên và mật khẩu, khóa tạm khi sai 5 lần, phiên 30 ngày), `account_screen.gd`, `portrait.gd`. Nối máy chủ: gán `Account.remote`, xem đầu tệp `account.gd`.
 - Dữ liệu chơi nằm trong `user://tai-khoan/<Account ID>/`. **Tệp lưu riêng của người chơi phải lấy đường dẫn bằng `Account.path("ten.json")`**, đừng viết thẳng `user://`. Cài đặt, đồ họa và giờ game dùng chung cho cả máy. Tài khoản đầu tiên của máy nhận bản sao dữ liệu đã chơi từ trước (`OLD_FILES`), bản gốc để nguyên.
 - Sổ nằm trên máy người chơi nên chống được người ngồi vào máy gõ thử mật khẩu, không chống được người sửa tệp. Việc đó cần máy chủ.
+- Quyền (v109): tài khoản đầu tiên tạo trên máy là quản trị: bay (F2), phím Đến nhanh, tua giờ, taxi tới nơi luôn, tiền vô hạn. Mọi tài khoản sau là người chơi thường: các phím đó không gắn vào InputMap, không hiện trong Cài đặt; 115 và 112 chỉ đường thay vì chở đi. Hỏi quyền bằng `Account.power()`; phím mới chỉ dành cho quản trị thì thêm vào `Keys.ADMIN` hoặc nhóm "Đến nhanh".
 - Tên hiển thị: ô ở bước đầu của màn hình nhân vật, lưu ở `look.name`, đọc bằng `CharStore.display_name(player.look)`.
 - Chạy kèm tham số sau `--` thì bỏ qua tài khoản và dùng dữ liệu `user://` như trước; thêm `--account` để vẫn đăng nhập. Thử: `tests/check_account.gd` (vài giây), `tests/check_account_game.gd` (cả vòng qua map, 1,5 phút).
 

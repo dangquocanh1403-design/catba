@@ -20,6 +20,7 @@ const KEEP := 60 # số giao dịch giữ lại để xem
 const START_CASH := 500_000
 const START_BANK := 5_000_000
 const DAILY := 500_000 # mỗi ngày thật được chuyển một lần, để không bao giờ kẹt vì hết tiền
+const ENDLESS := 99_999_999_999 # tài khoản quản trị: tiêu bao nhiêu cũng đầy lại
 const ONCE := 50_000_000 # mức chuyển khoản tối đa một lần
 
 ## Người nhận có sẵn trong game (số tài khoản tự đặt, không phải số thật): số tài khoản -> [tên, lời đáp]. Có server thì thay bằng danh sách người chơi.
@@ -39,6 +40,8 @@ var account := "" # số tài khoản
 var log_: Array = [] # mới nhất đứng đầu
 var last_gift := "" # ngày đã nhận tiền sinh hoạt
 var path := Account.path("vi_tien.json")
+var endless := false # tiền vô hạn; số dư thật vẫn giữ trong tệp
+var _own := [0, 0]
 var _count := 0 # số thứ tự giao dịch
 var _dirty := false
 
@@ -64,12 +67,17 @@ func start(keep: bool) -> void:
 		account = "1900%08d" % randi_range(20_000_000, 99_999_999)
 		last_gift = Time.get_date_string_from_system()
 		_later()
+	if Account.on() and Account.power():
+		endless = true
+		_own = [cash, bank]
+		cash = ENDLESS
+		bank = ENDLESS
 
 
 ## Tiền sinh hoạt mỗi ngày thật một lần. Trả về số tiền vừa nhận.
 func daily() -> int:
 	var today := Time.get_date_string_from_system()
-	if path == "" or today <= last_gift:
+	if path == "" or endless or today <= last_gift:
 		return 0
 	last_gift = today
 	earn(DAILY, "Tiền sinh hoạt hằng ngày", BANK)
@@ -176,6 +184,9 @@ func _commit(tx: Dictionary) -> bool:
 func _apply(tx: Dictionary) -> void:
 	cash += int(tx.cash)
 	bank += int(tx.bank)
+	if endless:
+		cash = ENDLESS
+		bank = ENDLESS
 	log_.push_front(tx)
 	if log_.size() > KEEP:
 		log_.resize(KEEP)
@@ -185,7 +196,7 @@ func _apply(tx: Dictionary) -> void:
 
 # ---------- lưu ----------
 func pack() -> Dictionary:
-	return {"v": 1, "account": account, "cash": cash, "bank": bank, "count": _count, "gift": last_gift, "log": log_}
+	return {"v": 1, "account": account, "cash": _own[0] if endless else cash, "bank": _own[1] if endless else bank, "count": _count, "gift": last_gift, "log": log_}
 
 
 ## Đọc dữ liệu từ tệp hoặc server; số hỏng thì từ chối cả gói.

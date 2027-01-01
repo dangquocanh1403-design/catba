@@ -190,6 +190,8 @@ func _keys_page() -> void:
 	_note.text = "Bấm vào ô phím rồi bấm phím mới muốn dùng."
 	var group := ""
 	for r: Array in Keys.LIST:
+		if not Keys.allowed(r[0]):
+			continue
 		if r[2] != group:
 			group = r[2]
 			_heading(group)

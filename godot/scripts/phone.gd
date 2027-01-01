@@ -427,6 +427,17 @@ func _app_goi() -> void:
 		_row(CONTACTS[id][0], CONTACTS[id][1], _call.bind(id))
 
 
+## Tài khoản người chơi không được đưa đi tức thì: 115 và 112 chỉ đường thay vì chở tới nơi.
+const GUIDED := {
+	"115": ["Cấp cứu", "115", "Cấp cứu 115 nghe. Bệnh viện Đa khoa Cát Bà luôn mở cửa, để tôi gửi đường đi.", "den:benh-vien-cat-ba", "Chỉ đường tới bệnh viện"],
+	"112": ["Tìm kiếm cứu nạn", "112", "Cứu nạn 112 nghe. Bạn bơi hoặc đi về phía Bến Bèo, tôi gửi đường cho.", "den:cai-beo", "Chỉ đường về Bến Bèo"],
+}
+
+
+static func contact(id: String) -> Array:
+	return GUIDED[id] if GUIDED.has(id) and not Account.power() else CONTACTS[id]
+
+
 # ---------- ngân hàng ----------
 ## Dọn danh sách để dựng trang con; quay lại thì về `back`.
 func _sub_page(back: Callable) -> void:
@@ -556,7 +567,7 @@ func _bank_log() -> void:
 
 
 func _call(id: String) -> void:
-	var c: Array = CONTACTS[id]
+	var c := contact(id)
 	_show("goi")
 	for n in _list.get_children():
 		n.queue_free()
@@ -652,7 +663,8 @@ func _spot(loc: Dictionary) -> void:
 	_say(loc.name, 18, Color.WHITE)
 	_row("Chỉ đường", "Vệt hồng trên bản đồ nhỏ", _guide.bind(loc), Color("2f6fc4"))
 	if loc.get("id", "") != "":
-		_row("Đi taxi tới đây", "Tới nơi luôn", _travel.bind(loc.id, "Taxi đang chạy…"), Color("c07f22"))
+		if Account.power():
+			_row("Đi taxi tới đây", "Tới nơi luôn", _travel.bind(loc.id, "Taxi đang chạy…"), Color("c07f22"))
 
 
 func _app_goi_xe() -> void:
