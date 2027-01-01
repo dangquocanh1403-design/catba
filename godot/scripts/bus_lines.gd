@@ -143,7 +143,7 @@ func _lay(r: Dictionary, raw: PackedFloat32Array, all: int, fits: bool) -> Dicti
 	l.time = times
 	var n := maxi(roundi(clock / HEADWAY), 2)
 	for i in n:
-		(l.units as Array).append({"t": clock * i / n + 20.0, "bus": null})
+		(l.units as Array).append({"t": clock * i / n + 20.0, "t0": clock * i / n + 20.0, "bus": null})
 	return l
 
 
@@ -242,7 +242,18 @@ func _physics_process(delta: float) -> void:
 	var at := traffic.eye()
 	var jumped := _last.distance_to(at) > 200.0
 	_last = at
+	var net := traffic.shared
 	for l in lines:
+		if net != null: # chơi mạng: bảng giờ theo giờ chung của máy chủ
+			for u: Dictionary in l.units:
+				if u.bus != null:
+					if not (u.bus as Bus).puppet:
+						_mind(l, u, u.bus, at)
+					continue
+				u.t = fposmod(float(u.t0) + net.now(), l.lap)
+				if not net.led():
+					_show(l, u, at, jumped)
+			continue
 		var units: Array = l.units
 		var ideal := float(l.lap) / units.size()
 		for u: Dictionary in units:
@@ -259,14 +270,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _mind(l: Dictionary, u: Dictionary, b: Bus, at: Vector3) -> void:
-	if b.rider or b.guest:
+	if b.rider or b.guest or b.afar > 0.0:
 		if b.mode == TrafficCar.RAIL:
 			u.t = _clock_of(l, b)
 		return
 	if b.mode == TrafficCar.RAIL:
 		u.t = _clock_of(l, b)
 	var far := b.global_position.distance_to(at)
-	var hidden := far > 230.0 or not traffic.seen(b.global_position)
+	var hidden := (far > 230.0 or not traffic.seen(b.global_position)) and not traffic._watched(b.global_position, 140.0)
 	if far > LOST or hidden and (far > 280.0 or b.stuck > 25.0 and far > 50.0 or b.lost > 30.0 and far > 60.0):
 		retire(u)
 
@@ -284,6 +295,7 @@ func retire(u: Dictionary) -> void:
 	traffic.cars.erase(b)
 	(main.fleet as Fleet).extra.erase(b)
 	b.unit = {}
+	b.afar = 0.0
 	b.stow()
 
 
@@ -291,7 +303,7 @@ func _show(l: Dictionary, u: Dictionary, at: Vector3, jumped: bool) -> void:
 	var s := way_at(l, u.t)
 	var p: Vector3 = l.pts[clampi((l.at as PackedFloat32Array).bsearch(s), 0, (l.pts as PackedVector3Array).size() - 1)]
 	var d := p.distance_to(at)
-	if d > WIDE or _busy or not jumped and d < NEAR and (d < 60.0 or traffic.seen(p)) or jumped and d < 16.0:
+	if d > WIDE or _busy or not jumped and (d < NEAR and (d < 60.0 or traffic.seen(p)) or traffic._watched(p, 110.0)) or jumped and d < 16.0:
 		return
 	emerge(l, u, s)
 
@@ -407,15 +419,24 @@ func call_bus(p: Dictionary) -> void:
 	var i: int = pick[1]
 	_busy = true
 	main.hud.black_out(func() -> void:
-		var soon: Dictionary = {}
-		for u: Dictionary in l.units:
-			if u.bus != null and ((u.bus as Bus).guest or (u.bus as Bus).rider):
-				continue
-			if soon.is_empty() or fposmod(float(l.stops[i].time) - float(u.t), l.lap) < fposmod(float(l.stops[i].time) - float(soon.t), l.lap):
-				soon = u
-		_bring(l, soon, i)
+		if traffic.shared != null and traffic.shared.led():
+			traffic.shared.call_bus(pick[0], i)
+		else:
+			fetch(l, i)
 		_busy = false
 	, "Đợi xe %s…" % NAME[l.id].to_lower())
+
+
+## Chuyến gần nhất tới luôn trạm `i`.
+func fetch(l: Dictionary, i: int) -> void:
+	var soon: Dictionary = {}
+	for u: Dictionary in l.units:
+		if u.bus != null and ((u.bus as Bus).guest or (u.bus as Bus).rider or (u.bus as Bus).afar > 0.0):
+			continue
+		if soon.is_empty() or fposmod(float(l.stops[i].time) - float(u.t), l.lap) < fposmod(float(l.stops[i].time) - float(soon.t), l.lap):
+			soon = u
+	if not soon.is_empty():
+		_bring(l, soon, i)
 
 
 ## Đặt một chiếc ngay trước trạm `i`, dọn xe NPC đứng chỗ đó.
@@ -448,7 +469,7 @@ func _bring(l: Dictionary, u: Dictionary, i: int) -> Bus:
 
 ## Đang ngồi trên xe: tới luôn trạm `i`.
 func jump(r: BusRide, i: int) -> void:
-	if _busy:
+	if _busy or r.bus.puppet:
 		return
 	_busy = true
 	var l := r.bus.line

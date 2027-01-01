@@ -222,6 +222,8 @@ var straining := false # người đạp xe đang rút, tốn thể lực
 var _effort := 0.0 # 0 ngồi đạp, 1 nhổm khỏi yên đạp nước rút
 var hat_colour := Color("e6e6e2") # mũ bảo hiểm để sẵn trên gương phải (xe máy)
 var _spare: MeshInstance3D
+var remote := false # người chơi khác đang lái (scripts/net/cars.gd): máy này chỉ vẽ, không tính vật lý
+var horns := 0 # số lần đã bấm còi
 
 
 func launch(which: String, colour: Variant, at: Transform3D) -> void:
@@ -299,8 +301,8 @@ func say(text: String, seconds: float) -> void:
 
 
 func _asleep(on: bool) -> void:
-	set_physics_process(not on)
-	set_process(not on)
+	set_physics_process(not on and not remote)
+	set_process(not on and not remote)
 
 
 # ---------- lên, xuống xe ----------
@@ -317,7 +319,7 @@ func gap(p: Vector3) -> float:
 
 
 func board(p: Player) -> void:
-	if rider or state != PARKED or loose or sunk or ruined():
+	if remote or rider or state != PARKED or loose or sunk or ruined():
 		return
 	if fallen:
 		stand_up()
@@ -784,7 +786,7 @@ func _put_down() -> void:
 
 ## Bị vật khác hất: `dv` là vận tốc nhận thêm.
 func shove(dv: Vector3, at: Vector3) -> void:
-	if sunk:
+	if sunk or remote:
 		return
 	if not settled and not settle():
 		return
@@ -934,6 +936,8 @@ func _strike(at: Vector3, n: Vector3, other: Object, hit: KinematicCollision3D) 
 
 
 func blasted(way: Vector3, k: float) -> void:
+	if remote:
+		return
 	if not settled and not settle():
 		return
 	if damage == null:
@@ -1933,6 +1937,7 @@ func _follow_camera(delta: float) -> void:
 func honk() -> void:
 	if state == DRIVING and _played.get("horn", -9.0) < _clock - 0.3:
 		_played["horn"] = _clock
+		horns += 1
 		Sounds.play(spec.horn, "DongCo", 0.9)
 
 

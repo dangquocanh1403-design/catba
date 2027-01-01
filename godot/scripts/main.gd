@@ -36,6 +36,7 @@ var tung_thu: TungThu
 var tung_town: Neighbourhood
 var ben_beo: BenBeo
 var fleet: Fleet
+var crowd: Crowd # người đi dạo
 var traffic: Traffic # xe NPC chạy trong thành phố (scripts/traffic.gd)
 var beo_town: Neighbourhood
 var cai_vieng: CaiVieng
@@ -924,7 +925,7 @@ func _ready() -> void:
 
 	if not _args.has("no-traffic") and not _args.has("no-bus"):
 		BusStops.people() # khách đợi xe buýt
-	var crowd := Crowd.new() # sau mọi phần đã gọi Crowd.add()
+	crowd = Crowd.new() # sau mọi phần đã gọi Crowd.add()
 	crowd.name = "Crowd"
 	crowd.player = player
 	add_child(crowd)
@@ -1044,6 +1045,11 @@ func _ready() -> void:
 	if _args.has("check-objects"):
 		_check_objects()
 	print("Trang trí phố: %d ô tô, %d xe máy, %d biển quảng cáo" % [street.car_count, street.bike_count, street.board_count])
+	if (get_node("/root/Net") as NetNode).online(): # chơi mạng (scripts/net/), có địa chỉ trong may_chu.cfg
+		var link := NetClient.new()
+		link.name = "NetClient"
+		add_child(link)
+		link.start(self)
 	built = true
 	finished.emit()
 

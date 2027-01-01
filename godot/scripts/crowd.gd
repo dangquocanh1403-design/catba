@@ -30,6 +30,7 @@ const CROWDED := 9 # nhiều nhất bấy nhiêu người tách riêng cùng lú
 
 var player: Node3D
 var brawlers: Array[Brawler] = [] # người đang đánh nhau, bỏ chạy
+var shared: NetScene # chơi mạng: người đi dạo theo giờ chung, người tách riêng báo cho máy khác
 var fleet: Object # scripts/fleet.gd, main.gd gán; chưa có thì xe không tông được ai
 var fast: Array[Vehicle] = [] # xe đang lao nhanh có thể tông người, tính lại mỗi nhịp vật lý
 var _people: Array[Dictionary] = []
@@ -124,7 +125,14 @@ func build() -> void:
 			len_ += path[i].distance_to(path[i + 1])
 		_people.append({kind = q[0], path = path, len = len_, d = rng.randf() * len_, way = 1.0 if rng.randf() < 0.5 else -1.0, yaw = float(q[2]), pos = path[0],
 			scale = float(q[5]) * rng.randf_range(0.97, 1.03), color = q[4], pace = pace, phase = rng.randf(), rest = "noi" if q[3] else "dung",
-			walking = len_ > 0.5, speed = float(kind.speed) * pace, clips = kind.clips})
+			d0 = 0.0, lag = 0.0, walking = len_ > 0.5, speed = float(kind.speed) * pace, clips = kind.clips})
+	for p in _people:
+		p.d0 = p.d if p.way > 0.0 else 2.0 * p.len - p.d
+		var box_ := AABB(p.path[0], Vector3.ZERO)
+		for q: Vector3 in p.path:
+			box_ = box_.expand(q)
+		p.mid = box_.get_center()
+		p.reach = box_.size.length() * 0.5
 	_queue.clear()
 
 
@@ -197,6 +205,8 @@ func _find_near() -> void:
 	_last_eye = _eye()
 	_near.clear()
 	for i in _people.size():
+		if shared != null and _people[i].walking and not _people[i].has("solo") and (_people[i].mid as Vector3).distance_to(_last_eye) < 145.0 + float(_people[i].reach):
+			_walk(_people[i], 0.0)
 		if (_people[i].pos as Vector3).distance_squared_to(_last_eye) < 145.0 * 145.0:
 			_near.append(i)
 
@@ -249,7 +259,7 @@ func _room_for_one() -> bool:
 	var top := 12.0
 	for b in brawlers:
 		var d := b.global_position.distance_to(player.global_position) + (200.0 if b.standing() else 0.0)
-		if not b.who.has("car") and d > top + (200.0 if b.standing() else 0.0):
+		if not b.puppet and not b.who.has("car") and d > top + (200.0 if b.standing() else 0.0):
 			top = d
 			out = b
 	if out == null:
@@ -320,6 +330,7 @@ func _step(delta: float) -> void:
 			var gap: Vector3 = blocker - p.pos
 			if gap.length_squared() < PAUSE * PAUSE and gap.dot(ahead) > 0.0:
 				moving = false
+				p.lag += delta
 			else:
 				_walk(p, delta)
 		var by: Vehicle = p.get("beware") # xe NPC đang tới gần (scripts/traffic.gd)
@@ -360,6 +371,8 @@ func _step(delta: float) -> void:
 func _solo(p: Dictionary) -> Brawler:
 	var b := Brawler.new()
 	p["solo"] = true
+	if shared != null:
+		p["left_at"] = shared.now()
 	add_child(b)
 	b.setup(self, p, player as Player)
 	b.global_position = p.pos + p.get("dodge", Vector3.ZERO) + Vector3.UP * 0.03
@@ -409,7 +422,10 @@ func may_attack(who: Brawler) -> bool:
 
 
 func rejoin(b: Brawler) -> void:
-	if b.who.has("car"): # tài xế xe NPC về tới xe
+	if b.who.has("left_at"): # chơi mạng: nhập lại chỗ vừa rời, rồi đi nhanh hơn cho kịp giờ chung
+		b.who["lag"] = float(b.who.get("lag", 0.0)) + (shared.now() - float(b.who.left_at) if shared != null else 0.0)
+		b.who.erase("left_at")
+	if b.who.has("car") and not b.puppet: # tài xế xe NPC về tới xe
 		(b.who.car as TrafficCar).back(b)
 	b.who.erase("solo")
 	brawlers.erase(b)
@@ -422,7 +438,13 @@ func floor_at(p: Vector3) -> float:
 
 
 func _walk(p: Dictionary, delta: float) -> void:
-	p.d += p.way * p.speed * p.scale * delta
+	if shared != null:
+		p.lag = maxf(p.lag - delta * 0.4, 0.0)
+		var go := fposmod(p.d0 + p.speed * p.scale * (shared.now() - p.lag), 2.0 * p.len)
+		p.way = 1.0 if go <= p.len else -1.0
+		p.d = go if go <= p.len else 2.0 * p.len - go
+	else:
+		p.d += p.way * p.speed * p.scale * delta
 	if p.d > p.len or p.d < 0.0:
 		p.d = clampf(p.d, 0.0, p.len)
 		p.way = -p.way
@@ -433,6 +455,6 @@ func _walk(p: Dictionary, delta: float) -> void:
 		if left <= seg or k == path.size() - 2:
 			p.pos = path[k].lerp(path[k + 1], clampf(left / maxf(seg, 0.001), 0.0, 1.0))
 			var dir: Vector3 = (path[k + 1] - path[k]) * p.way
-			p.yaw = lerp_angle(p.yaw, atan2(-dir.x, -dir.z), minf(1.0, delta * 3.5))
+			p.yaw = lerp_angle(p.yaw, atan2(-dir.x, -dir.z), minf(1.0, delta * 3.5) if delta > 0.0 else 1.0)
 			return
 		left -= seg

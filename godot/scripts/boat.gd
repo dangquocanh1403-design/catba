@@ -15,6 +15,7 @@ const KINDS := {
 var key := "mui_xanh"
 var terrain: IslandTerrain
 var rider: Player
+var remote := false # người chơi khác đang lái (scripts/net/boats.gd)
 var speed := 0.0 # m/s dọc thân
 var home := Transform3D.IDENTITY
 var foam: Texture2D
@@ -228,6 +229,10 @@ func _seat() -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	if remote:
+		_sway(delta, 1.0 if speed > 1.0 else 0.0, -_rudder * float(_k.turn) * clampf(absf(speed) / 3.5, 0.0, 1.0))
+		_foam(delta)
+		return
 	var gas := 0.0
 	var helm := 0.0
 	if rider and not rider.busy:

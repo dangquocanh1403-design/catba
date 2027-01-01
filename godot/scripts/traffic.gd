@@ -46,6 +46,7 @@ var _engines: Array[AudioStreamPlayer3D] = []
 var _horns: Array[AudioStreamPlayer3D] = []
 var _rng := RandomNumberGenerator.new()
 var night := false
+var shared: NetScene # chơi mạng: người khác dẫn thì máy này chỉ vẽ theo
 var bus_grid := {} # như _grid, cho các tuyến xe buýt (scripts/bus_lines.gd)
 
 
@@ -190,6 +191,12 @@ func _look_round() -> void:
 		_person(player, player.velocity)
 	for b in crowd.brawlers:
 		_person(b, Vector3.ZERO)
+	if shared != null:
+		for p: NetPerson in shared.others():
+			if p.standing():
+				_person(p, p.velocity)
+		for v: Vehicle in shared.net.client.cars.ghosts():
+			_thing(v)
 
 
 func _thing(v: Vehicle) -> void:
@@ -281,17 +288,24 @@ func _spots(at: Vector3) -> PackedInt32Array:
 	return out
 
 
+## Người chơi khác ở gần hơn `reach`.
+func _watched(p: Vector3, reach: float) -> bool:
+	return shared != null and shared.others().any(func(o: NetPerson) -> bool: return o.global_position.distance_to(p) < reach)
+
+
 func _keep() -> void:
 	var at := eye()
 	for c: TrafficCar in cars.duplicate():
-		if c.rider or c is Bus: # xe buýt do bus_lines.gd lo
+		if c.rider or c is Bus or c.puppet: # xe buýt do bus_lines.gd lo
 			continue
 		var far := c.global_position.distance_to(at)
-		var hidden := far > 190.0 or not seen(c.global_position)
+		var hidden := (far > 190.0 or not seen(c.global_position)) and not _watched(c.global_position, 120.0)
 		if far > LOST or hidden and (far > 220.0 or c.stuck > 20.0 and far > 40.0 or c.lost > 25.0 and far > 60.0):
 			_stow(c)
 	var jumped := _last.distance_to(at) > 200.0 # vừa vào game hoặc vừa dịch chuyển: cho xe hiện sẵn cả ở gần
 	_last = at
+	if shared != null and shared.led():
+		return
 	var spots := _spots(at)
 	var km := spots.size() * 0.01
 	var goal := int(ceilf(COUNT[clampi(main.quality_level, 0, 2)] * (NIGHT if night else 1.0) * clampf(km / FULL_KM, 0.0, 1.0)))
@@ -304,7 +318,7 @@ func _keep() -> void:
 		var i: int = int(segs[k].at) + pick % 4096
 		var p := pts[i]
 		var d := p.distance_to(at)
-		if d > WIDE or d < (22.0 if jumped else NEAR) or not jumped and d < 175.0 and seen(p):
+		if d > WIDE or d < (22.0 if jumped else NEAR) or not jumped and (d < 175.0 and seen(p) or _watched(p, 110.0)):
 			continue
 		var c := _idle(int(segs[k].ok))
 		if c == null or not free_at(p, 14.0 + float(c.spec.half.z)):
@@ -318,7 +332,7 @@ func _idle(ok: int) -> TrafficCar:
 	var from := _rng.randi() % fleet.size()
 	for n in fleet.size():
 		var c := fleet[(from + n) % fleet.size()]
-		if not c in cars and c.need() & ok:
+		if not c in cars and c.need() & ok and not (shared != null and shared.lent(c)):
 			return c
 	return null
 
@@ -330,6 +344,8 @@ func free_at(p: Vector3, gap: float) -> bool:
 	for v: Vehicle in main.fleet.cars:
 		if v.global_position.distance_to(p) < gap * 0.6:
 			return false
+	if shared != null and shared.net.client.cars.ghosts().any(func(v: Vehicle) -> bool: return v.global_position.distance_to(p) < gap):
+		return false
 	return true
 
 

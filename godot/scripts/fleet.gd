@@ -12,6 +12,7 @@ const REPAIR := 3.0 # giây đứng yên
 
 var cars: Array[Vehicle] = []
 var extra: Array[Vehicle] = [] # xe NPC đang ở ngoài đường (scripts/traffic.gd)
+var shared: Node # NetCars khi đang ở thế giới chung: máy chủ lo việc trả xe về chỗ cũ
 var main: Node
 var player: Player
 var garages: Array[Vector3] = [] # hai cây xăng nhận sửa xe, main.gd điền
@@ -85,8 +86,8 @@ func _service(v: Vehicle, delta: float) -> void:
 func _run_over() -> void:
 	if not main.walking or player.riding != null or player.fallen():
 		return
-	for c: Vehicle in cars + extra:
-		if not c.is_physics_processing():
+	for c: Vehicle in cars + extra + (shared.ghosts() if shared else []):
+		if not c.is_physics_processing() and not c.remote:
 			continue
 		var v := c.planar()
 		if v.length() < 4.5 or c.gap(player.global_position) > 0.45:
@@ -122,7 +123,7 @@ func nearest() -> Vehicle:
 			continue
 		if v is TrafficCar and not (v as TrafficCar).open(): # đang có người lái
 			continue
-		if v.sunk or v.loose or v.ruined():
+		if v.sunk or v.loose or v.ruined() or v.rider != null or not v.visible or v.has_meta("hong"):
 			continue
 		var g := v.gap(player.global_position)
 		if g < far:
@@ -153,6 +154,10 @@ func toggle() -> bool:
 func hitch() -> Vehicle:
 	if player.riding != null or player.swimming or player.fallen():
 		return null
+	if shared:
+		var friend: Vehicle = shared.lift(player)
+		if friend != null:
+			return friend
 	for v: Vehicle in extra:
 		var c := v as TrafficCar
 		if c and not c is Bus and c.mode == TrafficCar.RAIL and c.speed < 0.6 and c._aboard() and c.global_position.distance_squared_to(player.global_position) < 60.0 and c.gap(player.global_position) < 1.8 and c.free_seat() >= 0:
@@ -231,13 +236,15 @@ func _process(delta: float) -> void:
 			continue
 		var far := c.global_position.distance_to(at)
 		if c.ruined() or c.sunk or c.damage != null and c.damage.engine <= VehicleDamage.DEAD and not c.damage.burning:
+			if shared:
+				continue
 			c.wrecked += 0.4
 			if c.wrecked > WRECK_TIME and far > 60.0 and c.home.origin.distance_to(at) > 60.0:
 				c.go_home()
 			continue
 		if far < 280.0 and not c.settled:
 			c.settle()
-		if c.global_position.distance_to(c.home.origin) > 25.0 and far > LOST and c.home.origin.distance_to(at) > 60.0:
+		if shared == null and c.global_position.distance_to(c.home.origin) > 25.0 and far > LOST and c.home.origin.distance_to(at) > 60.0:
 			c.away += 0.4
 			if c.away > LOST_TIME:
 				c.go_home()

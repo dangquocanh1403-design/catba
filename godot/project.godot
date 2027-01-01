@@ -23,6 +23,7 @@ driver/enable_input=true
 [autoload]
 
 Geo="*res://scripts/geo.gd"
+Net="*res://scripts/net/net.gd"
 
 [display]
 

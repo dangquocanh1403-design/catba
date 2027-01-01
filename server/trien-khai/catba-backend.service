@@ -1,0 +1,21 @@
+[Unit]
+Description=CAT BA LIFE RP - Backend (tai khoan, nhan vat)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=catba
+Group=catba
+WorkingDirectory=/opt/catba
+Environment=CATBA_DATA=/var/lib/catba CATBA_TRUST_PROXY=1
+ExecStart=/opt/catba/bin/node --no-warnings server/backend/may-chu.mjs
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/catba
+
+[Install]
+WantedBy=multi-user.target

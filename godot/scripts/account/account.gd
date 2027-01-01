@@ -21,6 +21,7 @@ static var back := false # vừa đăng xuất từ trong game: intro bỏ qua l
 static var old_base := "user://" # thử nghiệm đổi chỗ dữ liệu cũ
 static var session_file := SESSION
 static var remote := Callable() # máy chủ tài khoản; để trống là dùng sổ trên máy này
+static var ruled := "" # quyền máy chủ game báo lúc vào thế giới chung, thắng mọi quyền khác
 static var _token := ""
 
 
@@ -30,7 +31,7 @@ static func on() -> bool:
 
 ## Quyền quản trị: bay, đến nhanh, tua giờ, đi taxi tới nơi luôn, tiền vô hạn. Chưa đăng nhập (bài kiểm, chụp ảnh) thì có đủ trừ tiền vô hạn.
 static func power() -> bool:
-	return id == "" or role == AccountStore.ADMIN
+	return ruled == AccountStore.ADMIN if ruled != "" else id == "" or role == AccountStore.ADMIN
 
 
 static func path(what: String) -> String:
@@ -66,6 +67,7 @@ static func logout() -> void:
 	var was := [id, _token]
 	id = ""
 	role = ""
+	ruled = ""
 	_token = ""
 	CharStore.file = CharStore.FILE
 	_forget()

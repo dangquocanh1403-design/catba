@@ -1,0 +1,10 @@
+[Unit]
+Description=CAT BA LIFE RP - sao luu co so du lieu
+
+[Service]
+Type=oneshot
+User=catba
+Group=catba
+WorkingDirectory=/opt/catba
+Environment=CATBA_DATA=/var/lib/catba
+ExecStart=/opt/catba/bin/node --no-warnings server/trien-khai/sao-luu.mjs
