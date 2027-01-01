@@ -46,7 +46,7 @@ static func item(key: String, id: String) -> Dictionary:
 
 static func fresh(gender := "nam") -> Dictionary:
 	return {
-		"version": VERSION, "gender": gender,
+		"version": VERSION, "gender": gender, "name": "", # name: tên hiển thị, hỏi qua CharStore.display_name()
 		"face_preset": "", "face": {}, "body": {}, "gym": {}, # gym: cơ tập được ở Quốc Fitness (CharMuscle)
 		"skin_color": "d8a883", "eye_color": "4a2a16",
 		"brow": "may_01" if gender == "nam" else "may_06", "brow_color": "",

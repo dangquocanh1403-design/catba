@@ -38,7 +38,7 @@ var bank := 0
 var account := "" # số tài khoản
 var log_: Array = [] # mới nhất đứng đầu
 var last_gift := "" # ngày đã nhận tiền sinh hoạt
-var path := "user://vi_tien.json"
+var path := Account.path("vi_tien.json")
 var _count := 0 # số thứ tự giao dịch
 var _dirty := false
 

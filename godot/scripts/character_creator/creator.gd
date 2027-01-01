@@ -6,7 +6,7 @@ extends CanvasLayer
 
 signal done(look: Dictionary)
 
-const STEPS := [["gioi", "Giới tính"], ["mat", "Khuôn mặt"], ["toc", "Tóc và râu"], ["dang", "Dáng người"], ["xam", "Hình xăm"], ["phu_kien", "Phụ kiện"], ["quan_ao", "Quần áo"]]
+const STEPS := [["gioi", "Tên, giới tính"], ["mat", "Khuôn mặt"], ["toc", "Tóc và râu"], ["dang", "Dáng người"], ["xam", "Hình xăm"], ["phu_kien", "Phụ kiện"], ["quan_ao", "Quần áo"]]
 const CLIPS := [["dung", "Đứng"], ["di", "Đi"], ["chay_cham", "Chạy"], ["chay", "Chạy nhanh"], ["nhay", "Nhảy"], ["xoay", "Xoay người"], ["ngoi_ghe", "Ngồi"], ["ngoi", "Ngồi xổm"]]
 const TEAL := Color("7feadf")
 const INK := Color("eef1f7")
@@ -366,7 +366,7 @@ func set_gender(g: String) -> void:
 		return
 	remember()
 	var fresh := CharLook.fresh(g)
-	for k: String in ["skin_color", "eye_color", "hair_color", "body"] + (["tattoos"] if mode == "nguoi" else []): # giữ lại những gì hợp với cả hai
+	for k: String in ["name", "skin_color", "eye_color", "hair_color", "body"] + (["tattoos"] if mode == "nguoi" else []): # giữ lại những gì hợp với cả hai
 		fresh[k] = look[k]
 	look = CharStore.clean(fresh)
 	touched()
@@ -392,12 +392,15 @@ func reset() -> void:
 		"dang": ["body"], "xam": ["tattoos"], "phu_kien": ["accessories"], "quan_ao": ["clothing"]}.get(steps[step][0], fresh.keys())
 	for k: String in keys:
 		look[k] = _copy(_from[k]) if is_shop() else fresh[k]
+	look["name"] = was.name
 	_hold_shop_things(was)
 	touched()
 	panel.refresh()
 
 
 func confirm() -> void:
+	if mode in ["", "nguoi"] and CharStore.tidy_name(look.name) == "":
+		look["name"] = CharStore.display_name(look)
 	look = CharStore.clean(look)
 	if is_shop():
 		var cost := StylePrice.total(bill())

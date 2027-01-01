@@ -7,6 +7,8 @@ const FILE := "user://characters.json"
 const LOCAL := "local"
 const MAX_INK := 24
 const MAX_CLOSET := 400
+const NAME_MIN := 2
+const NAME_MAX := 20
 
 static var file := FILE # thử nghiệm đổi sang tệp khác
 
@@ -90,6 +92,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 			var v := _num(d.get(n), 0.0, -1.0, 1.0)
 			if v != 0.0:
 				out[k][n] = v
+	out.name = tidy_name(str(raw.get("name", "")))
 	out.gym = CharMuscle.clean(raw.get("gym"))
 	for k in ["skin_color", "eye_color", "hair_color", "hair_tip", "brow_color", "beard_color", "lips"]:
 		out[k] = _colour(raw.get(k), out[k], k in ["hair_tip", "brow_color", "beard_color", "lips"])
@@ -107,6 +110,38 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if t is Dictionary and out.tattoos.size() < MAX_INK and not CharLook.item("hinh_xam", str(t.get("id", ""))).is_empty() and not CharLook.item("vung_xam", str(t.get("zone", ""))).is_empty():
 				out.tattoos.append({"zone": str(t.zone), "id": str(t.id), "size": _num(t.get("size"), 1.0, 0.5, 2.0), "x": _num(t.get("x"), 0.0, -0.6, 0.6), "y": _num(t.get("y"), 0.0, -0.3, 0.3), "turn": _num(t.get("turn"), 0.0, -180.0, 180.0)})
 	return out
+
+
+## Tên mọi người nhìn thấy (chat, danh bạ...). Chưa đặt thì dùng tên tài khoản.
+static func display_name(look: Dictionary) -> String:
+	var own := tidy_name(str(look.get("name", "")))
+	return own if own != "" else Account.name if Account.on() else "Người chơi"
+
+
+## Lỗi của tên hiển thị, "" là dùng được. Để trống cũng được.
+static func name_error(text: String) -> String:
+	var t := _one_space(text)
+	if t == "":
+		return ""
+	if t.length() < NAME_MIN or t.length() > NAME_MAX:
+		return "Tên hiển thị dài từ %d đến %d ký tự." % [NAME_MIN, NAME_MAX]
+	for c in t:
+		if not _name_char(c):
+			return "Tên hiển thị chỉ dùng chữ, số, dấu cách và _ - ."
+	return ""
+
+
+static func tidy_name(text: String) -> String:
+	return _one_space(text) if name_error(text) == "" else ""
+
+
+static func _one_space(text: String) -> String:
+	return " ".join(text.strip_edges().split(" ", false))
+
+
+static func _name_char(c: String) -> bool:
+	var u := c.unicode_at(0)
+	return c in " _-." or u >= 48 and u <= 57 or c.to_lower() != c.to_upper() or u >= 0x300 and u <= 0x36f # dấu tiếng Việt gõ rời
 
 
 static func _worn(d: Dictionary, groups: String, key: String) -> Dictionary:

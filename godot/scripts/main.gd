@@ -1297,6 +1297,7 @@ func _make_hud(layers: Dictionary) -> void:
 	settings_panel.changed.connect(_setting_changed)
 	settings_panel.quality_picked.connect(set_quality)
 	settings_panel.quit_asked.connect(func() -> void: get_tree().quit())
+	settings_panel.leave_asked.connect(_log_out)
 	settings_panel.person_asked.connect(func() -> void:
 		hud.close_modal()
 		edit_person())
@@ -1318,6 +1319,15 @@ var sounds: Sounds
 func open_settings() -> void:
 	settings_panel.quality = quality_level
 	hud.open_modal(settings_panel)
+
+
+## Đăng xuất giữa lúc chơi: lưu hết, gỡ map rồi về màn hình đăng nhập.
+func _log_out() -> void:
+	propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST) # ai đang giữ dữ liệu dở thì ghi, như lúc đóng cửa sổ
+	await get_tree().process_frame
+	await Account.logout()
+	Account.back = true
+	get_tree().change_scene_to_file("res://scenes/intro.tscn")
 
 
 ## Mở màn hình tạo nhân vật (scripts/character_creator). `first`: chưa có nhân vật nào, phải tạo rồi mới vào game.
