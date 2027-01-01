@@ -46,6 +46,8 @@ func _swim(a: Vector2, b: Vector2, shots := "") -> Array:
 		await physics_frame
 	if not _p.swimming:
 		return ["bỏ qua", "điểm xuất phát không phải nước"]
+	if XanhAxis.quay_cap(a) != INF or not root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_p.global_position + Vector3.UP * 1.8, _p.global_position + Vector3.UP * 9.0, 1)).is_empty():
+		return ["bỏ qua", "dưới gầm cầu, gầm bến"]
 	_keys(["move_forward"])
 	var seen := false
 	for i in 360:
@@ -77,6 +79,16 @@ func _swim(a: Vector2, b: Vector2, shots := "") -> Array:
 	return ["trèo lên" if ok else "HỎNG", "đứng ở %s" % _p.global_position.snappedf(0.1)]
 
 
+## Độ cao (so với mặt nước) của thứ trên cùng ở vài khoảng cách trước mặt, kèm tên vật.
+func _why(d: Vector2) -> String:
+	var t := PackedStringArray()
+	for far: float in [0.55, 0.95, 1.45]:
+		var at := _p.global_position + Vector3(d.x, 0, d.y) * far
+		var hit := root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 9.0, at, 1, [_p.get_rid()]))
+		t.append("-" if hit.is_empty() else "%.2f m %s (n %.2f)" % [hit.position.y + 0.25, hit.collider.get_parent().name, hit.normal.y])
+	return ", ".join(t)
+
+
 func _shot(n: String) -> void:
 	if _out == "":
 		return
@@ -98,9 +110,21 @@ func _run() -> void:
 		print("LƯỚI ", n, " ", mi.mesh.surface_get_array_len(0), " ", box.position, " ", box.end)
 	print("Lưới lệch solids.json: ", _m.find_children("*", "Solids", true, false).map(func(s: Node) -> Variant: return s.stale))
 	if _out != "":
+		if _out.ends_with("2"):
+			await _swim(Vector2(176, 379.5), Vector2(170, 378), "ke")
+			var cam := Camera3D.new()
+			root.add_child(cam)
+			cam.look_at_from_position(Vector3(178, 11, 378), Vector3(162, 1.5, 381))
+			cam.make_current()
+			_p.set_physics_process(false)
+			_p.set_process(false)
+			await _shot("bon_1")
+			cam.look_at_from_position(Vector3(190, 12, 428), Vector3(190, 1.5, 412))
+			await _shot("bon_2")
+			quit()
+			return
 		await _swim(Vector2(184, 394.5), Vector2(177, 399), "mui")
 		await _swim(Vector2(186, 399), Vector2(183.2, 403.8), "ben")
-		await _swim(Vector2(182, 381), Vector2(170, 378), "ke")
 		quit()
 		return
 	var spots := [
@@ -135,7 +159,7 @@ func _run() -> void:
 			var r: Array = await _swim(Vector2(st.x, -st.y), Vector2(m.x, -m.y))
 			tally[r[0]] = int(tally.get(r[0], 0)) + 1
 			if r[0] in ["HỎNG", "không lên được"]:
-				print("  kè (%.1f, %.1f) %s" % [m.x, -m.y, r])
+				print("  kè (%.1f, %.1f) %s; trước mặt: %s" % [m.x, -m.y, r, _why(Vector2(m.x - st.x, st.y - m.y).normalized())])
 	print("Kè quanh kênh: ", tally)
 	_bad += int(tally.get("HỎNG", 0)) + int(tally.get("không lên được", 0))
 	print("%d lỗi" % _bad)

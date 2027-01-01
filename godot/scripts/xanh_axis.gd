@@ -452,7 +452,7 @@ static func quay_cap(p: Vector2) -> float:
 	var a := fposmod(rad_to_deg(atan2(-v.y, v.x)), 360.0)
 	if a < float(d.jetty.a0) or a > float(d.jetty.a1) or v.length() > 26.4 or v.length() < 17.2:
 		return INF
-	return 0.5 if v.length() < 21.9 else 1.6
+	return 0.5 if v.length() < 21.9 else (1.6 if v.length() < 22.75 else 2.05)
 
 
 func _jetty() -> void:
@@ -482,6 +482,7 @@ func _jetty() -> void:
 		o = -o if o.dot(_dir((a0 + a1) * 0.5) - d) > 0.0 else o
 		for f: float in [1.0, -1.0]: # tường đầu bậc, thấy từ cả hai phía
 			_quad("concrete", _v(c + d * 17.2, JETTY_FOOT), _v(c + d * 22.7, JETTY_FOOT), _v(c + d * 22.7, y), _v(c + d * 17.2, deck), Vector3(o.x, 0, o.y) * f, Color("8c8276"))
+			_quad("concrete", _v(c + d * 22.7, JETTY_FOOT), _v(c + d * 26.4, JETTY_FOOT), _v(c + d * 26.4, y), _v(c + d * 22.7, y), Vector3(o.x, 0, o.y) * f, Color("8c8276")) # bịt khe giữa bến và kè
 		_solid(_v(c + d * 17.2, -1.6), _v(c + d * 26.4, -1.6), _v(c + d * 26.4, y + 0.9), _v(c + d * 17.2, deck + 0.9))
 	# Lan can gỗ quanh mũi tròn phía mặt nước (trang trí, an toàn cho người chơi).
 	var inward := (tip - c).normalized()

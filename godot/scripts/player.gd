@@ -36,7 +36,7 @@ const TALL := 1.735 # m: đúng bằng người (1,73 m), để lọt cửa th�
 const SLIM := 0.15 # m: nghiêng người lách qua khe hẹp giữa hai nhà, hai vách đá
 const RESCUE := 2.5 # giây nghiêng người mà vẫn không nhích được thì trở về chỗ đứng thoáng gần nhất
 const CLIMB := Vector2(0.5, 2.05) # m: bậc, tường thấp trong khoảng này thì bám lên được (Space)
-const HAUL := Vector2(0.5, 3.75) # m tính từ chân lúc đang bơi (chân ở dưới mặt nước 0,9 m): kè, bến, mạn thuyền cao tới khoảng 2,8 m trên mặt nước thì trèo lên được
+const HAUL := 5.4 # m tính từ chân lúc ở dưới nước (chân thấp hơn mặt nước 0,9 m): kè kênh cao nhất 4,3 m trên mặt nước vẫn trèo lên được, không bị kẹt dưới kênh
 const WALL := 7.0 # m/s: chạy hết tốc lực đâm thẳng vào tường thì khựng một nhịp, không ngã
 
 var sea_level := -0.25
@@ -345,21 +345,26 @@ func _ledge(ahead: Vector3) -> Vector3:
 	if not test_move(global_transform.translated(Vector3.UP * 0.25), dir * 0.45):
 		return Vector3.INF
 	var space := get_world_3d().direct_space_state
-	var span := HAUL if _soaked else CLIMB
-	for far: float in ([0.55, 0.75, 0.95, 1.2, 1.45] if _soaked else [0.55, 0.75, 0.95]):
-		var top := global_position + dir * far
-		var q := PhysicsRayQueryParameters3D.create(top + Vector3.UP * (span.y + 0.25), top + Vector3.UP * span.x, 1, [get_rid()])
-		var hit := space.intersect_ray(q)
-		if hit.is_empty() or (hit.normal as Vector3).y < 0.75:
-			continue
-		var rise := (hit.position as Vector3).y - global_position.y
-		if rise < span.x or rise > span.y:
-			continue
-		if test_move(global_transform, Vector3.UP * (rise + 0.08)):
-			return Vector3.INF
-		var spot := Vector3(top.x, global_position.y + rise + 0.03, top.z)
-		if not test_move(Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.05), Vector3.ZERO):
-			return spot
+	var fars: Array[float] = [0.55, 0.75, 0.95]
+	var tops: Array[float] = [CLIMB.y]
+	if _soaked:
+		fars.append_array([1.2, 1.45])
+		tops.append_array([3.1, HAUL]) # dò từ thấp lên để mái che phía trên không chắn mất mép bến
+	for high: float in tops:
+		for far: float in fars:
+			var top := global_position + dir * far
+			var q := PhysicsRayQueryParameters3D.create(top + Vector3.UP * (high + 0.25), top + Vector3.UP * CLIMB.x, 1, [get_rid()])
+			var hit := space.intersect_ray(q)
+			if hit.is_empty() or (hit.normal as Vector3).y < 0.75:
+				continue
+			var rise := (hit.position as Vector3).y - global_position.y
+			if rise < CLIMB.x or rise > high:
+				continue
+			if test_move(global_transform, Vector3.UP * (rise + 0.08)):
+				return Vector3.INF
+			var spot := Vector3(top.x, global_position.y + rise + 0.03, top.z)
+			if not test_move(Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.05), Vector3.ZERO):
+				return spot
 	return Vector3.INF
 
 
@@ -404,10 +409,11 @@ func _climb_on(delta: float) -> void:
 	global_position = Vector3(lerpf(a.x, b.x, on), lerpf(a.y, b.y + float(_rise.over), up) - float(_rise.over) * smoothstep(0.86, 1.0, t), lerpf(a.z, b.z, on))
 	# Tay đặt lên mép cho tới khi người qua khỏi mép.
 	var sk := _grip.get_skeleton()
-	_grip.frame = sk.global_transform.affine_inverse() * Transform3D(Basis.looking_at(_rise.dir), Vector3(a.x, b.y, a.z) + (_rise.dir as Vector3) * 0.42)
-	_grip.hands = [Vector3(0.24, 0.0, 0.0), Vector3(-0.24, 0.0, 0.0)]
+	_grip.frame = sk.global_transform.affine_inverse() * Transform3D(Basis.looking_at(_rise.dir), Vector3(a.x, minf(b.y, global_position.y + 1.85), a.z) + (_rise.dir as Vector3) * 0.42)
+	# Kè cao quá tầm với: hai tay thay nhau bám lên mặt tường cho tới khi nắm được mép.
+	var pull := sin(global_position.y * 4.5) * 0.2 * smoothstep(1.85, 2.15, b.y - global_position.y)
+	_grip.hands = [Vector3(0.24, pull, 0.0), Vector3(-0.24, -pull, 0.0)]
 	var w := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.72, 0.92, t))
-	w *= smoothstep(2.35, 1.95, b.y - global_position.y) # mép còn cao quá tầm tay thì chưa với tới
 	_grip.w_hands = [w, w]
 	_grip.w_feet = [0.005, 0.005]
 	if t > 0.6:
