@@ -90,6 +90,14 @@ const TURN_FAST := 0.85 # từ 105 km/h: cua thoải hơn cho khỏi chòng chà
 const YAW_CAR := 13.0 # thân xe xoay theo tay lái nhanh chừng nào; xe nặng chậm hơn (_yaw_ease)
 const YAW_BIKE := 14.0
 const PEDAL := 3.0 # mỗi giây: ga vào dần
+# Phanh (v110): lực vào dần, nhả dần, sắp dừng thì nhẹ tay. Tỉ lệ nhân với "brake" của từng xe.
+const BRAKE_FOOT := 0.6 # phím lùi: phanh thường, ô tô con khoảng 7 m/s²
+const BRAKE_HARD := 0.8 # phím phanh gấp: khoảng 9,6 m/s²
+const BRAKE_IN := 2.6 # mỗi giây: lực phanh thường vào dần (1 / số này là số giây tới hết lực)
+const BRAKE_IN_HARD := 4.5
+const BRAKE_OUT := 4.0 # mỗi giây: nhả phanh
+const BRAKE_SOFT := 14.0 # làm tròn hai đầu đường lực phanh: nhỏ hơn thì êm hơn, trễ hơn
+const BRAKE_END := Vector2(1.0, 2.6) # sắp dừng: lực hãm không quá x + y * tốc độ (m/s²), nhỏ hơn thì dừng êm hơn, dài hơn
 const CAM_TURN := 3.6 # camera quay theo xe; nhỏ thì thấy hông xe nhiều hơn lúc cua
 const STRIDE := 0.42 # m: chạy nhanh thì chia bước tính để bánh dò mặt đường dày như lúc chạy chậm
 const REACH := 2.4 # m: đứng cách thân xe chừng này thì lên được
@@ -148,7 +156,9 @@ var _helm := 0.0 # tay lái đã làm mượt -1..1
 var _helm_v := 0.0
 var _hands := 0.0 # tay lái trước khi làm mềm hai đầu
 var _pedal := 0.0 # ga, phanh chân đã làm mượt -1..1
-var _press := 0.0 # lực phanh Space vào dần 0..1
+var _press := 0.0 # chân phanh 0..1, vào dần, nhả dần
+var _hard_foot := 0.0 # 0: lực phanh thường, 1: lực phanh gấp; đổi dần khi chuyển phím
+var _bite := 0.0 # lực phanh thật 0..1, đi theo _press đã làm tròn
 var _cam_yaw := INF
 var _spin := 0.0 # rad/s quay thân
 var _pitch := 0.0
@@ -1224,14 +1234,30 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 		gas = 0.0
 	if _pedal * gas < 0.0: # đổi từ ga sang phanh: nhả hẳn rồi mới đạp
 		_pedal = 0.0
-	_pedal = move_toward(_pedal, gas, delta * (PEDAL if absf(gas) > absf(_pedal) and gas * speed >= 0.0 else 6.0))
+	var coast := (0.9 + absf(speed) * 0.06) * (1.0 if not pedalled() else 0.45)
+	var want := 1.0 if hold else (absf(gas) if gas * speed < 0.0 and absf(speed) >= 0.2 else 0.0)
+	var hard := hold and hand
+	if want > _press:
+		_press = move_toward(_press, want, delta * (BRAKE_IN_HARD if hard else BRAKE_IN))
+	else: # vào ga lại thì nhả hẳn phanh cho xe bốc ngay
+		_press = move_toward(_press, want, delta * (BRAKE_OUT if gas * speed <= 0.0 else 12.0))
+	_bite = lerpf(_bite, _press, 1.0 - exp(-delta * BRAKE_SOFT))
+	if want == 0.0 and _bite < 0.005:
+		_bite = 0.0
+	_hard_foot = move_toward(_hard_foot, 1.0 if hard else 0.0, delta * 4.0)
+	_pedal = move_toward(_pedal, gas, delta * (PEDAL if absf(gas) > absf(_pedal) and gas * speed >= 0.0 else (1.5 if gas * speed < 0.0 and absf(speed) < 0.2 else 6.0)))
+	if want > 0.0 and not hold: # còn đang phanh chân: giữ sẵn chút ga, dừng xong mới lùi (hay tiến) từ từ
+		_pedal = clampf(_pedal, -0.3, 0.3)
 	gas = _pedal
-	_press = move_toward(_press, 1.0, delta * 5.0) if hold else 0.3
-	# Sắp dừng hẳn thì nhả bớt phanh, xe đứng lại êm chứ không khựng.
-	var soft := lerpf(0.4, 1.0, clampf(absf(speed) / 2.5, 0.0, 1.0))
 	_rear = move_toward(_rear, 1.0 if hand and absf(speed) > 5.0 and absf(helm) > 0.15 else (0.55 if absf(slip) > 3.5 else 0.0), delta * (5.0 if hand else 1.8))
-	if hold:
-		speed = move_toward(speed, 0.0, float(spec.brake) * (0.35 if state == PARKED else lerpf(1.0, 0.42, _rear if hand else 0.0)) * _press * soft * delta)
+	# Sắp dừng hẳn thì nhẹ phanh dần, xe đứng lại êm chứ không khựng.
+	var force := float(spec.brake) * (1.0 if pedalled() else lerpf(BRAKE_FOOT, BRAKE_HARD, _hard_foot)) * lerpf(1.0, 0.42, _rear if hand else 0.0)
+	force = minf(force * _bite, BRAKE_END.x + BRAKE_END.y * absf(speed))
+	if hold and state == PARKED:
+		speed = move_toward(speed, 0.0, float(spec.brake) * 0.35 * lerpf(0.4, 1.0, clampf(absf(speed) / 2.5, 0.0, 1.0)) * delta)
+		braking = true
+	elif hold:
+		speed = move_toward(speed, 0.0, maxf(force, coast) * delta)
 		braking = true
 	elif gas > 0.0 and speed > -0.2:
 		if speed < top:
@@ -1239,12 +1265,12 @@ func drive(delta: float, gas: float, helm: float, rush := false, hold := false) 
 		else:
 			speed = move_toward(speed, top, (2.2 if not pedalled() else 0.7) * delta)
 	elif gas < 0.0 and speed < 0.2:
-		speed = move_toward(speed, gas * float(spec.back), float(spec.push) * 0.7 * delta)
+		speed = move_toward(speed, signf(gas) * float(spec.back), maxf(float(spec.push) * 0.7 * absf(gas), force if speed > 0.0 else 0.0) * delta)
 	elif gas != 0.0: # bấm ngược chiều đang chạy: phanh
-		speed = move_toward(speed, 0.0, float(spec.brake) * absf(gas) * soft * delta)
+		speed = move_toward(speed, 0.0, maxf(force, coast) * delta)
 		braking = true
 	else:
-		speed = move_toward(speed, 0.0, (0.9 + absf(speed) * 0.06) * (1.0 if not pedalled() else 0.45) * delta)
+		speed = move_toward(speed, 0.0, maxf(force, coast) * delta)
 	if grounded and (absf(speed) > 0.25 or gas != 0.0) and not hold:
 		speed -= 9.8 * sin(_pitch) * 0.42 * delta
 	if not grounded:
@@ -1485,7 +1511,7 @@ func _tyres(hold: bool) -> void:
 	if grounded and state != COMING:
 		skid = clampf((absf(slip) - 1.6) / 5.0, 0.0, 1.0)
 		if hold and fast > 6.0 and state == DRIVING:
-			skid = maxf(skid, 0.35 if not hand else 0.7)
+			skid = maxf(skid, (0.35 if not hand else 0.7) * smoothstep(0.55, 0.95, _bite) * smoothstep(6.0, 10.0, fast)) # phanh tới hết lực lốp mới rít
 	squeal = skid * (1.0 - 0.7 * _rough)
 	var i := 0
 	for x: float in ([-1.0, 1.0] if not spec.bike else [0.0]): # vệt của hai bánh sau
