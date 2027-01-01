@@ -1,4 +1,4 @@
-# Máy chủ CAT BA LIFE RP (v108, v110)
+# Máy chủ CAT BA LIFE RP (v108, v111)
 
 Ba phần tách rời: **Game** (thư mục `godot/`), **máy chủ game** (cũng mã Godot, chạy không màn hình, UDP 24600) và **Backend** (Node, HTTP 8787, cơ sở dữ liệu SQLite).
 
@@ -29,13 +29,13 @@ Chỉ admin được bay và dịch chuyển; máy chủ tự kiểm tra, kéo n
 
 `net_account.gd` màn hình đăng nhập hỏi Backend; `cars.gd` (máy khách) và `garage.gd` (máy chủ) đồng bộ xe.
 
-## Đăng nhập, nhân vật (v110)
+## Đăng nhập, nhân vật (v111)
 Có địa chỉ Backend thì màn hình đăng ký, đăng nhập của game dùng tài khoản trên máy chủ (khác với tài khoản lưu trên máy khi chơi một mình). Nhân vật trên máy chủ là bản chính, tải về mỗi lần đăng nhập. Chat toàn máy chủ; giọng nói chỉ tới người trong 35 m. Tiền, balo, máu, nghề nghiệp vẫn lưu trên máy người chơi.
 
-## Xe (v110)
+## Xe (v111)
 Xe đậu sẵn đánh số theo `data/vehicles.json`; xe mua, thuê, lấy của NPC có mã 1000 + slot, mỗi người một chiếc. Máy chủ quyết định ai được lái, ai ngồi ghế nào, nhớ chỗ đậu và xăng; máy người lái tính vật lý. Xe bỏ không 2 phút mà không ai trong 150 m thì về chỗ gốc; máy chủ khởi động lại thì mọi xe về chỗ gốc. Xe méo, vỡ kính chưa truyền sang máy khác.
 
-## Thử tải (v110)
+## Thử tải (v111)
 `bash godot/tests/check_load.sh "32 64 100" [--wide]`: kết nối thật, gửi 15 lần mỗi giây, không dựng map. Đo trên máy 4 nhân dùng chung cho cả máy chủ và người giả; một nhịp có 66 ms để làm xong:
 
 | Người | Đứng ở đâu | Nhịp nặng nhất | CPU (một nhân) | Máy chủ gửi | Kết quả |
