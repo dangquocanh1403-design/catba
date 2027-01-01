@@ -23,6 +23,7 @@ var _leaves: Array = [] # [cánh cửa, chiều quay]
 var _cabin: OmniLight3D
 var _full := 0.6
 var _away := 99.0 # giây từ lúc rời trạm
+var _nudge := 0.0 # tới lúc này còn nhích qua người đứng chắn ở trạm
 var _patience := 0.0 # giây còn chịu nhường xe vượt
 
 
@@ -109,6 +110,16 @@ func halted() -> bool:
 
 func boarding() -> bool:
 	return halted() and wide > 0.6
+
+
+## Ở trạm, người đứng đợi sát mép không chặn xe; đứng lấn ra lòng đường thì xe chờ 4 giây rồi nhích lên, gạt người ấy sang bên.
+func squeeze(margin: float) -> float:
+	var left := fposmod(along() + 5.0 - float(line.stops[posmod(next - 1, (line.stops as Array).size())].s), line.len) # +5: có lúc mở cửa hơi sớm hơn điểm đỗ
+	if to_stop() > 20.0 and left > 20.0:
+		return margin
+	if stuck > 4.0:
+		_nudge = _clock + 5.0
+	return -0.55 - float(spec.half.x) * 0.5 if _clock < _nudge else -0.2
 
 
 ## Từ vẽ theo thành tự chạy tiếp.

@@ -126,6 +126,8 @@ func _lead(sc: NetScene) -> void:
 	var bus := sc.car(int(num("ngoi roi")[1]))
 	ok("xe buýt của máy này, bạn ngồi đúng trong xe", bus is Bus and not bus.puppet and bus.to_local(o._body.global_position).length() < 7.0)
 	await heard("xong het", 60.0)
+	if said.has("dung yen"):
+		buses()
 
 
 func _lead2(_sc: NetScene) -> void:
@@ -215,7 +217,11 @@ func _watch(sc: NetScene) -> void:
 		return
 	say("ngoi roi %d" % sc.id_of(m.buses.ride.bus))
 	var from: Vector3 = m.player.global_position
-	ok("xe buýt chở đi", await until(func() -> bool: return m.player.global_position.distance_to(from) > 30.0, 40.0))
+	var gone: bool = await until(func() -> bool: return m.player.global_position.distance_to(from) > 30.0, 40.0)
+	ok("xe buýt chở đi", gone)
+	if not gone:
+		say("dung yen")
+		buses()
 	await wait(2.0)
 	say("xong het")
 	await wait(1.0)
@@ -260,4 +266,4 @@ func buses() -> void:
 	for l: Dictionary in m.buses.lines:
 		for b: Bus in l.pool:
 			if not b.unit.is_empty():
-				print("[%s]   %s puppet %s mode %d cách %.0f còn %.1f đỗ %.1f v %.1f kẹt %.0f vướng %s chờ %.1f" % [role, b.name, b.puppet, b.mode, b.global_position.distance_to(m.player.global_position), b.to_stop(), b.dwell, b.speed, b.stuck, b.blocker, b._wait_x])
+				print("[%s]   %s puppet %s mode %d cách %.0f còn %.1f đỗ %.1f v %.1f kẹt %.0f vướng %s chờ %.1f cửa %.1f giữ %s/%.1f hở %.1f rời %.0f" % [role, b.name, b.puppet, b.mode, b.global_position.distance_to(m.player.global_position), b.to_stop(), b.dwell, b.speed, b.stuck, b.blocker, b._wait_x, b.wide, b.hold, b.afar_hold, b._gap, b._away])

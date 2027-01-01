@@ -467,8 +467,8 @@ func _plan() -> void:
 			margin = 0.02
 		if self is Bus and car == null and o[4] is Vehicle and (o[4] as Vehicle).rider == null: # đường xe buýt đã dò sát từng xe đậu
 			margin = 0.04
-		if self is Bus and o[4] is CharacterBody3D and not o[4] is Vehicle and ((self as Bus).to_stop() < 20.0 or (self as Bus)._away < 12.0): # khách đứng đợi sát mép trạm không chặn xe
-			margin = -0.2
+		if self is Bus and o[4] is CharacterBody3D and not o[4] is Vehicle: # khách đứng đợi sát mép trạm
+			margin = (self as Bus).squeeze(margin)
 		var hx := float(o[1]) + wide + margin
 		var hz := float(o[2]) + 0.15
 		for i in line.size():
