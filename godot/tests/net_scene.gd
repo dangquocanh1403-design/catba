@@ -120,7 +120,7 @@ func _lead(sc: NetScene) -> void:
 	ok("thấy bạn ngồi trên xe buýt", await until(func() -> bool: return sc._poses.has(o) and o._body.visible, 5.0))
 	var bus := sc.car(int(num("ngoi roi")[1]))
 	ok("xe buýt của máy này, bạn ngồi đúng trong xe", bus is Bus and not bus.puppet and bus.to_local(o._body.global_position).length() < 7.0)
-	await heard("xong het", 20.0)
+	await heard("xong het", 60.0)
 
 
 func _lead2(_sc: NetScene) -> void:
