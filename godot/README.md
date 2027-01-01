@@ -171,7 +171,7 @@ Balo (v56): Tab mở, đóng; đựng tối đa 20 món tính tổng (`Bag.CAPAC
 
 ### Bơi sát bờ thì trèo lên (v112)
 
-Bơi (hoặc đứng dưới nước) sát kè, bến, tảng đá: màn hình hiện "Space: TRÈO LÊN BỜ". Cao nhất `HAUL` trong `scripts/player.gd`, có lan can thì nhấc người qua. Bồn cây trục Xanh dừng ở mép lối ven kênh (`tools/bed_shore.py`), tường kè thấp xuống dưới bậc ngồi (`XanhAxis.quay_cap`). Thử: `tests/check_shore.gd`.
+Bơi (hoặc đứng dưới nước) sát kè, bến, tảng đá: màn hình hiện "Space: TRÈO LÊN BỜ". Giữ Shift thì bơi nhanh (`SWIM_FAST`), tốn thể lực như chạy nhanh. Cao nhất `HAUL` trong `scripts/player.gd`, có lan can thì nhấc người qua. Bồn cây trục Xanh dừng ở mép lối ven kênh (`tools/bed_shore.py`), tường kè thấp xuống dưới bậc ngồi (`XanhAxis.quay_cap`). Thử: `tests/check_shore.gd`.
 
 ## Xe buýt (v90)
 

@@ -127,6 +127,25 @@ func _run() -> void:
 		await _swim(Vector2(186, 399), Vector2(183.2, 403.8), "ben")
 		quit()
 		return
+	# Bơi thường rồi giữ Shift, cùng một đoạn kênh: đo tốc độ, thể lực.
+	for fast: bool in [false, true]:
+		_keys([])
+		_p.velocity = Vector3.ZERO
+		_p.yaw = atan2(0.0, 1.0) + (Vector2(184, 394.5) - Vector2(204, 372)).angle_to(Vector2(0, -1)) + PI
+		_p.global_position = Vector3(184, -1.15, 394.5)
+		_p.vitals.stamina = 100.0
+		if fast:
+			Input.action_press("chay_nhanh")
+		await physics_frame
+		_keys(["move_forward"])
+		var top := 0.0
+		for i in 90:
+			await physics_frame
+			top = maxf(top, Vector2(_p.get_real_velocity().x, _p.get_real_velocity().z).length() if _p.swimming else 0.0)
+		Input.action_release("chay_nhanh")
+		var good := absf(top - (Player.SWIM_FAST if fast else Player.SWIM)) < 0.15 and (_p.vitals.stamina < 99.0) == fast
+		print("Bơi nhanh: " if fast else "Bơi thường: ", "%.2f m/s, thể lực còn %.1f, %s" % [top, _p.vitals.stamina, "đạt" if good else "HỎNG"])
+		_bad += 0 if good else 1
 	var spots := [
 		["mũi tròn có lan can", Vector2(184, 394.5), Vector2(177, 399)],
 		["bến gạch phía nam", Vector2(186, 399), Vector2(183.2, 403.8)],

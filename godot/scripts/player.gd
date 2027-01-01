@@ -26,6 +26,7 @@ const AGAIN := 0.22 # giây chân chạm đất trước khi nhảy tiếp đư�
 const ROLL := 0.80 # giây lộn người khi rơi cao lúc đang chạy
 const LOW := 1.18 # m: cao người lúc ngồi
 const SWIM := 2.4
+const SWIM_FAST := 4.4 # giữ Shift: bơi nhanh, tốn thể lực như chạy nhanh
 const GRAVITY := 9.8
 const TOPPLE := 13.0 # m/s: rơi chừng 8,5 m trở lên mới ngã lăn, thấp hơn thì khuỵu gối rồi đi tiếp
 const HEAVY := 7.7 # m/s: tiếp đất mạnh hơn mức này (rơi chừng 3 m) thì khuỵu gối, khựng lại
@@ -441,7 +442,7 @@ func _animate(delta: float) -> void:
 	var sink := 0.0
 	if swimming:
 		if flat > 0.4:
-			_play("boi", 0.35, clampf(flat / SWIM, 0.6, 1.3))
+			_play("boi", 0.35, clampf(flat / SWIM, 0.6, 1.75))
 		else:
 			_play("boi_dung", 0.4)
 			sink = -0.5 # đứng nước: nước ngang vai
@@ -917,7 +918,7 @@ func _physics_process(delta: float) -> void:
 	_soaked = global_position.y < water - 0.3
 	var way := fight.steer(dir, delta) if fight else {"dir": dir, "top": 99.0, "free": true}
 	dir = way.dir
-	var speed := SWIM if swimming else (RUN if running else (STROLL if Input.is_action_pressed("di_bo") else WALK))
+	var speed := (SWIM_FAST if running else SWIM) if swimming else (RUN if running else (STROLL if Input.is_action_pressed("di_bo") else WALK))
 	if crouching:
 		speed = SNEAK
 	elif _roll > 0.0:
@@ -1004,7 +1005,7 @@ func _physics_process(delta: float) -> void:
 	if vitals:
 		if is_on_floor() and not swimming:
 			vitals.landed(falling)
-		vitals.tick(delta, running and not swimming and dir.length() > 0.05, swimming and dir.length() > 0.05)
+		vitals.tick(delta, running and dir.length() > 0.05, swimming and dir.length() > 0.05)
 	_probe_camera()
 	if not swimming and _knocks(delta, rush, falling):
 		return
