@@ -25,6 +25,7 @@ const APPS := [
 	["den_pin", "Đèn pin", "#2f3a52", '<path d="M7 4h10v3.500L14.500 11v9h-5v-9L7 7.500z"/>'],
 	["cai_dat", "Cài đặt", "#7d879b", '<path d="M4 6.500h9v2H4zM17 6.500h3v2h-3zM13.500 5h3v5h-3zM4 15.500h3v2H4zM11 15.500h9v2h-9zM7.500 14h3v5h-3z"/>'],
 	["ngan_hang", "Ngân hàng", "#0f7a5a", '<path d="M12 4 20.500 8.500V10.500H3.500V8.500zM5 12h2.500v5H5zM10.750 12h2.500v5h-2.500zM16.500 12H19v5h-2.500zM3.500 18.500h17v2h-17z"/>'],
+	["viec_lam", "Việc làm", "#d0632b", '<path d="M9 7V5.500q0-1 1-1h4q1 0 1 1V7h4.500v12h-15V7zm1.800 0h2.400V6.300h-2.400zM4.500 12v1.500H10v1h4v-1h5.500V12z" fill-rule="evenodd"/>'],
 ]
 ## [tên, dòng phụ, lời đáp, việc làm khi bấm nút, chữ trên nút]
 const CONTACTS := {
@@ -425,6 +426,10 @@ func _say(text: String, px := 13.0, color := SOFT) -> Label:
 func _app_goi() -> void:
 	for id: String in CONTACTS:
 		_row(CONTACTS[id][0], CONTACTS[id][1], _call.bind(id))
+
+
+func _app_viec_lam() -> void:
+	main.jobs.app.home()
 
 
 # ---------- ngân hàng ----------

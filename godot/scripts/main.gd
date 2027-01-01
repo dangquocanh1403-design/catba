@@ -94,6 +94,7 @@ var bag_world: BagWorld # balo (scripts/bag.gd, bag_world.gd, bag_panel.gd, item
 var phone: Phone # điện thoại (scripts/phone.gd)
 var atm: Atm # cây ATM (scripts/atm.gd)
 var wallet: Wallet # tiền (scripts/wallet.gd); nơi khác gọi Wallet.me
+var jobs: Jobs # nghề nghiệp (scripts/jobs.gd)
 var vitals: Vitals # máu, thể lực, độ no, độ khát (scripts/vitals.gd)
 var locations: Array = []
 var _args := {}
@@ -1013,6 +1014,10 @@ func _ready() -> void:
 	atm.name = "Atm"
 	add_child(atm)
 	atm.setup(self)
+	jobs = Jobs.new() # nghề nghiệp, xe riêng, xe thuê (scripts/jobs.gd)
+	jobs.name = "Jobs"
+	add_child(jobs)
+	jobs.setup(self, not _args.has("new-bag"))
 	hud.map.atms = atm.dots()
 	hud.big.atms = hud.map.atms
 	hud.money.setup(wallet)
@@ -1284,6 +1289,7 @@ func _make_hud(layers: Dictionary) -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.map.gather(layers, self)
+	locations.append_array(JobSites.places()) # chỗ câu cá, ruộng lúa
 	hud.map.set_places(locations)
 	_make_guide()
 	hud.visible = not _args.has("no-hud")
@@ -1509,6 +1515,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if refuel != null and refuel.take(event): # cầm vòi, cắm vòi, bơm; đang cầm vòi thì chặn điện thoại, lên xe
 		return
+	if jobs != null and jobs.take(event): # câu cá, làm ruộng, sửa điện, giao đồ ăn, nhận cuốc
+		return
 	if atm != null and atm.take(event): # đứng trước cây ATM
 		return
 	if walking and fleet != null and fleet.riding() != null: # phím riêng lúc lái xe, xét trước vì dùng chung nút với việc khác
@@ -1730,6 +1738,10 @@ func _update_hud() -> void:
 	if walking and atm != null and not bag_world.looking:
 		var tip := atm.prompt()
 		now = tip if tip != "" else now
+	if walking and jobs != null and not bag_world.looking:
+		var tip := jobs.prompt()
+		if tip != "":
+			now = tip if player.riding == null or now == "" else tip + "\n" + now
 	if walking and refuel != null and not bag_world.looking:
 		var tip := refuel.prompt()
 		now = tip if tip != "" else now
