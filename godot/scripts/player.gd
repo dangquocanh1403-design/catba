@@ -36,6 +36,7 @@ const TALL := 1.735 # m: đúng bằng người (1,73 m), để lọt cửa th�
 const SLIM := 0.15 # m: nghiêng người lách qua khe hẹp giữa hai nhà, hai vách đá
 const RESCUE := 2.5 # giây nghiêng người mà vẫn không nhích được thì trở về chỗ đứng thoáng gần nhất
 const CLIMB := Vector2(0.5, 2.05) # m: bậc, tường thấp trong khoảng này thì bám lên được (Space)
+const HAUL := Vector2(0.5, 3.75) # m tính từ chân lúc đang bơi (chân ở dưới mặt nước 0,9 m): kè, bến, mạn thuyền cao tới khoảng 2,8 m trên mặt nước thì trèo lên được
 const WALL := 7.0 # m/s: chạy hết tốc lực đâm thẳng vào tường thì khựng một nhịp, không ngã
 
 var sea_level := -0.25
@@ -91,6 +92,9 @@ var _dip := 0.0 # camera chùng xuống khi tiếp đất
 var _eye := 1.55 # độ cao camera nhìn vào
 var _trauma := 0.0 # rung camera 0..1
 var _rise := {} # đang bám leo: from, to, t, time, edge
+var _shore := Vector3.INF # đang bơi sát chỗ trèo lên được: chỗ sẽ đứng
+var _shore_wait := 0.0
+var _soaked := false # đang bơi, hoặc đứng dưới nước từ bắp chân trở lên (đáy kênh sát kè nông)
 var _grip: RidePose # tay bám mép tường
 var gear: SafetyGear # mũ bảo hiểm, dây an toàn (scripts/safety.gd), có từ lần lên xe đầu tiên
 var look_age := 99.0 # giây từ lần cuối xoay camera bằng chuột
@@ -341,14 +345,15 @@ func _ledge(ahead: Vector3) -> Vector3:
 	if not test_move(global_transform.translated(Vector3.UP * 0.25), dir * 0.45):
 		return Vector3.INF
 	var space := get_world_3d().direct_space_state
-	for far: float in [0.55, 0.75, 0.95]:
+	var span := HAUL if _soaked else CLIMB
+	for far: float in ([0.55, 0.75, 0.95, 1.2, 1.45] if _soaked else [0.55, 0.75, 0.95]):
 		var top := global_position + dir * far
-		var q := PhysicsRayQueryParameters3D.create(top + Vector3.UP * (CLIMB.y + 0.25), top + Vector3.UP * CLIMB.x, 1, [get_rid()])
+		var q := PhysicsRayQueryParameters3D.create(top + Vector3.UP * (span.y + 0.25), top + Vector3.UP * span.x, 1, [get_rid()])
 		var hit := space.intersect_ray(q)
 		if hit.is_empty() or (hit.normal as Vector3).y < 0.75:
 			continue
 		var rise := (hit.position as Vector3).y - global_position.y
-		if rise < CLIMB.x or rise > CLIMB.y:
+		if rise < span.x or rise > span.y:
 			continue
 		if test_move(global_transform, Vector3.UP * (rise + 0.08)):
 			return Vector3.INF
@@ -358,10 +363,28 @@ func _ledge(ahead: Vector3) -> Vector3:
 	return Vector3.INF
 
 
+## Bơi sát kè, bến, tảng đá: Space thì trèo lên (main.gd hiện dòng nhắc này).
+func prompt() -> String:
+	return Keys.text("nhay") + ": TRÈO LÊN BỜ" if _soaked and _shore != Vector3.INF and _rise.is_empty() else ""
+
+
+## Lan can, gờ chắn ngay trên mép: phải nhấc người qua. Trả về độ cao thêm so với chỗ đứng.
+func _rail(to: Vector3) -> float:
+	var space := get_world_3d().direct_space_state
+	var over := 0.0
+	for h: float in [0.3, 0.6, 0.95]:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(global_position.x, to.y + h, global_position.z), to + Vector3.UP * h, 1, [get_rid()])
+		q.hit_back_faces = true
+		if not space.intersect_ray(q).is_empty():
+			over = h + 0.12
+	return over
+
+
 func _start_climb(to: Vector3) -> void:
 	var way := to - global_position
 	var flat := Vector3(way.x, 0, way.z).normalized()
-	_rise = {"from": global_position, "to": to, "t": 0.0, "time": 0.42 + way.y * 0.34, "dir": flat}
+	_rise = {"from": global_position, "to": to, "t": 0.0, "time": 0.42 + way.y * 0.34, "dir": flat, "over": _rail(to) if _soaked else 0.0}
+	_shore = Vector3.INF
 	_col.disabled = true
 	_drop_moves()
 	velocity = Vector3.ZERO
@@ -378,12 +401,13 @@ func _climb_on(delta: float) -> void:
 	var b: Vector3 = _rise.to
 	var up := smoothstep(0.0, 0.78, t)
 	var on := smoothstep(0.55, 1.0, t)
-	global_position = Vector3(lerpf(a.x, b.x, on), lerpf(a.y, b.y, up), lerpf(a.z, b.z, on))
+	global_position = Vector3(lerpf(a.x, b.x, on), lerpf(a.y, b.y + float(_rise.over), up) - float(_rise.over) * smoothstep(0.86, 1.0, t), lerpf(a.z, b.z, on))
 	# Tay đặt lên mép cho tới khi người qua khỏi mép.
 	var sk := _grip.get_skeleton()
 	_grip.frame = sk.global_transform.affine_inverse() * Transform3D(Basis.looking_at(_rise.dir), Vector3(a.x, b.y, a.z) + (_rise.dir as Vector3) * 0.42)
 	_grip.hands = [Vector3(0.24, 0.0, 0.0), Vector3(-0.24, 0.0, 0.0)]
 	var w := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.72, 0.92, t))
+	w *= smoothstep(2.35, 1.95, b.y - global_position.y) # mép còn cao quá tầm tay thì chưa với tới
 	_grip.w_hands = [w, w]
 	_grip.w_feet = [0.005, 0.005]
 	if t > 0.6:
@@ -884,6 +908,7 @@ func _physics_process(delta: float) -> void:
 	if terrain:
 		water = maxf(water, terrain.lake_level_at(global_position.x, global_position.z))
 	swimming = global_position.y < water - 0.9
+	_soaked = global_position.y < water - 0.3
 	var way := fight.steer(dir, delta) if fight else {"dir": dir, "top": 99.0, "free": true}
 	dir = way.dir
 	var speed := SWIM if swimming else (RUN if running else (STROLL if Input.is_action_pressed("di_bo") else WALK))
@@ -899,6 +924,16 @@ func _physics_process(delta: float) -> void:
 		flat = _drive(flat, Vector2(dir.x, dir.z) * speed, delta, is_on_floor() or _wedge > WEDGED)
 	velocity.x = flat.x
 	velocity.z = flat.y
+	if _soaked and (swimming or is_on_floor()):
+		_shore_wait -= delta
+		if _shore_wait <= 0.0: # dò chỗ trèo lên 10 lần mỗi giây
+			_shore_wait = 0.1
+			_shore = _ledge(dir if dir.length() > 0.1 else -_body.global_basis.z)
+		if _shore != Vector3.INF and not busy and way.free and _roll <= 0.0 and Input.is_action_pressed("nhay") and (vitals == null or vitals.health > 0.0):
+			_start_climb(_shore)
+			return
+	elif not _soaked:
+		_shore = Vector3.INF
 	if swimming:
 		velocity.y = (water - 0.9 - global_position.y) * 3.0
 		_load = -1.0

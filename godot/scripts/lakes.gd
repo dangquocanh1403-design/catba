@@ -37,6 +37,8 @@ func build_quays(terrain: IslandTerrain, top_mat: Material, wall_mat: Material) 
 				var q := a.lerp(b, float(k + 1) / n)
 				var P := Vector3(p.x, terrain.surface_at(p.x, -p.y), -p.y)
 				var R := Vector3(q.x, terrain.surface_at(q.x, -q.y), -q.y)
+				P.y = minf(P.y, XanhAxis.quay_cap(Vector2(P.x, P.z)))
+				R.y = minf(R.y, XanhAxis.quay_cap(Vector2(R.x, R.z)))
 				_quad(wall_st, Vector3(P.x, foot, P.z), Vector3(R.x, foot, R.z), R, P, to_water, 0.0)
 				n_seg += 1
 	if n_seg == 0:

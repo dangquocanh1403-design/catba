@@ -440,6 +440,21 @@ func _solid_box(c: Vector2, ax: Vector2, l: float, w: float, y0: float, y1: floa
 
 # ---------- bậc ngồi ven kênh ----------
 
+const JETTY_FOOT := -3.0 # m: chân bến cắm dưới đáy kênh (-2,75), ngắn hơn thì thấy đáy trụ lơ lửng dưới nước
+
+
+## Chỗ bậc ngồi ven kênh che mất tường kè: tường chỉ được cao tới mức này để không đâm xuyên bậc. INF nếu nằm ngoài bậc.
+static func quay_cap(p: Vector2) -> float:
+	var d := load_data()
+	if d.is_empty():
+		return INF
+	var v := p - Vector2(d.jetty.c[0], -float(d.jetty.c[1]))
+	var a := fposmod(rad_to_deg(atan2(-v.y, v.x)), 360.0)
+	if a < float(d.jetty.a0) or a > float(d.jetty.a1) or v.length() > 26.4 or v.length() < 17.2:
+		return INF
+	return 0.5 if v.length() < 21.9 else 1.6
+
+
 func _jetty() -> void:
 	var j: Dictionary = data.jetty
 	var c := Vector2(j.c[0], -float(j.c[1]))
@@ -456,17 +471,17 @@ func _jetty() -> void:
 		if k < 3:
 			_arc_band("granite", c, a0, a1, r - 0.8, h0 - 0.37, r, h0 - 0.37, 0.0, GRANITE.darkened(0.1))
 	_arc_band("brick", c, a0, a1, 17.2, deck, 20.3, deck, 0.0, red)
-	_arc_band("concrete", c, a0, a1, 17.2, deck, 17.2, -1.6, 0.0, Color("8c8276"))
+	_arc_band("concrete", c, a0, a1, 17.2, deck, 17.2, JETTY_FOOT, 0.0, Color("8c8276"))
 	var tip := Vector2(j.tip[0], -float(j.tip[1]))
 	var tr := float(j.tip_r)
 	_arc_band("brick", tip, 0.0, 360.0, 0.01, deck + 0.015, tr, deck + 0.015, 0.0, red)
-	_arc_band("concrete", tip, 0.0, 360.0, tr, -1.6, tr, deck + 0.015, 0.0, Color("8c8276"))
+	_arc_band("concrete", tip, 0.0, 360.0, tr, JETTY_FOOT, tr, deck + 0.015, 0.0, Color("8c8276"))
 	for a: float in [a0, a1]:
 		var d := _dir(a)
 		var o := Vector2(-d.y, d.x) * (1.0 if a == a0 else -1.0)
 		o = -o if o.dot(_dir((a0 + a1) * 0.5) - d) > 0.0 else o
 		for f: float in [1.0, -1.0]: # tường đầu bậc, thấy từ cả hai phía
-			_quad("concrete", _v(c + d * 17.2, -1.6), _v(c + d * 22.7, -1.6), _v(c + d * 22.7, y), _v(c + d * 17.2, deck), Vector3(o.x, 0, o.y) * f, Color("8c8276"))
+			_quad("concrete", _v(c + d * 17.2, JETTY_FOOT), _v(c + d * 22.7, JETTY_FOOT), _v(c + d * 22.7, y), _v(c + d * 17.2, deck), Vector3(o.x, 0, o.y) * f, Color("8c8276"))
 		_solid(_v(c + d * 17.2, -1.6), _v(c + d * 26.4, -1.6), _v(c + d * 26.4, y + 0.9), _v(c + d * 17.2, deck + 0.9))
 	# Lan can gỗ quanh mũi tròn phía mặt nước (trang trí, an toàn cho người chơi).
 	var inward := (tip - c).normalized()
