@@ -247,9 +247,11 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 ## Nghề nghiệp (v105)
 
 - Mở điện thoại (mũi tên lên) → **Việc làm**: xem nghề, thi lấy bằng, thuê xe, mua xe, vào ca. Khách gọi thì bấm **Enter** nhận cuốc; việc làm tại chỗ bấm **G**.
+- **Trung tâm nghề nghiệp** (`scripts/job_centre.gd`, chủ dự án chọn chỗ: đất trống đối diện cổng Sun Cát Bà; bấm phím phẩy tới lần cuối là tới): phải tới quầy bấm **G** đăng ký thì mới làm được nghề, thi lấy bằng cũng ở đây. Ở nơi khác, ứng dụng Việc làm chỉ để xem, chỉ đường, thuê, mua xe và vào ca. Nghề đã đăng ký lưu ở `joined`.
+- Ruộng lúa: 22 ruộng ở năm xã (`JobSites.FIELDS`). Thêm ruộng thì nối vào cuối, vì tệp lưu ghi theo số thứ tự.
 - Đánh cá Bến Bèo (câu trên cầu tàu, thả lưới từ thuyền ngoài vịnh, bán ở điểm thu mua); trồng lúa ở năm xã (cày, cấy, bón phân, 10 phút sau gặt); sửa cột điện (phải có bằng); xe điện và taxi điện (có bằng, thuê xe 300.000 đ mỗi ca 48 phút chơi); xe ôm và taxi xăng (có bằng, có xe riêng); giao đồ ăn từ các quán tới nhà dân.
 - Bài thi: 10 câu, đúng 8 là đậu, thi lại miễn phí (`scripts/job_quiz.gd`). Xe máy từ 400.000 đ, ô tô từ 6.000.000 đ (`SHOP` trong `scripts/jobs.gd`). Chủ dự án chọn: 300.000 đ tiền thuê, xe máy từ 400.000 đ, 10 câu hỏi; các số khác là tự đặt.
 - Mã: `scripts/jobs.gd` (bằng, ca, cuốc, xe riêng, lưu), `scripts/job_sites.gd` (cá, lúa, cột điện và hình của chúng), `scripts/job_app.gd` (ứng dụng). `Fleet.put()` thêm xe vào đội. Chỗ đặt do `tests/find_job_spots.gd` dò, là TRANG TRÍ.
 - Khách đặt từ người chơi thật: chưa có máy chủ nên hiện chỉ có khách NPC. Đầu `jobs.gd` ghi dạng dữ liệu của cuốc; máy chủ gọi `jobs.post(order)` với `source = "player"`, cuốc đó được xếp trước khách NPC; trạng thái gửi ngược qua tín hiệu `order_changed`. **Máy chủ phải tự tính tiền công, bằng nghề, xe riêng, không tin số từ máy người chơi.**
-- Lưu ở `user://nghe.json`; `-- --new-bag` thì không đọc, không ghi.
-- Thử: `tests/check_jobs.gd` (`--part=xe|don|tay`).
+- Lưu ở `nghe.json`, riêng từng tài khoản khi có `Account` (v106); `-- --new-bag` thì không đọc, không ghi.
+- Thử: `tests/check_jobs.gd` (`--part=nha|xe|don|tay`).

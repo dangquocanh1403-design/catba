@@ -1559,9 +1559,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("den_cay_xang") and petrol != null: # bấm tiếp: cây xăng Cửa hàng 69 trên đường ven biển
 		_petrol_stop = (_petrol_stop + 1) % 2
 		teleport(["cay-xang-25", "cay-xang-69"][_petrol_stop])
-	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar, cửa hàng quần áo, tiệm tóc, tiệm xăm, phòng gym
-		_market_stop = (_market_stop + 1) % (6 if small_man_bar != null and style_shops != null and gym != null else 1)
-		teleport(["cho-cat-ba", "small-man-bar", "cua-hang-quan-ao", "tiem-toc", "tiem-xam", "quoc-fitness"][_market_stop])
+	elif event.is_action_pressed("den_cho"): # bấm tiếp: Small Man Bar, cửa hàng quần áo, tiệm tóc, tiệm xăm, phòng gym, Trung tâm nghề nghiệp
+		_market_stop = (_market_stop + 1) % (7 if small_man_bar != null and style_shops != null and gym != null else 1)
+		teleport(["cho-cat-ba", "small-man-bar", "cua-hang-quan-ao", "tiem-toc", "tiem-xam", "quoc-fitness", "trung-tam-nghe"][_market_stop])
 	elif event.is_action_pressed("den_tung_thu"): # bấm tiếp: khu đô thị Cái Giá, đảo biệt thự
 		_tung_stop = (_tung_stop + 1) % (3 if amatina != null else 1)
 		teleport(["tung-thu", "cai-gia", "cai-gia-dao"][_tung_stop])

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Thử nghề nghiệp trên map thật: thi lấy bằng, mua và thuê xe, cuốc xe với khách NPC, giao đồ ăn, câu cá, trồng lúa, sửa cột điện, lưu và đọc lại.
-## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/check_jobs.gd -- --new-bag [--part=xe|tay|don] [--job=xe_om]   (có màn hình thì thêm --pics=thư_mục)
+## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/check_jobs.gd -- --new-bag [--part=nha|xe|tay|don] [--job=xe_om]   (có màn hình thì thêm --pics=thư_mục)
 
 var _main: Node
 var _bad := 0
@@ -105,6 +105,12 @@ func _run() -> void:
 	_main.day_night.apply()
 	_main.teleport("xanh-square")
 	await _wait(1.5)
+	_ok("chưa đăng ký thì chưa làm được", _jobs.missing("danh_ca") != "" and _jobs.missing("giao_do_an") != "")
+	if _part in ["", "nha"]:
+		await _centre()
+	else:
+		for j: String in Jobs.JOBS:
+			_jobs.join(j)
 	Wallet.me.earn(40_000_000, "Thử", Wallet.BANK)
 	if _part in ["", "xe"]:
 		await _phone_and_cars()
@@ -133,6 +139,7 @@ func _round_trip() -> bool:
 	_jobs.owned.clear()
 	_jobs.rents.clear()
 	_jobs.licences.clear()
+	_jobs.joined.clear()
 	_jobs.done.clear()
 	_jobs.sites.basket.clear()
 	_jobs.unpack(a)
@@ -142,6 +149,32 @@ func _round_trip() -> bool:
 		for c: Dictionary in d.owned + d.rents.values():
 			c.erase("at") # xe đọc lại đặt cao hơn một chút rồi tự hạ xuống
 	return _jobs.owned.size() == n and JSON.stringify(a) == JSON.stringify(b)
+
+
+func _centre() -> void:
+	var c := _jobs.centre
+	var w := func(v: Vector3) -> Vector3: return c.to_global(v)
+	await _go(w.call(Vector3(0, 0, JobCentre.D * 0.5 + 3.0)))
+	_ok("trước cửa đứng được", absf(c.to_local(_p.global_position).y) < 0.6, str(c.to_local(_p.global_position)))
+	await _shot("nha-truoc", w.call(Vector3(3.0, 4.5, JobCentre.D * 0.5 + 17.0)), w.call(Vector3(0, 5.2, 0)))
+	# đi bộ thật qua cửa tới quầy
+	_p.yaw = c.global_rotation.y
+	Input.action_press("move_forward")
+	var got := await _until(func() -> bool: return c.near(), 8.0)
+	Input.action_release("move_forward")
+	_ok("đi bộ qua cửa tới quầy", got, str(c.to_local(_p.global_position)))
+	await _wait(0.5)
+	await _shot("nha-trong", w.call(Vector3(2.6, 2.3, 5.0)), w.call(Vector3(-0.8, 1.2, -3.0)))
+	await _tap(KEY_G)
+	_ok("G mở bàn đăng ký", _main.phone.up and _main.phone._app == "viec_lam")
+	await _wait(0.5)
+	await _shot("dang-ky")
+	for j: String in Jobs.JOBS:
+		_main.phone._show("viec_lam")
+		_press(Jobs.JOBS[j].name)
+		_press("Đăng ký nghề này")
+	_ok("đăng ký đủ các nghề", _jobs.joined.size() == Jobs.JOBS.size())
+	_main.phone.put_away()
 
 
 func _exam(row: String, right: int) -> void:
@@ -159,6 +192,7 @@ func _exam(row: String, right: int) -> void:
 
 
 func _phone_and_cars() -> void:
+	await _go(_jobs.centre.to_global(JobCentre.DESK + Vector3(0, 0, 1.0)))
 	for id: String in JobQuiz.SETS:
 		var list: Array = JobQuiz.SETS[id][1]
 		_ok("đề %s đủ 10 câu, 3 đáp án khác nhau" % id, list.size() == 10 and list.all(func(q: Array) -> bool: return q.size() == 4 and q[1] != q[2] and q[1] != q[3] and q[2] != q[3]))
@@ -172,12 +206,17 @@ func _phone_and_cars() -> void:
 	await _exam("Chạy xe ôm", 10)
 	_ok("đúng 10 câu: đậu", _jobs.licences.has("xe_om"))
 	await _shot("thi-dau")
+	_main.teleport("xanh-square")
+	await _wait(1.0)
 	_ok("chưa có xe thì chưa vào ca được", not _jobs.start("xe_om"))
 	var was := Wallet.me.cash + Wallet.me.bank
 	_ok("mua xe số 400.000 đ", _jobs.buy("xe_so") and was - Wallet.me.cash - Wallet.me.bank == 400_000)
 	_ok("chưa có bằng taxi thì chưa chạy được", _jobs.missing("taxi_dien") != "")
-	await _exam("Lái taxi điện", 8)
-	await _exam("Lái xe điện", 9)
+	_main.phone._show("viec_lam")
+	_press("Lái taxi điện")
+	_ok("ở xa trung tâm không thi được", not _press("Thi lấy bằng"))
+	_jobs.pass_exam("taxi")
+	_jobs.pass_exam("xe_dien")
 	was = Wallet.me.cash + Wallet.me.bank
 	_ok("thuê taxi điện 300.000 đ", _jobs.rent("taxi_dien") and was - Wallet.me.cash - Wallet.me.bank == 300_000)
 	_ok("thuê xe điện", _jobs.rent("xe_dien"))
@@ -351,7 +390,7 @@ func _by_hand() -> void:
 			await _tap(KEY_G)
 			await _wait(4.3)
 			_ok("   gặt, bán lúa", s.plots[1][4][0] == 0 and Wallet.me.cash - was == JobSites.RICE + JobSites.RICH - JobSites.SEED, str(Wallet.me.cash - was))
-		if _pics != "":
+		if _pics != "" and i in [5, 8]:
 			for k in 6:
 				s.plots[i][k] = [[0, 0.0], [1, 0.0], [2, 20.0], [2, 250.0], [3, 420.0], [3, 600.0]][k]
 			s._dress_field(i)

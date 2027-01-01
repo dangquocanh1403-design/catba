@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dò chỗ cho hệ thống nghề: ruộng lúa phẳng, trống ở các xã; chỗ câu cá, điểm thu mua ở Bến Bèo; chỗ đặt cột điện hỏng. In ra để chép vào data/jobs.json.
-## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/find_job_spots.gd -- --new-bag [--part=ruong|ca|cot]
+## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/find_job_spots.gd -- --new-bag [--part=ruong|ca|cot|toa]
 
 const HALF := Vector2(14.0, 9.0) # nửa thửa ruộng
 var _main: Node
@@ -48,10 +48,10 @@ func _run() -> void:
 		for l: Dictionary in _main.locations:
 			print("ĐỊA DANH %s | %s | %s" % [l.get("id", ""), l.name, l.game])
 	if _part in ["", "ruong"]:
-		for c: Array in [["tran-chau", "Trân Châu"], ["khu-khe-sau", "Trân Châu"], ["hang-quan-y", "Trân Châu"], ["hien-hao", "Hiền Hào"], ["xuan-dam", "Xuân Đám"], ["lang-gia-luan", "Gia Luận"], ["phu-long", "Phù Long"], ["cai-vieng", "Phù Long"]]:
-			for l: Dictionary in _main.locations:
-				if str(l.get("id", "")).contains(c[0]):
-					await _field(c[1], l, nav)
+		for f: Array in JobSites.FIELDS.slice(0, 5):
+			await _field(f[0], {"id": f[0], "game": [f[1].x, -f[1].z]}, nav)
+	if _part in ["", "toa"]:
+		await _lot(nav)
 	if _part in ["", "ca"]:
 		await _shore()
 	if _part in ["", "cot"]:
@@ -65,12 +65,12 @@ func _field(title: String, loc: Dictionary, nav: Navigator) -> void:
 	var seen := {}
 	for id in nav.astar.get_point_ids():
 		var q := nav.astar.get_point_position(id)
-		if q.distance_to(c) > 1800.0 or nav.astar.get_point_connections(id).is_empty():
+		if q.distance_to(c) > 900.0 or nav.astar.get_point_connections(id).is_empty():
 			continue
 		var other := nav.astar.get_point_position(nav.astar.get_point_connections(id)[0])
 		var along := (other - q).normalized()
 		for side: float in [-1.0, 1.0]:
-			for off: float in [16.0, 24.0, 34.0]:
+			for off: float in [16.0, 24.0, 34.0, 46.0, 60.0, 76.0]:
 				var p := q + Vector2(-along.y, along.x) * side * off
 				var key := Vector2i(p / 8.0)
 				if seen.has(key):
@@ -90,12 +90,15 @@ func _field(title: String, loc: Dictionary, nav: Navigator) -> void:
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	print("== ruộng %s quanh %s (%s): %d chỗ phẳng" % [title, loc.id, c, found.size()])
 	var shown: Array[Vector2] = []
+	for g: Array in JobSites.FIELDS:
+		shown.append(Vector2(g[1].x, g[1].z))
+	var base := shown.size()
 	var tried := 0
 	for f: Array in found:
 		var p: Vector2 = f[1]
-		if shown.size() >= 3 or tried > 60:
+		if shown.size() >= base + 5 or tried > 90:
 			break
-		if shown.any(func(s: Vector2) -> bool: return s.distance_to(p) < 35.0):
+		if shown.any(func(s: Vector2) -> bool: return s.distance_to(p) < 33.5):
 			continue
 		tried += 1
 		await _at(Vector3(p.x, _main.terrain.surface_at(p.x, p.y), p.y))
@@ -180,3 +183,53 @@ func _poles(nav: Navigator) -> void:
 						continue
 					n += 1
 					print("   COT %s at [%.2f, %.2f, %.2f] turn %.0f" % [id, p.x, hit.position.y, p.y, rad_to_deg(atan2(along.x, along.y))])
+
+
+## Lô đất trống 17 x 13 m ở trung tâm, mặt tiền quay ra đường.
+func _lot(nav: Navigator) -> void:
+	for c: Vector2 in [Vector2(46, 512), Vector2(212, 351), Vector2(-100, 30), Vector2(120, 430), Vector2(-60, 800)]:
+		var n := 0
+		await _at(Vector3(c.x, 3.0, c.y))
+		for r in range(0, 180, 4):
+			for k in maxi(1, int(TAU * r / 5.0)):
+				if n >= 4:
+					break
+				var p := c + Vector2.from_angle(TAU * k / maxf(1.0, int(TAU * r / 5.0))) * r
+				if _main._road_dist(p) == INF or _main._road_dist(p) < 6.5 or _main._road_dist(p) > 30.0:
+					continue
+				var road := nav.astar.get_point_position(nav.astar.get_closest_point(p))
+				var out := (road - p).normalized()
+				var b := Basis(Vector3.UP, atan2(out.x, out.y))
+				var lo := INF
+				var hi := -INF
+				var y: float = _main.terrain.surface_at(p.x, p.y)
+				var ok := true
+				for x: float in [-8.5, -4.0, 0.0, 4.0, 8.5]:
+					for z: float in [-6.5, 0.0, 6.5, 9.0]:
+						var w := b * Vector3(x, 0, z)
+						var q := p + Vector2(w.x, w.z)
+						if _main._road_dist(q) == INF or _main._road_dist(q) < 0.3:
+							ok = false
+							break
+						var hit := _ray(q, y + 12.0, y - 4.0)
+						if hit.is_empty():
+							ok = false
+							break
+						lo = minf(lo, hit.position.y)
+						hi = maxf(hi, hit.position.y)
+				if not ok or hi - lo > 0.5:
+					continue
+				var s := PhysicsShapeQueryParameters3D.new()
+				var box := BoxShape3D.new()
+				box.size = Vector3(17.4, 6.0, 13.4)
+				s.shape = box
+				s.transform = Transform3D(b, Vector3(p.x, hi + 3.2, p.y))
+				if not _main.get_world_3d().direct_space_state.intersect_shape(s, 1).is_empty() or _trees(p, 9.0) > 0:
+					continue
+				var walkers := 0
+				for w: Dictionary in _main.traffic.crowd._people:
+					for v: Vector3 in w.path:
+						if Vector2(v.x, v.z).distance_to(p) < 10.0:
+							walkers += 1
+				n += 1
+				print("   TOA at [%.2f, %.2f..%.2f, %.2f] turn %.1f cách đường %.1f, người đi qua %d" % [p.x, lo, hi, p.y, rad_to_deg(b.get_euler().y), _main._road_dist(p), walkers])

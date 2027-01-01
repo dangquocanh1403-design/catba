@@ -47,7 +47,7 @@ const LIST := [
 	["chup_anh", "Chụp ảnh", "Màn hình", KEY_F12, ALL],
 	["gio_tien", "Cho giờ trôi nhanh hơn", "Màn hình", KEY_BRACKETRIGHT, ALL],
 	["gio_lui", "Cho giờ trôi ngược lại", "Màn hình", KEY_BRACKETLEFT, ALL],
-	["den_cho", "Chợ Cát Bà, quán, tiệm, phòng gym", "Đến nhanh", KEY_COMMA, ALL],
+	["den_cho", "Chợ Cát Bà, quán, tiệm, gym, trung tâm nghề", "Đến nhanh", KEY_COMMA, ALL],
 	["den_truong_th", "Trường Nguyễn Văn Trỗi, quán nước mía", "Đến nhanh", KEY_V, ALL],
 	["den_truong_thcs", "Trường THCS, trà đá, Long Coffee", "Đến nhanh", KEY_B, WALK | FLY],
 	["den_truong_thpt", "Trường THPT, Mixue, Kati, Ăn Vặt", "Đến nhanh", KEY_N, ALL],

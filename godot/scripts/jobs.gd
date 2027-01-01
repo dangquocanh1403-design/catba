@@ -44,7 +44,9 @@ var player: Player
 var sites: JobSites
 var app: JobApp
 var keep := true
-var path := "user://nghe.json"
+var path := _save_path()
+var joined := {} # nghề đã đăng ký ở Trung tâm nghề nghiệp -> true
+var centre: JobCentre
 var licences := {} # bài thi đã đậu -> true
 var owned: Array = [] # {kind, colour, at: [x, y, z, góc], fuel, node: Vehicle}
 var rents := {} # nghề -> {left: giây còn lại, node: Vehicle}
@@ -77,6 +79,11 @@ func setup(root: Node, keep_: bool) -> void:
 	sites.jobs = self
 	add_child(sites)
 	sites.setup(root)
+	centre = JobCentre.new()
+	centre.name = "TrungTamNghe"
+	centre.jobs = self
+	add_child(centre)
+	centre.setup(sites)
 	app = JobApp.new()
 	app.jobs = self
 	app.phone = root.phone
@@ -97,7 +104,7 @@ func pack() -> Dictionary:
 	for j: String in rents:
 		hired[j] = _row_of(rents[j])
 		hired[j]["left"] = rents[j].left
-	return {"v": 1, "licences": licences.keys(), "owned": cars, "rents": hired, "done": done, "sites": sites.pack()}
+	return {"v": 1, "joined": joined.keys(), "licences": licences.keys(), "owned": cars, "rents": hired, "done": done, "sites": sites.pack()}
 
 
 func _row_of(c: Dictionary) -> Dictionary:
@@ -109,6 +116,9 @@ func _row_of(c: Dictionary) -> Dictionary:
 func unpack(d: Variant) -> void:
 	if not d is Dictionary:
 		return
+	for id: Variant in d.get("joined", []) if d.get("joined") is Array else []:
+		if JOBS.has(id):
+			joined[id] = true
 	for id: Variant in d.get("licences", []) if d.get("licences") is Array else []:
 		if JobQuiz.SETS.has(id):
 			licences[id] = true
@@ -159,6 +169,8 @@ func save() -> void:
 ## "" nếu làm được nghề này ngay, không thì là điều còn thiếu.
 func missing(job: String) -> String:
 	var j: Dictionary = JOBS[job]
+	if not joined.has(job):
+		return "Chưa đăng ký ở " + JobCentre.NAME
 	if j.has("exam") and not licences.has(j.exam):
 		return "Chưa có bằng, hãy thi 10 câu hỏi"
 	if j.has("rent") and not rents.has(job):
@@ -166,6 +178,17 @@ func missing(job: String) -> String:
 	if j.has("own") and not owned.any(func(c: Dictionary) -> bool: return c.kind in j.own):
 		return "Chưa có %s riêng" % ("xe máy" if job == "xe_om" else "ô tô")
 	return ""
+
+
+## Tệp lưu riêng từng tài khoản khi có scripts/account/account.gd (PR 39); chưa có thì lưu chung như cũ.
+static func _save_path() -> String:
+	var account := "res://scripts/account/account.gd"
+	return load(account).path("nghe.json") if ResourceLoader.exists(account) else "user://nghe.json"
+
+
+func join(job: String) -> void:
+	joined[job] = true
+	save()
 
 
 func pass_exam(id: String) -> void:
@@ -719,6 +742,8 @@ func prompt() -> String:
 	var hand := _handover()
 	if hand != "":
 		out = "%s: %s" % [Keys.text("nhat_do"), hand]
+	elif centre.prompt() != "":
+		out = centre.prompt()
 	else:
 		out = sites.prompt()
 	var head := line()
@@ -760,4 +785,4 @@ func take(event: InputEvent) -> bool:
 				_person = null
 			_finish()
 		return true
-	return sites.take()
+	return centre.take() or sites.take()

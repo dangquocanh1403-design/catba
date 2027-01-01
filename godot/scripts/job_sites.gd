@@ -1,6 +1,6 @@
 class_name JobSites
 extends Node3D
-## Chỗ làm việc bằng tay: câu cá và thả lưới ở Bến Bèo, ruộng lúa ở năm xã, cột điện hay hỏng. Ca làm, tiền, bằng nghề: scripts/jobs.gd.
+## Chỗ làm việc bằng tay: câu cá và thả lưới ở Bến Bèo, ruộng lúa ở các xã, cột điện hay hỏng. Ca làm, tiền, bằng nghề: scripts/jobs.gd.
 ## Vị trí do tests/find_job_spots.gd dò trên đất trống, bằng phẳng; ruộng, cột, điểm thu mua đều là TRANG TRÍ, không phải dữ liệu. Giá cá, giá lúa, thời gian lớn: luật chơi tự đặt.
 
 const SEA := -0.25
@@ -17,7 +17,14 @@ const FISH := [["cá đối", 0.15, 0.4, 23000, 5.0, 3.0], ["cá nục", 0.15, 0
 
 ## Ruộng: [xã, tâm và cao độ mặt ruộng, góc xoay độ]. Mỗi ruộng 6 thửa, 3 x 2.
 const FIELDS := [["Trân Châu", Vector3(-1861.0, 10.24, -3837.8), 41.5], ["Xuân Đám", Vector3(-5363.6, 4.25, -2521.3), 121.9], ["Hiền Hào", Vector3(-8304.9, 2.20, -5790.2), 205.2],
-	["Gia Luận", Vector3(-7884.2, 17.81, -11758.5), 16.6], ["Phù Long", Vector3(-12728.1, 3.96, -8230.9), 183.7]]
+	["Gia Luận", Vector3(-7884.2, 17.81, -11758.5), 16.6], ["Phù Long", Vector3(-12728.1, 3.96, -8230.9), 183.7],
+	# ruộng thêm theo yêu cầu (nối vào cuối, đừng đổi thứ tự vì tệp lưu ghi theo số thứ tự)
+	["Trân Châu", Vector3(-1839.5, 8.28, -3969.0), 40.3], ["Xuân Đám", Vector3(-5366.4, 5.95, -2336.5), 40.8], ["Xuân Đám", Vector3(-5329.2, 6.99, -2404.3), 160.9],
+	["Xuân Đám", Vector3(-5392.2, 4.05, -2546.8), 169.0], ["Xuân Đám", Vector3(-5414.1, 4.72, -2520.4), 169.5], ["Hiền Hào", Vector3(-8343.3, 1.89, -5784.8), -32.8],
+	["Hiền Hào", Vector3(-8325.7, 2.09, -5823.4), -31.1], ["Hiền Hào", Vector3(-8289.8, 2.23, -5825.8), 204.4], ["Hiền Hào", Vector3(-8262.7, 2.61, -5855.6), 206.7],
+	["Hiền Hào", Vector3(-8399.0, 7.70, -5689.6), -35.1], ["Gia Luận", Vector3(-7852.3, 17.76, -11776.7), 17.1], ["Gia Luận", Vector3(-7997.4, 17.09, -11738.0), 37.4],
+	["Gia Luận", Vector3(-7943.1, 17.37, -11747.2), 25.6], ["Gia Luận", Vector3(-8060.3, 17.69, -11693.4), 14.1], ["Gia Luận", Vector3(-8280.4, 23.50, -11474.4), 61.3],
+	["Phù Long", Vector3(-12582.6, 3.92, -8340.4), 3.7], ["Phù Long", Vector3(-12956.1, 3.69, -8381.1), -82.1]]
 const HALF := Vector2(14.0, 9.0)
 const GROW := 600.0 # giây chơi từ lúc cấy tới lúc chín (10 phút)
 const RICE := 42000 # tiền mỗi thửa
@@ -75,7 +82,8 @@ func setup(root: Node) -> void:
 ## Chỗ làm trên bản đồ lớn, bản đồ điện thoại.
 static func places() -> Array:
 	var out := [{"id": "ben-cau-ca", "name": "Chỗ câu cá Bến Bèo", "game": [RODS[0].x, -RODS[0].z], "y": RODS[0].y}, {"id": "thu-mua-ca", "name": "Điểm thu mua hải sản Bến Bèo", "game": [BUYER.x, -BUYER.z], "y": BUYER.y}]
-	for i in FIELDS.size():
+	out.append(JobCentre.place())
+	for i in 5: # mỗi xã một dấu, các ruộng khác nằm gần đó
 		out.append({"id": "ruong-%d" % i, "name": "Ruộng lúa xã %s" % FIELDS[i][0], "game": [FIELDS[i][1].x, -FIELDS[i][1].z], "y": FIELDS[i][1].y})
 	return out
 
@@ -93,8 +101,8 @@ func unpack(d: Variant) -> void:
 			if f is Array and f.size() == 3 and f[0] is String and Wallet._whole(f[1]) and Wallet._whole(f[2]) and f[1] <= 2.0 and f[2] <= 600000:
 				if weight() + float(f[1]) <= BASKET:
 					basket.append([f[0], float(f[1]), int(f[2])])
-	if d.get("plots") is Array and d.plots.size() == FIELDS.size():
-		for i in FIELDS.size():
+	if d.get("plots") is Array and d.plots.size() <= FIELDS.size():
+		for i in d.plots.size():
 			for k in 6:
 				if d.plots[i] is Array and d.plots[i].size() == 6 and d.plots[i][k] is Array and d.plots[i][k].size() == 2:
 					plots[i][k] = [clampi(int(d.plots[i][k][0]), 0, 3), clampf(float(d.plots[i][k][1]), 0.0, GROW)]
@@ -493,6 +501,8 @@ func _fish_take() -> bool:
 			_keep(all)
 		return true
 	if player.riding is Boat:
+		if _net_ok() == "" and not _allowed("danh_ca"):
+			return true
 		if _net_ok() != "" or _full():
 			return _net_ok() == ""
 		_line = "luoi"
@@ -502,7 +512,7 @@ func _fish_take() -> bool:
 		return true
 	var r := _rod_spot()
 	if r != Vector3.INF:
-		if not _full():
+		if _allowed("danh_ca") and not _full():
 			_spot = player.global_position
 			_line = "cho"
 			_wait = randf_range(12.0, 28.0)
@@ -514,6 +524,13 @@ func _fish_take() -> bool:
 		basket.clear()
 		jobs.pay("danh_ca", sum)
 		return true
+	return false
+
+
+func _allowed(job: String) -> bool:
+	if jobs.joined.has(job):
+		return true
+	main.hud.say("Đăng ký nghề này ở %s trước đã" % JobCentre.NAME, 4.0)
 	return false
 
 
@@ -569,6 +586,8 @@ func _farm_take() -> bool:
 	var at := _plot()
 	if at.is_empty():
 		return false
+	if not _allowed("trong_lua"):
+		return true
 	var s: Array = plots[at[0]][at[1]]
 	var to := func(state: int) -> void:
 		s[0] = state

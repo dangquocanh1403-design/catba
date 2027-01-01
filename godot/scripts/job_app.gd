@@ -33,8 +33,13 @@ func home() -> void:
 		phone._row("Nghỉ ca", "", func() -> void:
 			jobs.stop()
 			_open(), Color("7d879b"))
+	if jobs.centre.near():
+		phone._say("%s: chọn nghề để đăng ký, thi lấy bằng" % JobCentre.NAME, 13, Phone.TEAL)
+	elif jobs.joined.is_empty():
+		phone._say("Muốn làm nghề nào thì tới %s đăng ký trước." % JobCentre.NAME, 13, Phone.TEAL)
+		_way("Chỉ đường tới trung tâm", "trung-tam-nghe", "Đối diện cổng Sun Cát Bà")
 	for j: String in Jobs.JOBS:
-		phone._row(Jobs.JOBS[j].name, Jobs.JOBS[j].sub, _detail.bind(j))
+		phone._row(Jobs.JOBS[j].name, "Đã đăng ký" if jobs.joined.has(j) and not Jobs.JOBS[j].has("exam") else Jobs.JOBS[j].sub, _detail.bind(j))
 	phone._row("Mua xe", "Xe máy từ %s" % Wallet.vnd(400_000), _shop, Color("0f7a5a"))
 	if not jobs.owned.is_empty() or not jobs.rents.is_empty():
 		phone._row("Xe của tôi", "%d xe riêng, %d xe thuê" % [jobs.owned.size(), jobs.rents.size()], _garage, Color("0f7a5a"))
@@ -77,6 +82,15 @@ func _detail(j: String) -> void:
 	var sum: Array = jobs.done.get(j, [0, 0])
 	if sum[0] > 0:
 		phone._say("Đã làm %d lần, kiếm được %s" % [sum[0], Wallet.vnd(sum[1])], 12.5, Phone.TEAL)
+	if not jobs.joined.has(j):
+		if jobs.centre.near():
+			phone._row("Đăng ký nghề này", "Miễn phí", func() -> void:
+				jobs.join(j)
+				phone._beep("ui_xong")
+				_detail(j), Phone.GREEN)
+		else:
+			phone._say("Chưa đăng ký. Tới %s gặp nhân viên ở quầy để đăng ký." % JobCentre.NAME, 13, Color("ffcf7a"))
+			_way("Chỉ đường tới trung tâm", "trung-tam-nghe", "Đối diện cổng Sun Cát Bà")
 	match j:
 		"danh_ca":
 			phone._say("Trên cầu tàu: đứng ở mép cầu, bấm %s quăng câu, cá cắn thì bấm %s ngay.\nNgoài vịnh: lái thuyền ra xa bến, dừng lại, thả lưới, đợi 1 phút rồi kéo.\nĐem giỏ cá tới điểm thu mua để bán." % [Keys.text("nhat_do"), Keys.text("nhat_do")])
@@ -86,15 +100,21 @@ func _detail(j: String) -> void:
 			return
 		"trong_lua":
 			phone._say("Mỗi ruộng có 6 thửa. Đứng trong thửa bấm %s: cày, cấy, bón phân; %d phút sau lúa chín thì gặt, thương lái mua ngay tại ruộng." % [Keys.text("nhat_do"), int(JobSites.GROW / 60.0)])
-			for i in JobSites.FIELDS.size():
-				var ripe: int = jobs.sites.plots[i].filter(func(s: Array) -> bool: return s[0] >= 2 and s[1] >= JobSites.GROW).size()
-				var young: int = jobs.sites.plots[i].filter(func(s: Array) -> bool: return s[0] >= 2).size() - ripe
-				_way("Ruộng xã %s" % JobSites.FIELDS[i][0], "ruong-%d" % i, "%d thửa chín, %d thửa đang lớn" % [ripe, young])
+			for i in 5:
+				var n := [0, 0, 0]
+				for k in JobSites.FIELDS.size():
+					if JobSites.FIELDS[k][0] == JobSites.FIELDS[i][0]:
+						n[0] += 1
+						for s: Array in jobs.sites.plots[k]:
+							n[1 if s[1] >= JobSites.GROW else 2] += 1 if s[0] >= 2 else 0
+				_way("Xã %s, %d ruộng" % [JobSites.FIELDS[i][0], n[0]], "ruong-%d" % i, "%d thửa chín, %d thửa đang lớn" % [n[1], n[2]])
 			return
 	if d.has("exam"):
 		if jobs.licences.has(d.exam):
 			phone._say("Đã có bằng %s" % str(JobQuiz.SETS[d.exam][0]).to_lower(), 13, Color("8df0a4"))
-		else:
+		elif not jobs.centre.near():
+			phone._say("Thi lấy bằng 10 câu hỏi tại %s." % JobCentre.NAME)
+		elif jobs.joined.has(j):
 			phone._row("Thi lấy bằng", "10 câu, đúng %d câu là đậu, miễn phí" % JobQuiz.PASS, _start_exam.bind(j), Color("c07f22"))
 	if d.has("rent"):
 		if jobs.rents.has(j):
