@@ -1294,6 +1294,10 @@ func _make_hud(layers: Dictionary) -> void:
 	settings_panel.places = locations
 	hud.add_panel(settings_panel)
 	hud.gear.pressed.connect(open_settings)
+	chat = ChatBox.new(hud, player) # chat và voice chat (scripts/chat_box.gd); nối máy chủ: chat.use(lớp con của ChatLink)
+	chat.name = "Chat"
+	hud.add_panel(chat)
+	settings_panel.voice = chat.voice
 	settings_panel.changed.connect(_setting_changed)
 	settings_panel.quality_picked.connect(set_quality)
 	settings_panel.quit_asked.connect(func() -> void: get_tree().quit())
@@ -1309,6 +1313,7 @@ func _make_hud(layers: Dictionary) -> void:
 
 
 var settings_panel: SettingsPanel
+var chat: ChatBox
 var refuel: Refuel
 var buses: BusLines # null khi chạy với --no-bus, --no-traffic
 var sounds: Sounds
@@ -1352,6 +1357,8 @@ func _setting_changed(key: String) -> void:
 			environment.adjustment_brightness = Settings.number(key) / 100.0
 		"co_giao_dien", "hien_minimap", "hien_thanh":
 			hud.refresh()
+		"micro":
+			chat.voice.change_mic()
 	_update_hud()
 
 
@@ -1498,6 +1505,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hud.modal != null and event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_SPACE:
 			hud.big.recentre()
 			return
+	if hud.modal == null and hud.visible and event.is_action_pressed("chat") and not event.is_echo():
+		hud.open_modal(chat)
+		get_viewport().set_input_as_handled()
+		return
 	if hud.modal != null or not event.is_pressed() or event.is_echo() or not (event is InputEventKey or event is InputEventMouseButton):
 		return
 	if bag_world.looking and not event.is_action_pressed("chup_anh"): # đang nhìn ống nhòm: phím nào cũng là cất ống nhòm

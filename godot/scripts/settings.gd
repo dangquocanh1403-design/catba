@@ -9,16 +9,18 @@ const DEFAULTS := {
 	"do_nhay": 100, "dao_doc": false, "goc_nhin": 68,
 	"toan_man_hinh": false, "vsync": true, "gioi_han_fps": 0, "do_sang": 100,
 	"co_giao_dien": 100, "hien_minimap": true, "hien_thanh": true, "hien_fps": false,
+	"bat_noi": true, "giong_noi": 100, "noi_tu_dong": false, "do_to_micro": 100, "micro": "Default",
 }
 const TABS := { # để nút "Về mặc định" chỉ đụng tới thẻ đang mở
 	"am_thanh": ["tong", "moi_truong", "hanh_dong", "dong_co", "giao_dien", "tat_tieng", "tat_khi_roi"],
 	"chuot": ["do_nhay", "dao_doc", "goc_nhin"],
 	"do_hoa": ["toan_man_hinh", "vsync", "gioi_han_fps", "do_sang"],
 	"man_hinh": ["co_giao_dien", "hien_minimap", "hien_thanh", "hien_fps"],
+	"giong_noi": ["bat_noi", "giong_noi", "noi_tu_dong", "do_to_micro", "micro"],
 }
 const LOOK := 0.0025 # rad mỗi điểm chuột ở độ nhạy 100 %
 ## [khóa âm lượng, tên kênh âm thanh]
-const BUSES := [["tong", "Master"], ["moi_truong", "MoiTruong"], ["hanh_dong", "HanhDong"], ["dong_co", "DongCo"], ["giao_dien", "GiaoDien"]]
+const BUSES := [["tong", "Master"], ["moi_truong", "MoiTruong"], ["hanh_dong", "HanhDong"], ["dong_co", "DongCo"], ["giao_dien", "GiaoDien"], ["giong_noi", "GiongNoi"]]
 
 static var values: Dictionary = DEFAULTS.duplicate()
 
