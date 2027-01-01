@@ -258,7 +258,7 @@ func _burning() -> float:
 func _feet(delta: float) -> void:
 	if player.swimming:
 		var pace := Vector2(player.velocity.x, player.velocity.z).length()
-		_swim -= delta * (1.0 if pace > 0.4 else 0.35)
+		_swim -= delta * (clampf(pace / Player.SWIM, 1.0, 1.75) if pace > 0.4 else 0.35)
 		if _swim <= 0.0:
 			_swim = 0.95
 			play("nuoc_%d" % _rng.randi_range(1, 3), "HanhDong", 0.7 if pace > 0.4 else 0.3, _rng.randf_range(0.9, 1.1))
