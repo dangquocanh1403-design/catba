@@ -81,7 +81,7 @@ function missed(key) {
 function session(account) {
   const token = randomBytes(32).toString('base64url')
   kho.addSession(sha(token), account.id, Date.now() + DAYS * 86_400_000)
-  return { token, account: { id: account.id, name: account.name }, character: kho.character(account.id) }
+  return { token, account: card(account), character: kho.character(account.id) }
 }
 
 function who(req) {
@@ -101,6 +101,7 @@ function liveGame() {
   return all.find((g) => g.state === 'mo' && g.online < g.max) || all.find((g) => g.state === 'mo') || all[0]
 }
 
+const card = (a) => ({ id: a.id, name: a.name, admin: a.role === 'admin' })
 const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 const ROUTES = {
@@ -146,7 +147,7 @@ const ROUTES = {
 
   'GET /v1/me': ({ req }) => {
     const a = who(req)
-    return { account: { id: a.id, name: a.name }, character: kho.character(a.id) }
+    return { account: card(a), character: kho.character(a.id) }
   },
 
   'PUT /v1/character': ({ req, body }) => {
@@ -190,7 +191,7 @@ const ROUTES = {
     const a = t && t.expires > Date.now() && kho.account(t.account)
     const c = a && !a.banned && kho.character(a.id)
     if (!c) throw new Loi(401, 'ticket', 'Vé vào game không hợp lệ hoặc đã hết hạn.')
-    return { account: { id: a.id, name: a.name }, character: c }
+    return { account: card(a), character: c }
   },
 
   'POST /v1/server/save': ({ req, body }) => {

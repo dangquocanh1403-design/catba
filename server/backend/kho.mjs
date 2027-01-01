@@ -22,6 +22,7 @@ export class Kho {
     this.db = new DatabaseSync(file)
     this.db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;')
     this.db.exec(SCHEMA)
+    if (!this.db.prepare('PRAGMA table_info(accounts)').all().some((c) => c.name === 'role')) this.db.exec("ALTER TABLE accounts ADD COLUMN role TEXT NOT NULL DEFAULT 'choi'")
     this.q = new Map()
   }
 
@@ -53,6 +54,9 @@ export class Kho {
     }
     return this.accountByName(name)
   }
+
+  /** 'admin' hoặc 'choi'. Chỉ gọi từ quyen.mjs trên máy chủ, không có đường HTTP nào đổi được. */
+  setRole(name, role) { return this.run('UPDATE accounts SET role=? WHERE key=?', role, String(name).toLowerCase()).changes }
 
   addSession(hash, account, expires) {
     this.run('UPDATE accounts SET last_login=? WHERE id=?', Date.now(), account)

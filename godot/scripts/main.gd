@@ -1039,6 +1039,11 @@ func _ready() -> void:
 	if _args.has("check-objects"):
 		_check_objects()
 	print("Trang trí phố: %d ô tô, %d xe máy, %d biển quảng cáo" % [street.car_count, street.bike_count, street.board_count])
+	if (get_node("/root/Net") as NetNode).online(): # chơi mạng (scripts/net/), có địa chỉ trong may_chu.cfg
+		var link := NetClient.new()
+		link.name = "NetClient"
+		add_child(link)
+		link.start(self)
 	built = true
 	finished.emit()
 

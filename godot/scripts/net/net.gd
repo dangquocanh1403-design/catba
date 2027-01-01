@@ -89,6 +89,25 @@ func join() -> bool:
 	return live
 
 
+## Chỉ để chạy thử khi chưa có màn hình đăng nhập: biến môi trường CATBA_USER, CATBA_PASS. Chưa có tài khoản thì đăng ký, chưa có nhân vật thì lấy ngoại hình đang mang.
+func quick(look: Dictionary) -> bool:
+	var who := {"username": OS.get_environment("CATBA_USER"), "password": OS.get_environment("CATBA_PASS")}
+	if who.username == "":
+		return false
+	_say(CHECKING)
+	_wait = 30.0
+	var r := await api.send("POST", "/v1/login", who)
+	if not r.ok and r.error == "wrong":
+		var made := await api.send("POST", "/v1/register", who)
+		r = made if made.ok or made.error != "taken" else r
+	if r.ok:
+		token = r.token
+		if r.character == null:
+			r = await call_api("PUT", "/v1/character", {"name": OS.get_environment("CATBA_NAME"), "look": look})
+	_say(OFF if r.ok else REFUSED, "" if r.ok else str(r.message))
+	return r.ok
+
+
 func connect_to(host: String, port: int, ticket: String) -> void:
 	_ticket = ticket
 	_say(CONNECTING)
@@ -111,11 +130,15 @@ func _linked() -> void:
 
 func leave(to := OFF, text := "") -> void:
 	if peer != null:
-		if live:
+		var was := peer
+		var polite := live and to == OFF
+		peer = null # trước khi đóng: poll(), close() tự phát server_disconnected, _dropped() phải bỏ qua
+		state = OFF
+		live = false
+		if polite:
 			bye.rpc_id(1)
 			multiplayer.poll()
-		peer.close()
-		peer = null
+		was.close()
 		multiplayer.multiplayer_peer = null
 	if client:
 		client.stop()
@@ -178,17 +201,6 @@ func move(data: PackedByteArray) -> void:
 func travel(at: Vector3) -> void:
 	if server: server.on_travel(_from(), at)
 
-@rpc("any_peer", "call_remote", "reliable", 0)
-func take(car: int, seat: int) -> void:
-	if server: server.on_take(_from(), car, seat)
-
-@rpc("any_peer", "call_remote", "reliable", 0)
-func park(car: int, at: Vector3, turn: Vector3) -> void:
-	if server: server.on_park(_from(), car, at, turn)
-
-@rpc("any_peer", "call_remote", "reliable", 0)
-func act(what: String, to: int, a: float, b: Vector3) -> void:
-	if server: server.on_act(_from(), what, to, a, b)
 
 @rpc("any_peer", "call_remote", "reliable", 0)
 func dress(look: PackedByteArray) -> void:
@@ -235,17 +247,11 @@ func person_out(who: int) -> void:
 func snap(data: PackedByteArray) -> void:
 	if client: client.on_snap(data)
 
-@rpc("authority", "call_remote", "reliable", 0)
-func cars(list: Array) -> void:
-	if client: client.on_cars(list)
 
 @rpc("authority", "call_remote", "reliable", 0)
 func place(at: Vector3, why: String) -> void:
 	if client: client.on_place(at, why)
 
-@rpc("authority", "call_remote", "reliable", 0)
-func event(who: int, what: String, a: float, b: Vector3) -> void:
-	if client: client.on_event(who, what, a, b)
 
 @rpc("authority", "call_remote", "reliable", 2)
 func chat_line(who: int, who_name: String, text: String) -> void:

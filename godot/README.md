@@ -243,3 +243,7 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 - **Mã**: `scripts/back_seat.gd` (một người ngồi sau; bảng `CARS` là chỗ ngồi, chỗ đứng trước cửa). `player.riding` lúc này là `BackSeat`, không phải `Vehicle`.
 - **Cho NPC lên xe** (nghề taxi, xe ôm), gọi trên `Vehicle`: `free_seats()`, `seat_npc(body, walk_in := true) -> bool`, `npc_seated(body)`, `let_off(body)` (tự mở cửa xuống khi xe dừng), `unseat_npc(body) -> Vector3` (gỡ ngay, trả chỗ đứng), tín hiệu `guest_seated(body)`, `guest_left(body)`. `body` là `Brawler`, hoặc nút mặt nhìn về -Z có Skeleton3D và AnimationPlayer của nhân vật. Khách đang lên, xuống thì xe tự đứng yên.
 - **Thử**: `tests/check_back_seat.gd` (không nạp map, thêm `--out=` để chụp), `tests/check_traffic.gd -- --new-bag --no-animals --part=nho` (đi nhờ xe NPC trên map thật).
+
+## Chơi mạng (v108)
+
+Máy chủ riêng, tài khoản, cách chạy và phần chưa làm: `server/README.md`. Để trống `url` trong `may_chu.cfg` thì game chạy một mình như trước.

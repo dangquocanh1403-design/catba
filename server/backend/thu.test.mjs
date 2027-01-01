@@ -1,7 +1,7 @@
 // node --test server/backend/   Chạy backend thật trên cơ sở dữ liệu tạm.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -53,6 +53,11 @@ test('tài khoản, nhân vật, vé', async () => {
   assert.equal((await call('POST', '/v1/server/redeem', { ticket: j.ticket }, key)).error, 'ticket', 'vé chỉ dùng một lần')
   assert.equal((await call('POST', '/v1/server/save', { characters: [{ id: r.character.id, state: { pos: [1, 2, 3] } }] }, key)).saved, 1)
   assert.deepEqual((await call('GET', '/v1/me', null, bearer(a.token))).character.state.pos, [1, 2, 3])
+  assert.equal(r.account.admin, false)
+  await call('PUT', '/v1/character', { name: 'Anh', look: {}, admin: true, role: 'admin' }, bearer(a.token))
+  assert.equal((await call('GET', '/v1/me', null, bearer(a.token))).account.admin, false, 'không tự phong admin được')
+  execFileSync(process.execPath, [new URL('./quyen.mjs', import.meta.url).pathname, 'quoc_anh', 'admin'], { env: { ...process.env, CATBA_DATA: dir } })
+  assert.equal((await call('GET', '/v1/me', null, bearer(a.token))).account.admin, true)
   await call('POST', '/v1/logout', {}, bearer(a.token))
   assert.equal((await call('GET', '/v1/me', null, bearer(a.token))).error, 'session')
 })
