@@ -348,7 +348,7 @@ func _limit(ahead: float) -> float:
 
 
 func _rail(delta: float) -> void:
-	if blocker != null and not is_instance_valid(blocker):
+	if not is_instance_valid(blocker): # vật vừa bị xóa so với null vẫn có thể bằng nhau
 		blocker = null
 	_think -= 1
 	if _think <= 0:
@@ -467,6 +467,8 @@ func _plan() -> void:
 			margin = 0.02
 		if self is Bus and car == null and o[4] is Vehicle and (o[4] as Vehicle).rider == null: # đường xe buýt đã dò sát từng xe đậu
 			margin = 0.04
+		if self is Bus and o[4] is CharacterBody3D and not o[4] is Vehicle and ((self as Bus).to_stop() < 20.0 or (self as Bus)._away < 12.0): # khách đứng đợi sát mép trạm không chặn xe
+			margin = -0.2
 		var hx := float(o[1]) + wide + margin
 		var hz := float(o[2]) + 0.15
 		for i in line.size():

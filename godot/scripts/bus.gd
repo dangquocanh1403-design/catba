@@ -142,7 +142,7 @@ func _rail(delta: float) -> void:
 				next = (next + 1) % (line.stops as Array).size()
 	else:
 		var left := to_stop()
-		if left <= 0.08:
+		if left <= 0.08 or left < 4.0 and stuck > 1.5 and blocker != null and not blocker is Vehicle: # người đợi đứng chắn sát trạm: mở cửa luôn ở đó
 			speed = 0.0
 			_patience = 20.0
 			dwell = STAY if guest == null and afar <= 0.0 else 6.5

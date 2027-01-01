@@ -113,9 +113,14 @@ func _lead(sc: NetScene) -> void:
 	ok("bạn húc xe máy này chạy", await until(func() -> bool: return c.mode != TrafficCar.RAIL, 3.0))
 	await heard("cho buyt")
 	var at := num("cho buyt")
-	await go(Vector3(at[1], at[2], at[3]) + Vector3(3, 0, 3))
+	await go(Vector3(at[1], at[2], at[3]))
 	say("toi roi")
-	await heard("ngoi roi", 90.0)
+	await until(func() -> bool: return said.any(func(x: String) -> bool: return x.begins_with("ngoi roi") or x == "sao"), 90.0)
+	if said.has("sao"):
+		buses()
+		quit(1)
+		return
+	await heard("ngoi roi", 5.0)
 	var o: NetPerson = net.client.people.values()[0]
 	ok("thấy bạn ngồi trên xe buýt", await until(func() -> bool: return sc._poses.has(o) and o._body.visible, 5.0))
 	var bus := sc.car(int(num("ngoi roi")[1]))
@@ -161,6 +166,9 @@ func _watch(sc: NetScene) -> void:
 		var c := sc.car(int(x[0]))
 		far = maxf(far, Vector2(c.global_position.x - float(x[1]), c.global_position.z - float(x[2])).length())
 	ok("xe NPC cùng chỗ ở hai máy", absi(t.cars.size() - int(w[1])) < 2 and t.cars.all(func(c: TrafficCar) -> bool: return c.puppet) and far < 6.0, "%d/%s xe, lệch nhất %.1f m" % [t.cars.size(), w[1], far])
+	if absi(t.cars.size() - int(w[1])) > 1:
+		for c in t.cars:
+			print("[%s]   %s puppet %s, nhắc %d ms trước" % [role, c.name, c.puppet, Time.get_ticks_msec() - int(sc._seen.get(sc.id_of(c), {"ms": 0}).ms)])
 	await heard("tach")
 	var q := num("tach")
 	await go(Vector3(q[1] + 1.0, q[2] + 0.1, q[3]))
@@ -192,7 +200,14 @@ func _watch(sc: NetScene) -> void:
 	await wait(3.0)
 	ok("vẫn xem chung", sc.led())
 	m.buses.call_bus(place)
-	ok("gọi xe buýt, máy kia đưa xe tới", await until(func() -> bool: return m.buses.near_bus() != null, 60.0))
+	var came: bool = await until(func() -> bool: return m.buses.near_bus() != null, 60.0)
+	ok("gọi xe buýt, máy kia đưa xe tới", came, str(place.name))
+	if not came:
+		say("sao")
+		buses()
+		await wait(1.0)
+		quit(1)
+		return
 	m.buses.toggle()
 	ok("lên được, ngồi được", await until(func() -> bool: return m.buses.ride != null and m.buses.ride.seated(), 25.0))
 	if m.buses.ride == null:
@@ -203,6 +218,7 @@ func _watch(sc: NetScene) -> void:
 	ok("xe buýt chở đi", await until(func() -> bool: return m.player.global_position.distance_to(from) > 30.0, 40.0))
 	await wait(2.0)
 	say("xong het")
+	await wait(1.0)
 
 
 func _watch2(sc: NetScene) -> void:
@@ -236,3 +252,12 @@ func _watch2(sc: NetScene) -> void:
 	ok("xe NPC vẫn ở đó", keep * 2 > before.size(), "%d/%d" % [keep, before.size()])
 	await wait(2.0)
 	ok("và đang chạy", t.cars.any(func(x: TrafficCar) -> bool: return x.speed > 2.0))
+
+
+## Khi hỏng: các xe buýt gần đây đang làm gì.
+func buses() -> void:
+	print("[%s]   tôi %s, làm được %s" % [role, m.player.global_position, m.buses._able()])
+	for l: Dictionary in m.buses.lines:
+		for b: Bus in l.pool:
+			if not b.unit.is_empty():
+				print("[%s]   %s puppet %s mode %d cách %.0f còn %.1f đỗ %.1f v %.1f kẹt %.0f vướng %s chờ %.1f" % [role, b.name, b.puppet, b.mode, b.global_position.distance_to(m.player.global_position), b.to_stop(), b.dwell, b.speed, b.stuck, b.blocker, b._wait_x])
