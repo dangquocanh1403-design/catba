@@ -313,7 +313,7 @@ func _by_hand() -> void:
 	_ok("quăng câu", s._line == "cho")
 	await _wait(1.0)
 	await _shot("cau-ca")
-	await _until(func() -> bool: return s._line == "can", 14.0)
+	await _until(func() -> bool: return s._line == "can", 30.0)
 	await _tap(KEY_G)
 	_ok("câu được cá", s.basket.size() == 1, str(s.basket))
 	var b: Boat = _main.ben_beo.boats[0]
@@ -325,9 +325,9 @@ func _by_hand() -> void:
 	_jobs._was = Vector3.INF
 	await _tap(KEY_G)
 	_ok("thả lưới ngoài vịnh", s._line == "luoi", s.prompt())
-	await _wait(20.5)
+	await _wait(60.5)
 	await _tap(KEY_G)
-	_ok("kéo lưới", s.basket.size() >= 4, str(s.basket.size()))
+	_ok("kéo lưới", s.basket.size() >= 3, str(s.basket.size()))
 	b.release()
 	await _go(JobSites.BUYER + Vector3(-1.2, 0, 0.9))
 	var was := Wallet.me.cash

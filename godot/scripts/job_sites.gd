@@ -12,8 +12,8 @@ const NET_NEAR := 130.0 # m: ra xa bến chừng này mới thả lưới
 const NET_FAR := 5000.0
 const BASKET := 30.0 # kg
 ## [tên, kg ít nhất, kg nhiều nhất, đồng mỗi kg, độ hay gặp khi câu, khi thả lưới]
-const FISH := [["cá đối", 0.15, 0.4, 70000, 5.0, 3.0], ["cá nục", 0.15, 0.3, 60000, 4.0, 5.0], ["cá bống biển", 0.05, 0.2, 90000, 4.0, 1.0], ["mực ống", 0.15, 0.5, 200000, 1.5, 2.0],
-	["ghẹ xanh", 0.2, 0.4, 220000, 0.0, 2.5], ["cá vược", 0.4, 1.2, 140000, 1.0, 1.5], ["cá giò", 0.6, 1.8, 150000, 0.3, 1.0], ["cá song", 0.4, 1.3, 280000, 0.4, 0.6]]
+const FISH := [["cá đối", 0.15, 0.4, 23000, 5.0, 3.0], ["cá nục", 0.15, 0.3, 20000, 4.0, 5.0], ["cá bống biển", 0.05, 0.2, 30000, 4.0, 1.0], ["mực ống", 0.15, 0.5, 67000, 1.5, 2.0],
+	["ghẹ xanh", 0.2, 0.4, 73000, 0.0, 2.5], ["cá vược", 0.4, 1.2, 47000, 1.0, 1.5], ["cá giò", 0.6, 1.8, 50000, 0.3, 1.0], ["cá song", 0.4, 1.3, 93000, 0.4, 0.6]]
 
 ## Ruộng: [xã, tâm và cao độ mặt ruộng, góc xoay độ]. Mỗi ruộng 6 thửa, 3 x 2.
 const FIELDS := [["Trân Châu", Vector3(-1861.0, 10.24, -3837.8), 41.5], ["Xuân Đám", Vector3(-5363.6, 4.25, -2521.3), 121.9], ["Hiền Hào", Vector3(-8304.9, 2.20, -5790.2), 205.2],
@@ -398,8 +398,8 @@ func _catch(net: bool) -> Array:
 		pick -= f[5 if net else 4]
 		if pick <= 0.0 and f[5 if net else 4] > 0.0:
 			var kg := snappedf(randf_range(f[1], f[2]), 0.05)
-			return [f[0], kg, roundi(kg * f[3] / 1000.0) * 1000]
-	return ["cá đối", 0.2, 14000]
+			return [f[0], kg, maxi(roundi(kg * f[3] / 1000.0), 1) * 1000]
+	return ["cá đối", 0.2, 5000]
 
 
 func _rod_spot() -> Vector3:
@@ -437,7 +437,7 @@ func _fish_step(delta: float) -> void:
 			Sounds.play("nuoc_1", "HanhDong", 0.9)
 		elif _line == "can" and _wait <= 0.0:
 			_line = "cho"
-			_wait = randf_range(4.0, 10.0)
+			_wait = randf_range(12.0, 28.0)
 			main.hud.say("Hụt rồi, cá nhả mồi", 1.5)
 	_arm.target = Vector3(-0.16, 1.15, 0.42)
 	_arm.weight = move_toward(_arm.weight, 1.0 if rod else 0.0, delta * 4.0)
@@ -488,7 +488,7 @@ func _fish_take() -> bool:
 		if _wait <= 0.0:
 			_line = ""
 			var all := []
-			for i in randi_range(3, 7):
+			for i in randi_range(2, 5):
 				all.append(_catch(true))
 			_keep(all)
 		return true
@@ -496,7 +496,7 @@ func _fish_take() -> bool:
 		if _net_ok() != "" or _full():
 			return _net_ok() == ""
 		_line = "luoi"
-		_wait = 20.0
+		_wait = 60.0
 		_last_net = Vector2(player.global_position.x, player.global_position.z)
 		Sounds.play("nuoc_3", "HanhDong", 0.9)
 		return true
@@ -505,7 +505,7 @@ func _fish_take() -> bool:
 		if not _full():
 			_spot = player.global_position
 			_line = "cho"
-			_wait = randf_range(4.0, 12.0)
+			_wait = randf_range(12.0, 28.0)
 			Sounds.play("vung_tay", "HanhDong", 0.8)
 		return true
 	if jobs._on_foot() and player.global_position.distance_to(BUYER) < 2.6 and not basket.is_empty():

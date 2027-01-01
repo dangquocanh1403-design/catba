@@ -79,7 +79,7 @@ func _detail(j: String) -> void:
 		phone._say("Đã làm %d lần, kiếm được %s" % [sum[0], Wallet.vnd(sum[1])], 12.5, Phone.TEAL)
 	match j:
 		"danh_ca":
-			phone._say("Trên cầu tàu: đứng ở mép cầu, bấm %s quăng câu, cá cắn thì bấm %s ngay.\nNgoài vịnh: lái thuyền ra xa bến, dừng lại, thả lưới, đợi 20 giây rồi kéo.\nĐem giỏ cá tới điểm thu mua để bán." % [Keys.text("nhat_do"), Keys.text("nhat_do")])
+			phone._say("Trên cầu tàu: đứng ở mép cầu, bấm %s quăng câu, cá cắn thì bấm %s ngay.\nNgoài vịnh: lái thuyền ra xa bến, dừng lại, thả lưới, đợi 1 phút rồi kéo.\nĐem giỏ cá tới điểm thu mua để bán." % [Keys.text("nhat_do"), Keys.text("nhat_do")])
 			phone._say("Giỏ cá: %.1f kg, %s" % [jobs.sites.weight(), Wallet.vnd(jobs.sites.worth())], 13, Color.WHITE)
 			_way("Chỗ câu cá", "ben-cau-ca")
 			_way("Điểm thu mua", "thu-mua-ca")
