@@ -2,7 +2,7 @@ class_name NetPerson
 extends Player
 ## Người chơi khác đang trực tuyến: cùng bộ xương, động tác, quần áo với người chơi, nhưng đi theo dữ liệu máy chủ gửi về.
 
-const DELAY := 0.13 # giây xem trễ, để giữa hai gói luôn có chỗ nội suy
+const DELAY := 0.13 # giây xem trễ, để giữa hai gói luôn có chỗ nội suy; người ở xa nhận thưa hơn thì trễ hơn
 const FAR_NAME := 30.0 # m
 
 var who_name := ""
@@ -12,6 +12,8 @@ var _list: PackedStringArray
 var _log := [] # [giờ người gửi (giây), gói đã đọc]
 var _base := 0 # giờ 16 bit đã nối dài
 var _last_t := -1
+var _beat := 1.0 / NetProto.TICK # khoảng cách trung bình giữa hai gói
+var _late := DELAY
 var _off := INF # giờ máy này trừ giờ người gửi, lấy mức nhỏ nhất
 var _again := -1
 var _tag: Label3D
@@ -87,6 +89,7 @@ func feed(d: Dictionary) -> void:
 		if step == 0 or step > 0x8000: # gói lặp, gói cũ tới muộn
 			return
 		_base += step
+		_beat = lerpf(_beat, minf(step * 0.001, 0.5), 0.15)
 	_last_t = t
 	var at := _base * 0.001
 	var gap := Time.get_ticks_msec() * 0.001 - at
@@ -97,9 +100,10 @@ func feed(d: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	_late = move_toward(_late, maxf(DELAY, _beat * 1.7), delta * 0.1)
 	if _log.is_empty():
 		return
-	var now := Time.get_ticks_msec() * 0.001 - _off - DELAY
+	var now := Time.get_ticks_msec() * 0.001 - _off - _late
 	while _log.size() > 2 and _log[1][0] <= now:
 		_log.pop_front()
 	var a: Dictionary = _log[0][1]

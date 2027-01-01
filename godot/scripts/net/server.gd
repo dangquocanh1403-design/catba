@@ -5,6 +5,7 @@ extends Node
 ## Dừng an toàn: tạo tệp `dung-lai` trong thư mục dữ liệu (server/dung-may-chu). Tắt ngang thì mất nhiều nhất `save_every` giây.
 
 const SEE := Vector2(320.0, 380.0) # m: vào tầm, ra khỏi tầm
+const CLEAR := Vector2(80.0, 160.0) # m: gần hơn thì gửi đủ 15 lần mỗi giây, rồi một nửa, xa nữa thì một phần tư
 const WALK_TOP := 11.0 # m/s: chạy nhanh 8,5, cộng phần dốc và mạng chậm
 const RIDE_TOP := 50.0 # m/s: xe nhanh nhất 140 km/h và phần xuống dốc
 const SLACK := 1.5 # giây quãng đường được dồn khi mạng giật
@@ -168,7 +169,7 @@ func on_hello(who: int, version: int, ticket: String) -> void:
 	if not _inside(at):
 		at = Vector3.INF
 	p.merge({"slot": _next, "account": str(r.account.id), "admin": r.account.get("admin") == true, "char": str(r.character.id), "name": NetProto.tidy(str(r.character.name), 20), "look": CharStore.pack(r.character.look),
-		"pos": at, "yaw": float(r.character.state.get("yaw", 0.0)), "rec": PackedByteArray(), "near": {}, "budget": 0.0, "at": 0, "dirty": false}, true)
+		"pos": at, "yaw": float(r.character.state.get("yaw", 0.0)), "rec": PackedByteArray(), "near": {}, "pace": {}, "budget": 0.0, "at": 0, "dirty": false}, true)
 	_slots[_next] = who
 	_next = (_next + 1) % 65536
 	note("VÀO %s %s slot %d, %d người" % [p.char, p.account, p.slot, _online()])
@@ -360,7 +361,7 @@ func _process(delta: float) -> void:
 				_keep(folk[o])
 		_flush()
 	_say += delta
-	if _say >= 60.0:
+	if _say >= float(_opt("du_lieu", "stats_every", 60.0)):
 		_say = 0.0
 		note("SỐ LIỆU người %d, nhịp nặng nhất %.1f ms, RAM %s, CPU %.0f%%" % [_online(), _worst / 1000.0, _ram(), _cpu()])
 		_worst = 0
@@ -378,6 +379,9 @@ func _look_round() -> void:
 				continue
 			var had: bool = p.near.has(q.slot)
 			var seen: bool = q.rec.size() > 0 and q.rec[0] != NetProto.AWAY and p.pos.distance_squared_to(q.pos) < pow(SEE.y if had else SEE.x, 2.0)
+			if seen:
+				var far: float = p.pos.distance_to(q.pos)
+				p.pace[q.slot] = 1 if far < CLEAR.x else (2 if far < CLEAR.y else 4)
 			if seen and not had:
 				p.near[q.slot] = b
 				net.person_in.rpc_id(a, q.slot, _card(q))
@@ -395,7 +399,7 @@ func _send() -> void:
 		var out := PackedByteArray()
 		for s: int in p.near:
 			var q: Variant = folk.get(p.near[s])
-			if q == null:
+			if q == null or (_count + s) % int(p.pace.get(s, 1)) != 0:
 				continue
 			head.encode_u16(0, s)
 			out.append_array(head)
@@ -481,8 +485,14 @@ func shut(text: String) -> void:
 	get_tree().quit()
 
 
+## Tệp trong /proc báo độ dài 0 nên get_file_as_string đọc ra rỗng, phải đọc thẳng. Không phải Linux thì rỗng.
+func _proc(what: String) -> String:
+	var f := FileAccess.open("/proc/self/" + what, FileAccess.READ)
+	return f.get_buffer(4096).get_string_from_utf8() if f != null else ""
+
+
 func _ram() -> String:
-	for line in FileAccess.get_file_as_string("/proc/self/status").split("\n"):
+	for line in _proc("status").split("\n"):
 		if line.begins_with("VmRSS:"):
 			return "%d MB" % (int(line.get_slice(":", 1)) / 1024)
 	return "%d MB" % (OS.get_static_memory_usage() / 1048576)
@@ -493,7 +503,7 @@ var _cpu_was := [0, 0]
 
 ## % một nhân CPU từ lần hỏi trước (chỉ Linux).
 func _cpu() -> float:
-	var f := FileAccess.get_file_as_string("/proc/self/stat").get_slice(") ", 1).split(" ")
+	var f := _proc("stat").get_slice(") ", 1).split(" ")
 	if f.size() < 14:
 		return 0.0
 	var used := int(f[11]) + int(f[12]) # 1/100 giây
