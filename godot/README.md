@@ -234,3 +234,12 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 - Lưu: cơ nằm trong ngoại hình (`look.gym`, 0..1 mỗi nhóm) nên theo nhân vật, đi qua `CharStore.pack/clean`; vé, độ mỏi trong ngày, mức tạ ở `user://gym.json`. **Sau này có máy chủ thì máy chủ phải tự tính cơ, không tin số từ máy người chơi.**
 - Dữ liệu: `tools/gym.py` → `data/gym.json`, rồi chạy lại `tools/solids.py`. Vị trí, giá, cách bày là tự đặt.
 - Thử: `tests/view_gym.gd` (thử cả 16 máy, dưới một phút; `--out=` chụp tư thế, `--room` chụp phòng), `tests/check_catco.gd -- --part=gym`.
+
+## Ngồi hàng ghế sau (v104)
+
+- **Cách chơi**: cạnh xe đậu, bấm `F` lên ghế lái như cũ, **giữ `F`** thì ngồi ghế sau. Xe NPC có bác tài đang dừng sát bên và còn ghế thì `F` là đi nhờ; `F` lần nữa bác tài dừng cho xuống; bấm thêm lúc xe còn nhanh là nhảy ra.
+- **Xe có ghế sau**: mọi ô tô con, taxi, bán tải, xe 16 chỗ (cửa lùa bên phải), xe điện (6 chỗ), mọi xe máy (1 chỗ, tự đội mũ). Chưa có: xe khách, xe buýt lái tay, xe tải, xe đạp.
+- **Cửa sau mở được**: các tệp `vehicles/oto_*.glb`, `xe_16_cho.glb` có thêm bộ phận `cua_sau_t`, `cua_sau_p` (`tools/make-vehicles.py`).
+- **Mã**: `scripts/back_seat.gd` (một người ngồi sau; bảng `CARS` là chỗ ngồi, chỗ đứng trước cửa). `player.riding` lúc này là `BackSeat`, không phải `Vehicle`.
+- **Cho NPC lên xe** (nghề taxi, xe ôm), gọi trên `Vehicle`: `free_seats()`, `seat_npc(body, walk_in := true) -> bool`, `npc_seated(body)`, `let_off(body)` (tự mở cửa xuống khi xe dừng), `unseat_npc(body) -> Vector3` (gỡ ngay, trả chỗ đứng), tín hiệu `guest_seated(body)`, `guest_left(body)`. `body` là `Brawler`, hoặc nút mặt nhìn về -Z có Skeleton3D và AnimationPlayer của nhân vật. Khách đang lên, xuống thì xe tự đứng yên.
+- **Thử**: `tests/check_back_seat.gd` (không nạp map, thêm `--out=` để chụp), `tests/check_traffic.gd -- --new-bag --no-animals --part=nho` (đi nhờ xe NPC trên map thật).

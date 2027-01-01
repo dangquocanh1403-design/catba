@@ -27,7 +27,7 @@ const LIST := [
 	["bay", "Đổi đi bộ / bay", "Di chuyển", KEY_F2, ALL],
 	["move_up", "Bay lên", "Di chuyển", KEY_E, FLY],
 	["move_down", "Bay xuống", "Di chuyển", KEY_Q, FLY],
-	["xe", "Lên / xuống xe, đợi xe buýt", "Hành động", KEY_F, WALK | DRIVE | RIDE],
+	["xe", "Lên / xuống xe (giữ: ngồi ghế sau), đợi xe buýt", "Hành động", KEY_F, WALK | DRIVE | RIDE],
 	["buyt_toi", "Xe buýt: tới luôn trạm đang chọn", "Hành động", KEY_SPACE, RIDE],
 	["buyt_nhin", "Xe buýt: nhìn trong / ngoài xe", "Hành động", KEY_X, RIDE],
 	["an_toan", "Đội mũ bảo hiểm / thắt dây an toàn", "Hành động", KEY_B, DRIVE],

@@ -71,6 +71,16 @@ func open() -> bool:
 	return mode in [HURT, LEFT] and not _aboard()
 
 
+## Ghế sau đã có khách đi cùng bác tài.
+func _seat_taken(at: Vector3) -> bool:
+	for c: Array in cast:
+		var r: Rider = c[0]
+		if r.visible and r != cast[0][0]:
+			if spec.bike or absf(r.position.x - at.x) < 0.42 and absf(Rider._bone(r.row, 0).origin.z - at.z) < 0.4:
+				return true
+	return false
+
+
 # ---------- người trên xe ----------
 
 func crew(crowd: Crowd, i: int) -> void:
@@ -206,6 +216,7 @@ func _on_rail(k: int, d: float) -> void:
 
 
 func stow() -> void:
+	drop_guests()
 	traffic.release(self)
 	if loose:
 		_drop_loose()

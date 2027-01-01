@@ -18,6 +18,7 @@ static var _caps := {} # màu mũ -> vật liệu
 
 var who := "nam_tre"
 var colour := Color.WHITE
+var row := 0
 var _lod := -1
 var _mat: ShaderMaterial
 var _hat: MeshInstance3D
@@ -44,7 +45,7 @@ func setup(crowd: Crowd, person: String, kind: String, what: String, shirt: Colo
 	_ready_data(crowd)
 	who = person
 	colour = shirt
-	var row := int(_rows["%s/%s/%s" % [person, kind, what]])
+	row = int(_rows["%s/%s/%s" % [person, kind, what]])
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/rider.gdshader")
 	_mat.set_shader_parameter("atlas", load("res://characters/crowd_%s.webp" % person))
@@ -70,6 +71,17 @@ static func _bone(row: int, b: int) -> Transform3D:
 	var i := (row * BONES + b) * 12
 	return Transform3D(Basis(Vector3(_data[i], _data[i + 4], _data[i + 8]), Vector3(_data[i + 1], _data[i + 5], _data[i + 9]), Vector3(_data[i + 2], _data[i + 6], _data[i + 10])),
 		Vector3(_data[i + 3], _data[i + 7], _data[i + 11]))
+
+
+## Người chưa đo đầu (không có trong PEOPLE): suy từ nam_tre theo chiều cao, để ai ngồi sau xe máy cũng đội được mũ.
+static func know_head(crowd: Crowd, person: String) -> void:
+	_ready_data(crowd)
+	if not _heads.has(person):
+		var h: Array = (_heads.nam_tre as Array).duplicate()
+		var up := float(crowd._info.people[person].height) - float(crowd._info.people.nam_tre.height)
+		h[1] = float(h[1]) + up
+		h[6] = float(h[6]) + up
+		_heads[person] = h
 
 
 ## Chỗ đội mũ trên lưới người đứng thẳng: tâm sọ ở giữa hai tai, dưới đỉnh đầu nửa chiều sâu đầu.

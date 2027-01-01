@@ -1,9 +1,10 @@
 extends SceneTree
 ## Thử xe NPC trên map thật.
-## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/check_traffic.gd -- --new-bag --no-animals --part=chay|nguoi|dam [--giay=40]
+## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/check_traffic.gd -- --new-bag --no-animals --part=chay|nguoi|dam|nho [--giay=40]
 ##   chay: ở từng khu, xe NPC chạy đều, không chồng lên nhau, không lọt vào nhà, bánh sát mặt đường.
 ##   nguoi: người chơi đứng chắn thì xe dừng, bấm còi; xe đậu giữa làn thì lách qua; đi xa thì xe được cất và cho ra chỗ mới.
 ##   dam: tông xe NPC: ô tô về lại làn, xe máy văng người rồi người quay lại; lấy xe NPC bỏ lại.
+##   nho: đi nhờ ghế sau xe NPC có người lái: lên, đi cùng, xin xuống (scripts/back_seat.gd).
 
 const PLACES := {"trung-tam": Vector2(196, -300), "pho-cu": Vector2(215, -690), "cho": Vector2(60, -30), "nui-ngoc": Vector2(430, -300), "ben-beo": Vector2(1000, 440), "tung-thu": Vector2(-700, 300), "ha-sen": Vector2(-560, 60)}
 
@@ -64,6 +65,8 @@ func _run() -> void:
 			await _people()
 		"dam":
 			await _crashes()
+		"nho":
+			await _hitch()
 	print("HỎNG %d" % _bad)
 	quit(1 if _bad else 0)
 
@@ -332,3 +335,35 @@ func _crashes() -> void:
 func _reach(c: Vehicle) -> Vehicle:
 	_p.global_position = c.global_position - c.global_basis.x.slide(Vector3.UP).normalized() * (float(c.spec.half.x) + 0.6)
 	return _m.fleet.nearest()
+
+
+func _hitch() -> void:
+	_go("trung-tam")
+	await _wait(1.0)
+	for bike: bool in [false, true]:
+		var c: TrafficCar = null
+		for i in 60:
+			for o in _t.cars:
+				if not o is Bus and o.spec.bike == bike and o.mode == TrafficCar.RAIL and o.speed > 2.0 and o.free_seat() >= 0 and o.global_position.distance_to(_p.global_position) < 150.0:
+					c = o
+			if c:
+				break
+			await _wait(1.0)
+		if c == null:
+			_ok("tìm được xe để đi nhờ", false)
+			continue
+		_p.global_position = c.global_transform * Vector3(0.2, 0.1, -float(c.spec.half.z) - 7.0) # đứng trước mũi vẫy xe
+		_p.velocity = Vector3.ZERO
+		_ok("%s dừng lại" % c.kind, await _until(func() -> bool: return c.speed < 0.3, 8.0))
+		_p.global_position = c.global_transform * Vector3(float(c.spec.half.x) + 0.7, 0.1, 0.3)
+		var got := await _until(func() -> bool: return (_m.fleet as Fleet).hitch() == c, 1.0)
+		_ok("lời nhắc đi nhờ", got, (_m.fleet as Fleet).prompt())
+		_ok("lên được", (_m.fleet as Fleet).toggle() and _p.riding is BackSeat)
+		var g := _p.riding as BackSeat
+		_ok("ngồi yên", await _until(func() -> bool: return g.seated(), 10.0))
+		var from := c.global_position
+		await _until(func() -> bool: return c.global_position.distance_to(from) > 60.0, 60.0)
+		_ok("xe chở đi", c.global_position.distance_to(from) > 25.0 and _p.riding == g and _p.global_position.distance_to(c.global_position) < 2.5, "%.0f m, %s" % [c.global_position.distance_to(from), g.status().replace("\n", " ")])
+		(_m.fleet as Fleet).toggle()
+		_ok("xin xuống", await _until(func() -> bool: return _p.riding == null, 12.0) and not _p.fallen() and c.gap(_p.global_position) < 2.5)
+		_ok("xe đi tiếp", await _until(func() -> bool: return c.speed > 2.0 or c.mode == TrafficCar.STOWED, 40.0))

@@ -176,7 +176,7 @@ func paint() -> ShaderMaterial:
 
 
 ## Đội mũ bảo hiểm cho người vừa rời xe máy.
-func wear(paint: Color) -> void:
+func wear(paint: Color) -> Node3D:
 	var sk := _doll.get_parent() as Skeleton3D
 	var on := BoneAttachment3D.new()
 	on.bone_name = "head"
@@ -186,6 +186,7 @@ func wear(paint: Color) -> void:
 	hat.material_override = Rider._paint(paint)
 	hat.transform = (_shapes[who.kind].rests.head as Transform3D).affine_inverse() * Transform3D(Basis.from_scale(Vector3(-1, 1, -1)), Vector3.ZERO) * Rider.hat_on(who.kind)
 	on.add_child(hat)
+	return on
 
 
 func standing() -> bool:
