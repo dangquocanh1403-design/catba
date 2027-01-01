@@ -11,9 +11,10 @@ const SLACK := 1.5 # giây quãng đường được dồn khi mạng giật
 const HOSPITAL := Vector2(-443.5, -866.0) # Godot x, z: chỗ tỉnh lại khi kiệt sức (main.gd _faint)
 const EDGE := 25000.0 # m
 const HIGH := Vector2(-60.0, 1500.0)
-const RATES := {"move": [40.0, 25.0], "travel": [5.0, 0.5], "dress": [4.0, 0.2], "chat": [5.0, 1.0], "voice": [60.0, 50.0], "ready": [2.0, 0.1]} # dồn được, mỗi giây
+const RATES := {"move": [40.0, 25.0], "travel": [5.0, 0.5], "dress": [4.0, 0.2], "chat": [5.0, 1.0], "voice": [60.0, 50.0], "ready": [2.0, 0.1], "car": [12.0, 2.0]} # dồn được, mỗi giây
 
 var cfg := ConfigFile.new()
+var cars := NetGarage.new(self)
 var net: NetNode
 var folk := {} # peer -> người
 var _slots := {} # slot -> peer
@@ -106,6 +107,7 @@ func _went(who: int) -> void:
 	if p.char == "":
 		return
 	_slots.erase(p.slot)
+	cars.left(p)
 	_keep(p)
 	for o: int in folk:
 		if folk[o].get("near", {}).has(p.slot):
@@ -170,13 +172,15 @@ func on_hello(who: int, version: int, ticket: String) -> void:
 	_slots[_next] = who
 	_next = (_next + 1) % 65536
 	note("VÀO %s %s slot %d, %d người" % [p.char, p.account, p.slot, _online()])
-	net.welcome.rpc_id(who, {"slot": p.slot, "account": p.account, "id": p.char, "admin": p.admin, "name": p.name, "look": p.look, "pos": p.pos, "yaw": p.yaw, "clock": net.world.clock, "uptime": net.world.uptime, "online": _online(), "most": net.world.most})
+	net.welcome.rpc_id(who, {"slot": p.slot, "account": p.account, "id": p.char, "admin": p.admin, "name": p.name, "look": p.look, "pos": p.pos, "yaw": p.yaw, "clock": net.world.clock, "uptime": net.world.uptime, "cars": cars.list(), "online": _online(), "most": net.world.most})
 
 
 func on_ready(who: int) -> void:
 	if not _may(who, "ready") or folk[who].live:
 		return
 	folk[who].live = true
+	for c: Dictionary in cars.list(): # xe đổi chỗ trong lúc người này đang tải
+		net.car_is.rpc_id(who, c)
 	folk[who].at = Time.get_ticks_msec()
 	net.world.online = _online()
 	net.world.sync.set_visibility_for(who, true)
@@ -242,9 +246,11 @@ func on_move(who: int, data: PackedByteArray) -> void:
 		p.rec = data
 		p.at = now
 		return
+	if data[0] in [NetProto.RIDE, NetProto.SEAT] and not cars.allows(who, data, at):
+		return
 	if p.pos.is_finite():
-		var top := RIDE_TOP if data[0] == NetProto.RIDE or now < int(p.get("flung", 0)) else WALK_TOP
-		if data[0] == NetProto.RIDE:
+		var top := RIDE_TOP if data[0] != NetProto.WALK or now < int(p.get("flung", 0)) else WALK_TOP
+		if data[0] != NetProto.WALK:
 			p.flung = now + 4000 # vừa văng, vừa nhảy khỏi xe còn đà
 		p.budget = minf(p.budget + top * (now - p.at) * 0.001, top * SLACK)
 		var way := Vector2(at.x - p.pos.x, at.z - p.pos.z).length()
@@ -260,6 +266,7 @@ func on_move(who: int, data: PackedByteArray) -> void:
 	p.pos = at
 	p.yaw = data.decode_u16(16) / 65535.0 * TAU
 	p.rec = data
+	cars.moved(p, data, at)
 	p.dirty = true
 
 
@@ -408,6 +415,7 @@ func _each_beat() -> void:
 		if p.char == "" and now - p.since > 15000 or p.char != "" and not p.live and now - p.since > 300000:
 			kick(o, NetNode.LOST, "Quá giờ xác thực")
 	net.world.online = _online()
+	cars.tidy()
 	if FileAccess.file_exists(_stop):
 		shut("Máy chủ tắt để bảo trì")
 		return

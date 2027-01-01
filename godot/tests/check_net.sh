@@ -14,6 +14,19 @@ if [ -n "$LOGIN" ]; then # chỉ thử màn hình đăng nhập, chat (2 phút)
   touch "$T/dung-lai"; wait $GAME; kill $API
   grep -E "^\[vao\]|SCRIPT ERROR|at: .*(net|account)" "$T/vao.log"; grep -vE "^Godot|^$" "$T/game.log"; echo "log: $T"; exit $R
 fi
+if [ -n "$CARS" ]; then # chỉ thử xe (2 phút)
+  for r in lai nhin; do
+    mkdir -p "$T/$r"
+    curl -s --noproxy 127.0.0.1 "$CATBA_BACKEND/v1/register" -d "{\"username\":\"thu_$r\",\"password\":\"matkhau_88x\"}" >/dev/null
+    node --no-warnings server/backend/quyen.mjs thu_$r admin
+    how=(--headless); [ "$r$1" != "$r" ] && [ $r = nhin ] && how=(--rendering-method gl_compatibility --resolution 1280x720)
+    (HOME=$T/$r CATBA_USER=thu_$r CATBA_PASS=matkhau_88x CATBA_NAME="Bạn $r" timeout 200 $([ ${#how[@]} -gt 1 ] && echo xvfb-run -a) godot "${how[@]}" --path godot -s res://tests/net_cars.gd -- --new-bag --no-traffic --no-bathers --no-animals --quality=0 --role=$r ${1:+--pic=$1} >"$T/$r.log" 2>&1; echo $? >"$T/$r.ma") &
+  done
+  while [ ! -f "$T/lai.ma" ] || [ ! -f "$T/nhin.ma" ]; do sleep 1; grep -qE "Parse Error" "$T"/*.log && break; done
+  touch "$T/dung-lai"; wait $GAME; kill $API
+  grep -hE "^\[(lai|nhin)\]" "$T/lai.log" "$T/nhin.log"; grep -vE "^Godot|^$" "$T/game.log"; grep -hE "SCRIPT ERROR|Parse Error" -A2 "$T"/*.log | sort | uniq -c | head -20
+  echo "log: $T"; exit $(($(cat "$T/lai.ma") + $(cat "$T/nhin.ma")))
+fi
 play() { HOME=$T/$1 CATBA_USER=thu_$1 CATBA_PASS=matkhau_88x CATBA_NAME="$2" timeout 200 godot ${3:---headless} --path godot -s res://tests/net_play.gd -- --new-bag --no-traffic --no-bathers --no-animals --role=$1 "${@:4}"; }
 mkdir -p "$T/xem" "$T/di"
 if [ -n "$1" ]; then

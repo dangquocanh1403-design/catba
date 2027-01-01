@@ -1,13 +1,18 @@
 class_name NetProto
 ## Phần dùng chung của máy khách và máy chủ: phiên bản, hằng số, gói tin. Đổi cách đóng gói thì tăng VERSION.
-## Gói trạng thái của một người: mode, clip, pace, flags, t (ms, 16 bit), x, z (cm), y (2 cm), yaw.
+## Gói trạng thái của một người: mode, clip, pace, flags, t (ms, 16 bit), x, z (cm), y (2 cm), yaw. Lái xe thì vị trí, hướng là của xe và thêm:
+## mã xe, chúi, nghiêng, tay lái, tốc độ (0,4 m/s), đèn phanh còi, góc bốc đầu. Ngồi sau thì thêm: mã xe, số ghế.
 
-const VERSION := 1
+const VERSION := 2
 const TICK := 15 # lần gửi mỗi giây
 const WALK := 0
-const RIDE := 1 # đang ngồi xe, thuyền: bản này chưa đồng bộ xe, máy khác chỉ thấy tên
+const RIDE := 1 # đang lái xe; mã NONE: thuyền, xe buýt, chưa đồng bộ, máy khác chỉ thấy tên
 const AWAY := 2 # đang bay xem map: không ai thấy
+const SEAT := 3 # ngồi ghế sau
+const EXTRA := [0, 10, 0, 3] # byte thêm theo mode
 const SIZE := 18
+const OWN := 1000 # mã xe riêng = OWN + slot (slot dưới 64000)
+const NONE := 65535
 
 const F_LOW := 1 # ngồi
 const F_SWIM := 2
@@ -18,6 +23,20 @@ const CLOCK_RATE := 30.0 # giờ game nhanh gấp bấy nhiêu lần giờ thậ
 const CLOCK_START := "2027-06-01T07:00:00"
 const CHAT_MAX := 200
 const VOICE_MAX := 1000
+
+static var _homes: Array = []
+
+
+## Chỗ đậu gốc của các xe đậu sẵn: [x, z] hệ Godot.
+static func homes() -> Array:
+	if _homes.is_empty():
+		for e: Array in JSON.parse_string(FileAccess.get_file_as_string("res://data/vehicles.json")).vehicles:
+			_homes.append(Vector2(float(e[2]), -float(e[3])))
+	return _homes
+
+
+static func fixed() -> int:
+	return homes().size()
 
 
 static func person(mode: int, clip: int, pace: float, flags: int, t: int, at: Vector3, yaw: float) -> PackedByteArray:
@@ -40,7 +59,7 @@ static func _place(b: PackedByteArray, i: int, at: Vector3, yaw: float) -> void:
 
 
 static func valid(b: PackedByteArray) -> bool:
-	return b.size() == SIZE and b[0] <= AWAY
+	return b.size() >= SIZE and b[0] <= SEAT and b.size() == SIZE + EXTRA[b[0]]
 
 
 static func at(b: PackedByteArray, i := 0) -> Vector3:
@@ -51,6 +70,17 @@ static func at(b: PackedByteArray, i := 0) -> Vector3:
 static func read(b: PackedByteArray, i: int) -> Dictionary:
 	var m := b[i]
 	var d := {"mode": m, "clip": b[i + 1], "pace": b[i + 2] / 50.0, "flags": b[i + 3], "t": b.decode_u16(i + 4), "at": at(b, i), "yaw": b.decode_u16(i + 16) / 65535.0 * TAU}
+	if m == RIDE or m == SEAT:
+		d.car = b.decode_u16(i + 18)
+	if m == RIDE:
+		d.pitch = b.decode_s16(i + 20) / 32767.0 * PI
+		d.roll = b.decode_s16(i + 22) / 32767.0 * PI
+		d.helm = b.decode_s8(i + 24) / 127.0
+		d.speed = b.decode_s8(i + 25) * 0.4
+		d.bits = b[i + 26]
+		d.lift = b[i + 27] / 255.0 * PI
+	elif m == SEAT:
+		d.seat = b[i + 20]
 	return d
 
 

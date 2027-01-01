@@ -8,6 +8,7 @@ const TRIES := 24
 var main: Node
 var net: NetNode
 var people := {} # slot -> NetPerson
+var cars: NetCars
 var _wait := 0.0
 var _list: PackedStringArray
 var _was := Vector3.INF
@@ -27,6 +28,8 @@ func start(root: Node) -> void:
 	net = get_node("/root/Net")
 	net.client = self
 	net.changed.connect(_changed)
+	cars = NetCars.new(root, net)
+	add_child(cars)
 	add_child(NetScreen.new(net, self))
 	_go()
 
@@ -67,6 +70,7 @@ func enter(info: Dictionary) -> void:
 		_was = info.pos
 	else:
 		_was = Vector3.INF
+	cars.begin(info.slot, info.cars)
 	_clock_keep = main.day_night.keep
 	main.day_night.keep = false
 	await get_tree().process_frame
@@ -87,6 +91,8 @@ func _stand(at: Vector3) -> void:
 
 
 func stop() -> void:
+	if is_instance_valid(main) and main.is_inside_tree() and cars != null:
+		cars.end()
 	for k: int in people.keys():
 		on_out(k)
 	if is_instance_valid(main) and is_instance_valid(main.day_night):
@@ -140,8 +146,14 @@ func _tell() -> void:
 	var p: Player = main.player
 	var at := p.global_position
 	var mode := NetProto.WALK if main.walking else NetProto.AWAY
+	var yaw := p._body.global_rotation.y
+	var extra := PackedByteArray()
 	if main.walking and p.riding:
-		mode = NetProto.RIDE
+		var r := cars.record()
+		mode = r[0]
+		extra = r[1]
+		at = r[2]
+		yaw = r[3]
 	if main.walking and (not _was.is_finite() or Vector2(at.x - _was.x, at.z - _was.z).length() > 40.0): # phím địa danh, xe cứu thương, chỗ xuất hiện lần đầu
 		net.travel.rpc_id(1, at)
 	if main.walking:
@@ -155,7 +167,9 @@ func _tell() -> void:
 	flags |= NetProto.F_LOW if p.crouching else 0
 	flags |= NetProto.F_SWIM if p.swimming else 0
 	flags |= NetProto.F_DOWN if p.fallen() else 0
-	net.move.rpc_id(1, NetProto.person(mode, maxi(_list.find(clip), 0), p._anim.speed_scale, flags, Time.get_ticks_msec(), at, p._body.global_rotation.y))
+	var out := NetProto.person(mode, maxi(_list.find(clip), 0), p._anim.speed_scale, flags, Time.get_ticks_msec(), at, yaw)
+	out.append_array(extra)
+	net.move.rpc_id(1, out)
 
 
 # ---------- máy chủ báo ----------
@@ -168,6 +182,7 @@ func on_in(who: int, info: Dictionary) -> void:
 		p.terrain = main.terrain
 		p.sea_level = main.player.sea_level
 		p.who_name = str(info.name)
+		p.slot = who
 		people[who] = p
 		main.add_child(p)
 	p.rename(str(info.name))
@@ -195,6 +210,8 @@ func on_out(who: int) -> void:
 	var p: NetPerson = people.get(who)
 	people.erase(who)
 	if is_instance_valid(p):
+		if cars.is_inside_tree():
+			cars.off(p, true)
 		_queue.erase(p)
 		p.queue_free()
 
@@ -202,10 +219,13 @@ func on_out(who: int) -> void:
 func on_snap(data: PackedByteArray) -> void:
 	var i := 0
 	while i + 2 + NetProto.SIZE <= data.size():
+		var size: int = NetProto.SIZE + NetProto.EXTRA[data[i + 2] & 3]
+		if i + 2 + size > data.size():
+			return
 		var p: NetPerson = people.get(data.decode_u16(i))
 		if p:
 			p.feed(NetProto.read(data, i + 2))
-		i += 2 + NetProto.SIZE
+		i += 2 + size
 
 
 ## Máy chủ không nhận chỗ đứng vừa gửi: về chỗ cũ.

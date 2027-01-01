@@ -15,6 +15,9 @@ var _last_t := -1
 var _off := INF # giờ máy này trừ giờ người gửi, lấy mức nhỏ nhất
 var _again := -1
 var _tag: Label3D
+var slot := 0
+var on_car := -1 # mã xe đang lái
+var horn := -1
 
 
 func _ready() -> void:
@@ -65,6 +68,14 @@ func snap_camera() -> void:
 	pass
 
 
+func fall_down(_vel: Vector3, _from: CollisionObject3D, _spin := Vector3.INF) -> void:
+	pass
+
+
+func shake(_power: float) -> void:
+	pass
+
+
 func fallen() -> bool:
 	return false
 
@@ -98,10 +109,15 @@ func _process(delta: float) -> void:
 		k = 1.0
 	var was := global_position
 	global_position = a.at.lerp(b.at, k)
+	var d := b if k > 0.5 or a.mode != b.mode else a
 	velocity = (global_position - was) / maxf(delta, 0.001) if visible else Vector3.ZERO
-	var d := b if k > 0.5 else a
 	visible = true
-	_body.visible = dressed and d.mode == NetProto.WALK
+	var cars: NetCars = (get_node("/root/Net") as NetNode).client.cars
+	if d.mode == NetProto.RIDE and cars.drive(self, slot, a, b, k, delta) or d.mode == NetProto.SEAT and cars.sit(self, d):
+		_tag.text = who_name
+		return
+	cars.off(self)
+	_body.visible = dressed and d.mode != NetProto.RIDE
 	_col.disabled = d.mode != NetProto.WALK
 	_tag.text = who_name if d.mode == NetProto.WALK else who_name + " (đang đi xe)"
 	var down: bool = d.flags & NetProto.F_DOWN

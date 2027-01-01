@@ -226,7 +226,34 @@ func voice(data: PackedByteArray) -> void:
 	if server: server.on_voice(_from(), data)
 
 
+# Xe: xin lái, báo chỗ đậu, bỏ xe riêng.
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func car_take(id: int, kind: String, paint: String, at: Transform3D) -> void:
+	if server: server.cars.on_take(_from(), id, kind, paint, at)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func car_park(id: int, at: Transform3D, fuel: float, dead: bool) -> void:
+	if server: server.cars.on_park(_from(), id, at, fuel, dead)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func car_drop() -> void:
+	if server: server.cars.on_drop(_from())
+
+
 # ---------- RPC máy chủ -> máy khách ----------
+
+@rpc("authority", "call_remote", "reliable", 0)
+func car_is(c: Dictionary) -> void:
+	if client and live: client.cars.on_car(c)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func car_gone(id: int) -> void:
+	if client and live: client.cars.on_gone(id)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func car_no(id: int, why: String) -> void:
+	if client and live: client.cars.on_no(id, why)
 
 @rpc("authority", "call_remote", "reliable", 0)
 func refuse(to: int, text: String) -> void:
