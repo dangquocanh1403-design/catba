@@ -285,7 +285,10 @@ func on_dress(who: int, look: PackedByteArray) -> void:
 	if not _may(who, "dress") or look.size() > 8192:
 		return
 	var p: Dictionary = folk[who]
-	p.look = CharStore.pack(CharStore.unpack(look)) # clean() bỏ mọi thứ lạ
+	var fresh := CharStore.unpack(look) # clean() bỏ mọi thứ lạ, tên sai thì thành rỗng
+	p.look = CharStore.pack(fresh)
+	if fresh.name != "":
+		p.name = fresh.name
 	p.dressed = true
 	p.dirty = true
 	for o: int in folk:
@@ -435,6 +438,7 @@ func _keep(p: Dictionary) -> void:
 	var s := {"id": p.char, "state": _state(p)}
 	if p.get("dressed", false):
 		s.look = CharStore.unpack(p.look)
+		s.name = p.name
 	_late[p.char] = s
 
 

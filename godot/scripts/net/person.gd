@@ -43,6 +43,10 @@ func _ready() -> void:
 	set_physics_process(false)
 
 
+func rename(to: String) -> void:
+	who_name = to # _process ghi lên nhãn
+
+
 static func clips(a: AnimationPlayer) -> PackedStringArray:
 	var l := a.get_animation_list()
 	l.sort()

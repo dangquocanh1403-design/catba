@@ -90,6 +90,7 @@ export class Kho {
     try {
       for (const c of list) {
         n += this.run('UPDATE characters SET state=?, saved=? WHERE id=?', JSON.stringify(c.state), Date.now(), c.id).changes
+        if (c.name) this.run('UPDATE characters SET name=? WHERE id=?', String(c.name).slice(0, 40), c.id)
         if (c.look) this.run('UPDATE characters SET look=? WHERE id=?', JSON.stringify(c.look), c.id)
       }
       this.db.exec('COMMIT')

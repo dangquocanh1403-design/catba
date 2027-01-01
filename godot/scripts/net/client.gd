@@ -28,8 +28,20 @@ func start(root: Node) -> void:
 	net.client = self
 	net.changed.connect(_changed)
 	add_child(NetScreen.new(net, self))
-	if net.token == "" and not await net.quick(CharStore.clean(main.player.look)):
+	_go()
+
+
+## Cần đã đăng nhập và máy chủ đã có nhân vật, thiếu thì bổ sung rồi vào.
+func _go() -> void:
+	var look := CharStore.clean(main.player.look)
+	if net.token == "" and not await net.quick(look):
 		return
+	if not net.character: # vừa tạo nhân vật ở màn hình đăng nhập
+		var r := await net.call_api("PUT", "/v1/character", {"name": look.name, "look": look})
+		if not r.ok:
+			net.leave(NetNode.LOST if r.error == "network" else NetNode.REFUSED, str(r.message))
+			return
+		net.character = true
 	net.join()
 
 
@@ -97,9 +109,7 @@ func retry_in() -> float:
 
 func again() -> void:
 	_back = -1.0
-	if net.token == "" and not await net.quick(CharStore.clean(main.player.look)):
-		return
-	net.join()
+	_go()
 
 
 func _process(delta: float) -> void:
@@ -107,7 +117,7 @@ func _process(delta: float) -> void:
 		_back -= delta
 		if _back <= 0.0:
 			_tries += 1
-			net.join()
+			_go()
 	if not net.live:
 		return
 	main.day_night.time_scale = 0.0
@@ -160,6 +170,7 @@ func on_in(who: int, info: Dictionary) -> void:
 		p.who_name = str(info.name)
 		people[who] = p
 		main.add_child(p)
+	p.rename(str(info.name))
 	p.who_look = CharStore.unpack(info.look)
 	if not p in _queue:
 		_queue.append(p)

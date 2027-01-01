@@ -7,6 +7,7 @@ var net: NetNode
 var role := "xem"
 var bad := 0
 var said: Array = []
+var heard := 0 # gói tiếng nói nhận được
 
 
 func ok(what: String, good: bool, note := "") -> void:
@@ -36,6 +37,7 @@ func _initialize() -> void:
 	net.chat_got.connect(func(w: int, n: String, t: String) -> void:
 		said.append(t)
 		print("[%s] CHAT %d %s: %s" % [role, w, n, t]))
+	net.voice_got.connect(func(_w: int, d: PackedByteArray) -> void: heard += 1 if d.size() == VoiceCodec.PACKET else 0)
 	m = load("res://scenes/main.tscn").instantiate()
 	root.add_child(m)
 	var p: Player = m.player
@@ -85,6 +87,7 @@ func _initialize() -> void:
 		ok("động tác", clips.has("di") or clips.has("chay_cham") or clips.has("chay"), str(clips.keys()))
 		ok("thấy ngồi", low[0])
 		ok("hướng quay đổi", is_instance_valid(o) and absf(angle_difference(yaw, o._body.rotation.y)) > 0.3)
+		ok("nghe người ở gần nói", heard >= 20, "%d/25 gói" % heard)
 		ok("áo mới tới nơi", is_instance_valid(o) and o.who_look.hair_color == "aa2211")
 		ok("người kia thoát thì biến mất", await until(func() -> bool: return net.client.people.is_empty(), 20.0))
 		print("[xem] CHỜ MÁY CHỦ TẮT")
@@ -111,7 +114,12 @@ func _initialize() -> void:
 		m.teleport("cho-cat-ba")
 		await wait(1.2)
 		ok("người thường không dịch chuyển được", not cho.is_empty() and p.global_position.distance_to(before) < 4.0, "%.1f m" % p.global_position.distance_to(before))
-		net.send_chat("xong")
+		for i in 25: # một giây nói
+			var d := PackedByteArray()
+			d.resize(VoiceCodec.PACKET)
+			m.chat.link.send_voice(d)
+			await wait(0.04)
+		m.chat.link.send_text("xong")
 		await wait(1.0)
 		print("[di] CUỐI %.2f %.2f" % [p.global_position.x, p.global_position.z])
 	net.leave()

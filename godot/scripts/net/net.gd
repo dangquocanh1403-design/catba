@@ -16,6 +16,7 @@ const CONFIG := ["res://may_chu.cfg", "user://may_chu.cfg"]
 var state := OFF
 var live := false
 var token := "" # mã phiên đăng nhập, không bao giờ ghi ra log
+var character := false # tài khoản đã có nhân vật trên máy chủ
 var me := {} # slot, id, name, state: máy chủ báo lúc vào
 var api := NetApi.new()
 var world := NetWorld.new()
@@ -23,6 +24,7 @@ var server: Node # NetServer, chỉ có ở máy chủ
 var client: Node # NetClient, chỉ có ở máy khách
 var dtls := false
 var peer: MultiplayerPeer
+var _account: NetAccount
 var _wait := 0.0
 var _tries := 0
 var _why := [] # lời từ chối của máy chủ, tới trước lúc bị ngắt
@@ -43,6 +45,9 @@ func _ready() -> void:
 			dtls = bool(cfg.get_value("backend", "dtls", dtls))
 	if OS.has_environment("CATBA_BACKEND"):
 		api.url = OS.get_environment("CATBA_BACKEND").trim_suffix("/")
+	if api.url != "" and OS.get_environment("CATBA_USER") == "":
+		_account = NetAccount.new(self) # giữ lại: Callable không giữ hộ
+		Account.remote = _account.ask # màn hình đăng nhập hỏi máy chủ
 	multiplayer.connected_to_server.connect(_linked)
 	multiplayer.connection_failed.connect(_dropped)
 	multiplayer.server_disconnected.connect(_dropped)
@@ -102,6 +107,7 @@ func quick(look: Dictionary) -> bool:
 		r = made if made.ok or made.error != "taken" else r
 	if r.ok:
 		token = r.token
+		character = true
 		if r.character == null:
 			r = await call_api("PUT", "/v1/character", {"name": OS.get_environment("CATBA_NAME"), "look": look})
 	_say(OFF if r.ok else REFUSED, "" if r.ok else str(r.message))
@@ -169,6 +175,11 @@ func send_voice(data: PackedByteArray) -> void:
 		voice.rpc_id(1, data)
 
 
+func name_of(who: int) -> String:
+	var p: Variant = client.people.get(who) if client else null
+	return p.who_name if p != null else "Người chơi"
+
+
 ## Hình của người chơi khác, null nếu đang ở xa.
 func person(who: int) -> Node3D:
 	return client.people.get(who) if client else null
@@ -224,6 +235,7 @@ func refuse(to: int, text: String) -> void:
 @rpc("authority", "call_remote", "reliable", 0)
 func welcome(info: Dictionary) -> void:
 	me = info
+	Account.ruled = AccountStore.ADMIN if info.admin else AccountStore.PLAYER
 	world.clock = info.clock
 	world.uptime = info.uptime
 	world.fresh = Time.get_ticks_msec()

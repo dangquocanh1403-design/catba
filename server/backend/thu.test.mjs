@@ -58,6 +58,10 @@ test('tài khoản, nhân vật, vé', async () => {
   assert.equal((await call('GET', '/v1/me', null, bearer(a.token))).account.admin, false, 'không tự phong admin được')
   execFileSync(process.execPath, [new URL('./quyen.mjs', import.meta.url).pathname, 'quoc_anh', 'admin'], { env: { ...process.env, CATBA_DATA: dir } })
   assert.equal((await call('GET', '/v1/me', null, bearer(a.token))).account.admin, true)
+  const old = a.token
+  a.token = (await call('POST', '/v1/resume', {}, bearer(old))).token
+  assert.equal((await call('GET', '/v1/me', null, bearer(old))).error, 'session', 'mã cũ hết hiệu lực')
+  assert.equal((await call('GET', '/v1/me', null, bearer(a.token))).account.admin, true)
   await call('POST', '/v1/logout', {}, bearer(a.token))
   assert.equal((await call('GET', '/v1/me', null, bearer(a.token))).error, 'session')
 })

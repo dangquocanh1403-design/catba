@@ -143,6 +143,14 @@ const ROUTES = {
     return session(a)
   },
 
+  // đổi mã phiên cũ lấy mã mới, mã cũ hết hiệu lực
+  'POST /v1/resume': ({ req, ip }) => {
+    limit(`login:${ip}`, 20, 1 / 4)
+    const a = who(req)
+    kho.dropSession(a.session)
+    return session(a)
+  },
+
   'POST /v1/logout': ({ req }) => { kho.dropSession(who(req).session); return {} },
 
   'GET /v1/me': ({ req }) => {
