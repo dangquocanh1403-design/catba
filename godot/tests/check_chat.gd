@@ -87,7 +87,7 @@ func _run() -> void:
 	var chat: ChatBox = _main.chat
 	var v := chat.voice
 	var p: Player = _main.player
-	Settings.values.merge({"bat_noi": true, "noi_tu_dong": false, "do_to_micro": 100}, true)
+	Settings.values.merge({"bat_noi": true, "do_to_micro": 100}, true)
 	net.body = Node3D.new()
 	root.add_child(net.body)
 	net.body.global_position = p.global_position + Vector3(4, 0, 0)
@@ -155,6 +155,10 @@ func _run() -> void:
 			err += 0.0 if k == 0 else (back[i].x - src[k * VoiceCodec.FRAME + i]) ** 2
 	var snr := 10.0 * log(0.08 * VoiceCodec.FRAME * 9 / err) / log(10.0)
 	_ok("Nén rồi giải nén vẫn rõ", snr > 20.0, "tiếng hơn nhiễu %.0f dB, nén + giải %.2f ms mỗi gói 40 ms" % [snr, (Time.get_ticks_usec() - t0) / 10000.0])
+	_ok("Mới vào game micro tắt", not v.mic_on)
+	await _tap(KEY_QUOTELEFT)
+	await _wait(0.5)
+	_ok("Bấm một lần rồi thả: micro vẫn bật, có hiện", v.mic_on and v._open and chat.talkers.visible)
 	v.talking = true
 	v.feed(_tone(1.0, 48000.0), 48000.0)
 	_ok("Một giây micro 48 kHz thành 25 gói gửi đi", net.packets.size() == 25, "%d gói, %d byte mỗi gói" % [net.packets.size(), net.packets[0].size()])
@@ -168,6 +172,9 @@ func _run() -> void:
 	_ok("Gói hỏng bị bỏ", v._speakers[7].seq == 7)
 	await _pic("2-co-tin")
 	await _wait(6.0)
+	_ok("Im lặng thì không gửi", _args.has("mic") or not v.talking)
+	await _tap(KEY_QUOTELEFT)
+	_ok("Bấm lần nữa: micro tắt", not v.mic_on and not v._open)
 	_ok("Nói xong thì tên tắt, loa dọn đi", v.speaking().is_empty() and v._speakers.is_empty() and not chat.talkers.visible)
 	var had := Settings.on("bat_noi")
 	Settings.values.bat_noi = false

@@ -221,9 +221,9 @@ Làm bằng Blender cũng được: xuất GLB một lưới, gắn vào đúng 
 
 ## Chat và voice chat (v107)
 
-- **/** mở khung chat góc trên bên phải, Enter gửi, Esc thôi. Không ai nhắn thì khung ẩn; có tin thì tự hiện 12 giây rồi mờ đi. Giữ phím **`** (dưới Esc) để nói. Hai phím đổi được trong Cài đặt.
-- Cài đặt > Voice chat: bật tắt, tiếng người khác, độ to micro, chọn micro, nói không cần giữ phím, nghe thử giọng mình.
-- Micro chỉ mở khi bấm nói (đóng sau 20 giây không nói), khi bật nói không cần giữ phím, hoặc khi nghe thử. `project.godot` phải có `audio/driver/enable_input=true`.
+- **/** mở khung chat góc trên bên phải, Enter gửi, Esc thôi. Không ai nhắn thì khung ẩn; có tin thì tự hiện 12 giây rồi mờ đi. Bấm phím **`** (dưới Esc) để bật micro, bấm lần nữa để tắt. Hai phím đổi được trong Cài đặt.
+- Cài đặt > Voice chat: bật tắt, tiếng người khác, độ to micro, chọn micro, nghe thử giọng mình.
+- Micro chỉ mở khi người chơi bật, hoặc khi nghe thử; im lặng thì không gửi. `project.godot` phải có `audio/driver/enable_input=true`.
 - Mã: `scripts/chat_box.gd` (khung, tên người đang nói), `scripts/voice.gd` (micro, loa 3D), `scripts/voice_codec.gd` (nén, 8 KB mỗi giây), `scripts/chat_link.gd` (lớp gửi nhận, lọc chữ, giới hạn tần suất), `scripts/chat_net.gd` (nối vào autoload `Net` của máy chủ nếu có). Chưa vào máy chủ thì chỉ mình thấy tin của mình.
 - Thử: `tests/check_chat.gd` (dưới một phút; `--mic` thử micro thật).
 

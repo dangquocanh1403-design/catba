@@ -230,7 +230,6 @@ func _voice_page() -> void:
 	_switch("Bật voice chat", "bat_noi")
 	_slider("Tiếng người khác nói", "giong_noi", 0, 100, 5)
 	_slider("Độ to micro của bạn", "do_to_micro", 20, 300, 10)
-	_switch("Nói không cần giữ phím (micro luôn mở)", "noi_tu_dong")
 	var list := AudioServer.get_input_device_list()
 	var pick := _button("")
 	pick.custom_minimum_size.x = _u(330)
@@ -253,7 +252,7 @@ func _voice_page() -> void:
 			try.disabled = false
 			_note.text = "Đang phát lại: người khác sẽ nghe bạn như thế này." if ok else "Micro không có tiếng. Kiểm tra dây cắm, và trong Windows: Cài đặt > Quyền riêng tư > Micro > cho phép ứng dụng máy tính.")
 	_row("Thử micro", try)
-	_note.text = "Giữ phím %s để nói. Người đứng trong khoảng %d m nghe thấy, càng xa càng nhỏ." % [Keys.text("noi"), int(ChatLink.HEAR)]
+	_note.text = "Bấm phím %s để bật micro, bấm lần nữa để tắt. Người đứng trong khoảng %d m nghe thấy, càng xa càng nhỏ." % [Keys.text("noi"), int(ChatLink.HEAR)]
 
 
 func _graphics_page() -> void:

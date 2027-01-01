@@ -264,10 +264,10 @@ class Talkers:
 	func _process(_delta: float) -> void:
 		var rows := []
 		var v := box.voice
-		if v.talking:
-			rows.append(["Bạn đang nói" if box.link.online() else "Bạn đang nói (chưa nối máy chủ)", TEAL, v.level])
-		elif v.failed and Input.is_action_pressed("noi"):
+		if v.mic_on and v.failed:
 			rows.append(["Không mở được micro", Color("ff9c94"), 0.0])
+		elif v.mic_on: # bật thì luôn hiện, để không quên tắt
+			rows.append(["Micro đang bật" if box.link.online() else "Micro đang bật (chưa nối máy chủ)", TEAL, v.level if v.talking else 0.0])
 		for who in v.speaking():
 			if rows.size() < MOST:
 				rows.append([who, SAND, 0.6])

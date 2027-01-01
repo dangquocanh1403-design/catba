@@ -1,24 +1,23 @@
 class_name Voice
 extends Node
 ## Voice chat: micro -> 16 kHz -> nén (voice_codec.gd) -> ChatLink, và chiều ngược lại ra loa 3D đặt ở chỗ người nói (xa nhỏ dần).
-## Micro chỉ mở khi bấm phím nói, khi bật "nói không cần giữ phím", hoặc khi nghe thử trong Cài đặt; thôi nói REST giây thì đóng hẳn.
+## Bấm phím nói một lần là bật micro, bấm lần nữa là tắt. Đang bật mà im lặng thì không gửi gì; sang cửa sổ khác thì tạm ngưng gửi. Mỗi lần mở game micro đều tắt.
 
 signal tested(ok: bool) # nghe thử xong phần thu
 
-const REST := 20.0 # giây giữ micro mở sau câu cuối, để câu kế không mất tiếng đầu
-const LOUD := 0.02 # độ to (RMS) coi là đang nói, khi không cần giữ phím
-const HANG := 0.45 # giây im lặng mới coi là nói xong câu
+const LOUD := 0.01 # độ to (RMS) coi là đang nói
+const HANG := 0.6 # giây im lặng mới coi là nói xong câu
 const TEST := 3.0 # giây thu khi nghe thử
 const BUFFER := 0.4 # giây tiếng chờ nhiều nhất ở loa, quá thì bỏ bớt để không trễ dần
 const LEAD := 0.1 # giây đệm đầu câu, bù gói tới không đều
 
 var link := ChatLink.new()
 var can_talk := Callable() # main.gd gán: lúc này có được nhận phím nói không
-var talking := false
+var mic_on := false # người chơi đang bật micro
+var talking := false # micro bật và đang có tiếng nói
 var level := 0.0 # độ to hiện tại của micro 0..1, để vẽ
 var failed := false # không mở được micro
 var _open := false
-var _rest := 0.0
 var _hang := 0.0
 var _codec := VoiceCodec.new()
 var _mono := PackedFloat32Array() # mẫu 16 kHz chờ đủ một gói
@@ -131,12 +130,12 @@ func _process(delta: float) -> void:
 			s.queue_free()
 			_speakers.erase(id)
 	var on := Settings.on("bat_noi")
-	var allowed: bool = on and get_window().has_focus() and (not can_talk.is_valid() or can_talk.call())
-	var hands_free := on and Settings.on("noi_tu_dong")
-	var held := allowed and Input.is_action_pressed("noi")
-	_rest = REST if held or hands_free or testing() else _rest - delta
-	if (_rest > 0.0) != _open:
-		_mic(_rest > 0.0)
+	if Input.is_action_just_pressed("noi") and on and (not can_talk.is_valid() or can_talk.call()):
+		mic_on = not mic_on
+		Sounds.play("ui_bam", "GiaoDien")
+	mic_on = mic_on and on
+	if (mic_on or testing()) != _open:
+		_mic(mic_on or testing())
 	if _open:
 		_listen()
 	if testing():
@@ -144,7 +143,7 @@ func _process(delta: float) -> void:
 		if not testing():
 			_play_test()
 	_hang -= delta
-	talking = not failed and not testing() and (held or hands_free and allowed and _hang > 0.0)
+	talking = not failed and not testing() and mic_on and _hang > 0.0 and get_window().has_focus()
 	if not _open:
 		level = 0.0
 

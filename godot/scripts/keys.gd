@@ -41,7 +41,7 @@ const LIST := [
 	["nhat_do", "Nhặt đồ, mua đồ ở quầy, cầm vòi xăng, dùng ATM, tập gym", "Hành động", KEY_G, WALK],
 	["thuyen", "Lên / rời thuyền", "Hành động", KEY_X, WALK],
 	["chat", "Nhắn tin (chat)", "Hành động", KEY_SLASH, ALL | RIDE],
-	["noi", "Nói qua micro (giữ)", "Hành động", KEY_QUOTELEFT, ALL | RIDE],
+	["noi", "Bật / tắt micro để nói", "Hành động", KEY_QUOTELEFT, ALL | RIDE],
 	["ban_do", "Bản đồ, chỉ đường", "Hành động", KEY_M, ALL],
 	["bang_phim", "Bảng phím và thông số", "Màn hình", KEY_F1, ALL],
 	["do_hoa", "Đổi mức đồ họa", "Màn hình", KEY_F3, ALL],
