@@ -6,8 +6,6 @@ extends Control
 
 const BOX := Vector2(272, 556) # cỡ máy ở tỉ lệ 1
 const RIM := 9.0
-const FILE := "user://dien_thoai.json"
-const PHOTOS := "user://anh"
 const STEP := 0.72 # m mỗi bước chân
 const INK := Color("101623")
 const SOFT := Color(1, 1, 1, 0.62)
@@ -40,6 +38,8 @@ const CONTACTS := {
 const WALLS := [["Ban ngày", "#6fc3ee", "#e8f6fb", "#3f8f7a", "#2b6f68", "#2e9fae"], ["Hoàng hôn", "#5b4a8f", "#ffb27a", "#4a3a5e", "#33294a", "#b8688a"], ["Ban đêm", "#0b1230", "#2b3f73", "#16233f", "#0d1730", "#1c3a63"]]
 
 var main: Node
+var _path := Account.path("dien_thoai.json")
+var _photos_dir := Account.path("anh")
 var up := false # đang cầm điện thoại
 var shooting := false # đang ngắm máy ảnh
 var selfie := false
@@ -81,8 +81,8 @@ func setup(root: Node, keep_: bool) -> void:
 	keep = keep_
 	mouse_filter = MOUSE_FILTER_STOP
 	visible = false
-	if keep and FileAccess.file_exists(FILE):
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	if keep and FileAccess.file_exists(_path):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(_path))
 		if d is Dictionary:
 			wall = clampi(int(d.get("wall", 0)), 0, WALLS.size() - 1)
 			silent = bool(d.get("silent", false))
@@ -100,7 +100,7 @@ func _exit_tree() -> void:
 func _save() -> void:
 	if not keep:
 		return
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	var f := FileAccess.open(_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"wall": wall, "silent": silent, "metres": metres}))
 
@@ -560,8 +560,19 @@ func _bank_log() -> void:
 		_row(t.what, "%s   %s%s" % [AtmPanel.when(t.time), "+" if t.kind == "nhan" else "", Wallet.vnd(sum) + ("" if t.kind in ["rut", "nop"] else ", " + from)], func() -> void: pass)
 
 
+## Tài khoản người chơi không được đưa đi tức thì: 115 và 112 chỉ đường thay vì chở tới nơi.
+const GUIDED := {
+	"115": ["Cấp cứu", "115", "Cấp cứu 115 nghe. Bệnh viện Đa khoa Cát Bà luôn mở cửa, để tôi gửi đường đi.", "den:benh-vien-cat-ba", "Chỉ đường tới bệnh viện"],
+	"112": ["Tìm kiếm cứu nạn", "112", "Cứu nạn 112 nghe. Bạn bơi hoặc đi về phía Bến Bèo, tôi gửi đường cho.", "den:cai-beo", "Chỉ đường về Bến Bèo"],
+}
+
+
+static func contact(id: String) -> Array:
+	return GUIDED[id] if GUIDED.has(id) and not Account.power() else CONTACTS[id]
+
+
 func _call(id: String) -> void:
-	var c: Array = CONTACTS[id]
+	var c := contact(id)
 	_show("goi")
 	for n in _list.get_children():
 		n.queue_free()
@@ -657,7 +668,8 @@ func _spot(loc: Dictionary) -> void:
 	_say(loc.name, 18, Color.WHITE)
 	_row("Chỉ đường", "Vệt hồng trên bản đồ nhỏ", _guide.bind(loc), Color("2f6fc4"))
 	if loc.get("id", "") != "":
-		_row("Đi taxi tới đây", "Tới nơi luôn", _travel.bind(loc.id, "Taxi đang chạy…"), Color("c07f22"))
+		if Account.power():
+			_row("Đi taxi tới đây", "Tới nơi luôn", _travel.bind(loc.id, "Taxi đang chạy…"), Color("c07f22"))
 
 
 func _app_goi_xe() -> void:
@@ -785,10 +797,10 @@ func _app_anh(first := 0) -> void:
 
 func _photos() -> Array:
 	var out := []
-	if DirAccess.dir_exists_absolute(PHOTOS):
-		for f in DirAccess.get_files_at(PHOTOS):
+	if DirAccess.dir_exists_absolute(_photos_dir):
+		for f in DirAccess.get_files_at(_photos_dir):
 			if f.ends_with(".jpg"):
-				out.append(PHOTOS + "/" + f)
+				out.append(_photos_dir + "/" + f)
 	out.sort()
 	out.reverse()
 	return out
@@ -868,8 +880,8 @@ func snap() -> String:
 	var img := main.get_viewport().get_texture().get_image()
 	if shooting:
 		_finder.show()
-	DirAccess.make_dir_recursive_absolute(PHOTOS)
-	var path := "%s/%s-%03d.jpg" % [PHOTOS, Time.get_datetime_string_from_system().replace(":", "").replace("T", "-"), Time.get_ticks_msec() % 1000]
+	DirAccess.make_dir_recursive_absolute(_photos_dir)
+	var path := "%s/%s-%03d.jpg" % [_photos_dir, Time.get_datetime_string_from_system().replace(":", "").replace("T", "-"), Time.get_ticks_msec() % 1000]
 	img.save_jpg(path, 0.9)
 	_beep("ui_xong")
 	main.hud.say("Đã lưu vào mục Ảnh trong điện thoại", 3.0)

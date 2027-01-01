@@ -78,6 +78,8 @@ const NAMES := {KEY_SPACE: "Space", KEY_SHIFT: "Shift", KEY_CTRL: "Ctrl", KEY_AL
 const MICE := {MOUSE_BUTTON_LEFT: "Chuột trái", MOUSE_BUTTON_RIGHT: "Chuột phải", MOUSE_BUTTON_MIDDLE: "Chuột giữa", MOUSE_BUTTON_XBUTTON1: "Chuột cạnh 1", MOUSE_BUTTON_XBUTTON2: "Chuột cạnh 2"}
 const MOUSE := 1 << 40 # mã nút chuột cất chung một số nguyên với mã phím
 
+const ADMIN := ["bay", "gio_tien", "gio_lui", "buyt_toi"] # cùng cả nhóm "Đến nhanh": chỉ tài khoản quản trị dùng được
+
 static var _codes := {} # hành động -> mã đang dùng
 
 
@@ -96,7 +98,7 @@ static func setup(saved: Dictionary) -> void:
 static func _put(action: String, code: int) -> void:
 	_codes[action] = code
 	InputMap.action_erase_events(action)
-	if code == 0:
+	if code == 0 or not allowed(action):
 		return
 	if code & MOUSE:
 		var m := InputEventMouseButton.new()
@@ -106,6 +108,11 @@ static func _put(action: String, code: int) -> void:
 		var k := InputEventKey.new()
 		k.physical_keycode = code as Key
 		InputMap.action_add_event(action, k)
+
+
+## Người đang chơi có được dùng hành động này không. Không được thì phím không gắn vào InputMap, không hiện trong Cài đặt và bảng phím.
+static func allowed(action: String) -> bool:
+	return Account.power() or not (action in ADMIN or row(action)[2] == "Đến nhanh")
 
 
 static func row(action: String) -> Array:

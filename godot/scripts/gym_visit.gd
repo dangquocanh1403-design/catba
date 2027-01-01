@@ -9,9 +9,9 @@ const TICKET := 30_000
 const GAIN := 0.007 # phần cơ thêm mỗi nhịp, tạ vừa sức, còn sung
 const FRESH := 40.0 # số nhịp mỗi nhóm cơ một ngày game trước khi mỏi, tập thêm lên chậm hẳn
 const STEP := 0.035 # cơ thêm chừng này thì dựng lại thân người
-const FILE := "user://gym.json"
 
 var main: Node
+var _path := Account.path("gym.json")
 var player: Player
 var stations: Array = []
 var on := {} # máy đang tập
@@ -53,8 +53,8 @@ func setup(of: Node, gym: QuocGym, keep := true) -> void:
 	panel.visit = self
 	panel.visible = false
 	of.hud.add_child(panel)
-	if keep and FileAccess.file_exists(FILE):
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	if keep and FileAccess.file_exists(_path):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(_path))
 		if d is Dictionary:
 			_day = int(d.get("day", -1))
 			_paid = int(d.get("paid", -1))
@@ -338,7 +338,7 @@ func _save() -> void:
 	if player.look.get("gym", {}).hash() != CharMuscle.clean(_gym).hash():
 		player.look["gym"] = CharMuscle.clean(_gym)
 		CharStore.save_look(player.look)
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	var f := FileAccess.open(_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"day": _day, "paid": _paid, "done": _done, "kg": kg}))
 

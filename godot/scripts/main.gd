@@ -1308,6 +1308,7 @@ func _make_hud(layers: Dictionary) -> void:
 	settings_panel.changed.connect(_setting_changed)
 	settings_panel.quality_picked.connect(set_quality)
 	settings_panel.quit_asked.connect(func() -> void: get_tree().quit())
+	settings_panel.leave_asked.connect(_log_out)
 	settings_panel.person_asked.connect(func() -> void:
 		hud.close_modal()
 		edit_person())
@@ -1329,6 +1330,15 @@ var sounds: Sounds
 func open_settings() -> void:
 	settings_panel.quality = quality_level
 	hud.open_modal(settings_panel)
+
+
+## Đăng xuất giữa lúc chơi: lưu hết, gỡ map rồi về màn hình đăng nhập.
+func _log_out() -> void:
+	propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST) # ai đang giữ dữ liệu dở thì ghi, như lúc đóng cửa sổ
+	await get_tree().process_frame
+	await Account.logout()
+	Account.back = true
+	get_tree().change_scene_to_file("res://scenes/intro.tscn")
 
 
 ## Mở màn hình tạo nhân vật (scripts/character_creator). `first`: chưa có nhân vật nào, phải tạo rồi mới vào game.
@@ -1780,7 +1790,10 @@ func _update_hud() -> void:
 		lines.append("ĐI BỘ  %s: chạy bước nhỏ  %s: đi bộ  %s: chạy nhanh  %s: nhảy  %s: ngồi  %s: ăn  %s: uống  %s: balo  %s: điện thoại  %s: nhặt đồ  %s: lên/xuống xe  Chuột: xoay  Lăn: gần/xa" % [move, k.call("di_bo"), k.call("chay_nhanh"), k.call("nhay"), k.call("ngoi"), k.call("an"), k.call("uong"), k.call("balo"), k.call("dien_thoai"), k.call("nhat_do"), k.call("xe")])
 	else:
 		lines.append("BAY  %s: bay  %s / %s: lên, xuống  %s: nhanh  Chuột: xoay  Lăn: tốc độ" % [move, k.call("move_up"), k.call("move_down"), k.call("chay_nhanh")])
-	lines.append("Esc: cài đặt, đổi phím, âm thanh  %s: bản đồ, chỉ đường  %s: đổi đi bộ/bay  %s %s: giờ  %s: đồ họa  %s: chụp ảnh  %s: ẩn bảng này" % [k.call("ban_do"), k.call("bay"), k.call("gio_lui"), k.call("gio_tien"), k.call("do_hoa"), k.call("chup_anh"), k.call("bang_phim")])
+	lines.append("Esc: cài đặt, đổi phím, âm thanh  %s: bản đồ, chỉ đường%s  %s: đồ họa  %s: chụp ảnh  %s: ẩn bảng này" % [k.call("ban_do"), "  %s: đổi đi bộ/bay  %s %s: giờ" % [k.call("bay"), k.call("gio_lui"), k.call("gio_tien")] if Account.power() else "", k.call("do_hoa"), k.call("chup_anh"), k.call("bang_phim")])
+	if not Account.power():
+		hud.help.text = "\n".join(lines)
+		return
 	var row := PackedStringArray()
 	for r: Array in Keys.LIST: # mọi phím đến nhanh, kể cả phím các phần khác thêm sau này
 		if r[2] == "Đến nhanh" and not str(r[0]).trim_prefix("den_").is_valid_int():
