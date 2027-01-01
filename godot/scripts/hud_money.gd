@@ -49,7 +49,7 @@ func _draw() -> void:
 	for k in 2:
 		var px := maxi(roundi([23.0, 16.0][k] * _u), 8)
 		var y: float = [22.0, 45.0][k] * _u
-		var text := Wallet.vnd([wallet.cash, wallet.bank][k])
+		var text := "Vô hạn" if wallet.endless else Wallet.vnd([wallet.cash, wallet.bank][k])
 		var right := size.x
 		_write(f, text, right, y, px, [CASH, BANK][k])
 		right -= f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 10.0 * _u

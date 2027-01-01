@@ -7,6 +7,7 @@ signal changed(key: String) # vừa đổi một mục, để main.gd áp dụng
 signal quality_picked(level: int)
 signal quit_asked
 signal person_asked # sửa nhân vật
+signal leave_asked # đăng xuất tài khoản
 
 const PAGES := [["phim", "Phím"], ["am_thanh", "Âm thanh"], ["chuot", "Chuột và góc nhìn"], ["giong_noi", "Voice chat"], ["do_hoa", "Đồ họa"], ["man_hinh", "Màn hình chơi"]]
 const TEAL := Color("7feadf")
@@ -113,6 +114,17 @@ func _build() -> void:
 	person.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	person.pressed.connect(func() -> void: person_asked.emit())
 	side.add_child(person)
+	if Account.on():
+		var out := _button("Đăng xuất")
+		out.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		out.pressed.connect(func() -> void:
+			if out.text == "Đăng xuất":
+				out.text = "Bấm lần nữa để ra"
+				return
+			out.disabled = true
+			Settings.save()
+			leave_asked.emit())
+		side.add_child(out)
 	var leave := _button("Thoát game")
 	leave.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	leave.pressed.connect(_ask_quit.bind(leave))
@@ -180,6 +192,8 @@ func _keys_page() -> void:
 	_note.text = "Bấm vào ô phím rồi bấm phím mới muốn dùng."
 	var group := ""
 	for r: Array in Keys.LIST:
+		if not Keys.allowed(r[0]):
+			continue
 		if r[2] != group:
 			group = r[2]
 			_heading(group)

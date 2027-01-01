@@ -239,6 +239,26 @@ func _tab_row(list: Array, on_pick := Callable()) -> String:
 # ---------- các mục ----------
 
 func _gender_page() -> void:
+	_heading("Tên hiển thị")
+	var edit := LineEdit.new()
+	edit.text = creator.look.name
+	edit.placeholder_text = CharStore.display_name({})
+	edit.max_length = CharStore.NAME_MAX
+	edit.custom_minimum_size.y = _u(38)
+	edit.focus_entered.connect(creator.remember)
+	_body.add_child(edit)
+	var bad := _label("", 14, Color("ff9a8a"))
+	bad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(bad)
+	var tell := func() -> void:
+		bad.text = CharStore.name_error(edit.text)
+		bad.visible = bad.text != ""
+	tell.call()
+	edit.text_changed.connect(func(t: String) -> void:
+		creator.look["name"] = t
+		tell.call())
+	edit.text_submitted.connect(func(_t: String) -> void: edit.release_focus())
+	_heading("Giới tính")
 	_note("Chọn giới tính trước. Mẫu mặt, tóc và quần áo sẽ theo lựa chọn này.")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(_u(12)))
@@ -668,6 +688,9 @@ func _colours(text: String, list: Array, now: String, put: Callable, none := "")
 
 func ask() -> void:
 	unask()
+	if not creator.is_shop() and CharStore.name_error(creator.look.name) != "": # tên hiển thị sai thì về chỗ gõ tên
+		creator.go(0)
+		return
 	_ask = ColorRect.new()
 	(_ask as ColorRect).color = Color(0.01, 0.012, 0.02, 0.55)
 	_ask.set_anchors_preset(PRESET_FULL_RECT)
@@ -816,6 +839,11 @@ func _style() -> Theme:
 		t.set_stylebox("focus", kind, focus)
 		for e: Array in [["font_color", CharCreator.INK], ["font_hover_color", Color.WHITE], ["font_focus_color", CharCreator.INK], ["font_pressed_color", Color.WHITE], ["font_hover_pressed_color", Color.WHITE], ["font_disabled_color", Color(CharCreator.DIM, 0.6)]]:
 			t.set_color(e[0], kind, e[1])
+	t.set_stylebox("normal", "LineEdit", _flat(CharCreator.RAISED, 7, 1, Color(1, 1, 1, 0.25)))
+	t.set_stylebox("focus", "LineEdit", focus)
+	t.set_color("font_color", "LineEdit", CharCreator.INK)
+	t.set_color("font_placeholder_color", "LineEdit", CharCreator.DIM)
+	t.set_color("caret_color", "LineEdit", CharCreator.TEAL)
 	var groove := _flat(Color(1, 1, 1, 0.14), 3)
 	groove.content_margin_top = _u(2.5)
 	groove.content_margin_bottom = _u(2.5)
